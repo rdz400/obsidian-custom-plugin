@@ -1,5 +1,6 @@
-import { App, Component, MarkdownRenderer, SuggestModal, TFile, getLinkpath } from 'obsidian';
+import { App, Component, SuggestModal, TFile, getLinkpath } from 'obsidian';
 
+import { bulletMarkdown, matchesQuery } from '../../shared/bullets';
 import { formatDatum, parseDatum } from '../../shared/date';
 import { FilterBar } from '../../shared/ui/filterbar';
 import {
@@ -10,17 +11,16 @@ import {
     noteTypeFilters,
     renderTypePill,
 } from '../../shared/ui/notetype';
-import { openFileFromSearch, registerNewTabEnter, wantsNewTab } from '../../shared/ui/openfile';
+import { openFileFromSearch, registerNewTabEnter } from '../../shared/ui/openfile';
+import { renderBullet } from '../../shared/ui/renderedbullet';
 import { templateMatcher } from '../../shared/vault';
 import { linkResolvesTo } from '../backlinksearch';
 import {
     NO_TASKS,
     PERIOD_AND_TASK_CHIPS,
-    bulletMarkdown,
     compareBullets,
     linkedBullets,
     matchesPeriod,
-    matchesQuery,
     type BulletRange,
 } from './bullets';
 
@@ -271,11 +271,16 @@ export class BacklinkBulletsModal extends SuggestModal<BacklinkBullet> {
         const existing = this.rendered.get(bullet);
         if (existing) return existing;
 
-        const el = createDiv({ cls: 'ronald-bullet-backlink-content markdown-rendered' });
-        void MarkdownRenderer.render(this.app, bullet.markdown, el, bullet.path, this.component).then(
-            () => this.markTargetLinks(el, bullet.path),
+        // A click on a link in the bullet follows it; on a tag, it chooses the bullet.
+        const { el, rendered } = renderBullet(
+            this,
+            bullet.markdown,
+            bullet.path,
+            this.component,
+            'ronald-bullet-backlink-content',
+            (event) => this.selectSuggestion(bullet, event),
         );
-        el.addEventListener('click', (event) => this.followLink(event, bullet), { capture: true });
+        void rendered.then(() => this.markTargetLinks(el, bullet.path));
         this.rendered.set(bullet, el);
         return el;
     }
@@ -293,33 +298,6 @@ export class BacklinkBulletsModal extends SuggestModal<BacklinkBullet> {
             const dest = this.app.metadataCache.getFirstLinkpathDest(getLinkpath(href), sourcePath);
             if (dest === this.target) link.addClass('ronald-bullet-backlink-target');
         }
-    }
-
-    /**
-     * Follow a link to a note in a bullet instead of choosing the bullet; a tag
-     * is no link worth following, so it chooses the bullet. A web link opens in
-     * the browser, which Obsidian does for `window.open`.
-     *
-     * Listened for in the capture phase, before Obsidian's own handler on a tag
-     * swallows the click, which would otherwise never reach the row.
-     */
-    private followLink(event: MouseEvent, bullet: BacklinkBullet): void {
-        const link = (event.target as HTMLElement).closest('a');
-        if (!link) return;
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (link.hasClass('external-link')) {
-            window.open(link.href);
-            return;
-        }
-        const href = link.getAttribute('data-href');
-        if (!link.hasClass('internal-link') || href === null) {
-            this.selectSuggestion(bullet, event);
-            return;
-        }
-        this.close();
-        void this.app.workspace.openLinkText(href, bullet.path, wantsNewTab(event));
     }
 
     onChooseSuggestion(bullet: BacklinkBullet, event: MouseEvent | KeyboardEvent): void {
