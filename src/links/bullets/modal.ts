@@ -103,6 +103,8 @@ export class BacklinkBulletsModal extends SuggestModal<BacklinkBullet> {
     private readonly rendered = new Map<BacklinkBullet, HTMLElement>();
     /** The bullets in the current list that get their note's heading above them. */
     private noteOpeners: ReadonlySet<BacklinkBullet> = new Set();
+    /** The bullets in the current list that close their note's card. */
+    private noteClosers: ReadonlySet<BacklinkBullet> = new Set();
 
     constructor(
         app: App,
@@ -200,6 +202,9 @@ export class BacklinkBulletsModal extends SuggestModal<BacklinkBullet> {
         this.noteOpeners = new Set(
             results.filter((bullet, index) => results[index - 1]?.file !== bullet.file),
         );
+        this.noteClosers = new Set(
+            results.filter((bullet, index) => results[index + 1]?.file !== bullet.file),
+        );
         return results;
     }
 
@@ -231,8 +236,14 @@ export class BacklinkBulletsModal extends SuggestModal<BacklinkBullet> {
     }
 
     renderSuggestion(bullet: BacklinkBullet, el: HTMLElement): void {
-        if (this.noteOpeners.has(bullet)) this.renderNoteHeading(bullet, el);
+        // A note's bullets form one card: the first rounds its top, the last
+        // its bottom. They stay rows of their own, as the list needs to select them.
         el.addClass('ronald-bullet-backlink');
+        if (this.noteOpeners.has(bullet)) {
+            this.renderNoteHeading(bullet, el);
+            el.addClass('is-first-of-note');
+        }
+        if (this.noteClosers.has(bullet)) el.addClass('is-last-of-note');
         el.appendChild(this.renderedMarkdown(bullet));
     }
 

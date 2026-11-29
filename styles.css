@@ -673,12 +673,13 @@
 }
 
 /*
- * Bullets linking to this note ("Search bullets linking to this note"). The
- * note's name heads its bullets and stays in view while they scroll under it,
- * as the days do in the time record search.
+ * Bullets linking to this note ("Search bullets linking to this note"). Each
+ * note is a card holding its bullets, under a title line with the note's name
+ * that stays in view while its bullets scroll under it, as the days do in the
+ * time record search.
  */
 .ronald-bullet-backlinks .prompt-results {
-    padding: 0 0 var(--size-4-2);
+    padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note {
@@ -688,29 +689,28 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px 4px;
+    padding: 12px 2px 6px;
     background: var(--modal-background);
     font-size: var(--font-smallest);
-    font-weight: var(--font-medium);
     color: var(--text-muted);
 }
 
-/* Room and a rule between one note's bullets and the next note. */
-.ronald-bullet-backlinks-note:not(:first-child) {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--background-modifier-border);
+.ronald-bullet-backlinks-note:first-child {
+    padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note {
     background: var(--prompt-background);
 }
 
-/* The note's name heads its bullets, so it reads above them. */
+/* The note's name heads its card, so it is the strongest text above it. */
 .ronald-bullet-backlinks-name {
-    font-size: var(--font-ui-small);
-    font-weight: var(--font-semibold);
+    overflow: hidden;
+    font-size: var(--font-ui-medium);
+    font-weight: var(--font-bold);
     color: var(--text-normal);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ronald-bullet-backlinks-date {
@@ -719,16 +719,47 @@
     color: var(--text-faint);
 }
 
+/*
+ * The rows of one note make up its card: each carries the sides, the first the
+ * top with its rounded corners, the last the bottom with its own.
+ */
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink {
-    padding: 2px 12px;
+    margin: 0;
+    padding: 4px 12px;
+    border: 1px solid var(--background-modifier-border);
+    border-block: none;
     border-radius: 0;
+    background: var(--background-secondary);
     font-size: var(--font-small);
-    scroll-margin-top: 2.5em;
+    scroll-margin-top: 3em;
 }
 
-/* Only within a note: between notes the heading already separates them. */
-.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink + .ronald-bullet-backlink {
-    border-top: var(--border-width) dotted var(--background-modifier-border);
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note {
+    padding-top: 6px;
+    border-top: 1px solid var(--background-modifier-border);
+    border-start-start-radius: var(--radius-m);
+    border-start-end-radius: var(--radius-m);
+}
+
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--background-modifier-border);
+    border-end-start-radius: var(--radius-m);
+    border-end-end-radius: var(--radius-m);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected {
+    background: var(--background-modifier-hover);
+}
+
+/* Within a card, a faint rule between one bullet and the next. */
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before {
+    content: '';
+    display: block;
+    margin: -4px 0 4px;
+    border-top: 1px solid var(--background-modifier-border);
+    opacity: 0.6;
 }
 
 /*
