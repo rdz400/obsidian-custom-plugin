@@ -96,7 +96,8 @@
  */
 .ronald-project-search .ronald-task-filters:has(+ .ronald-task-filters),
 .ronald-task-search .ronald-task-filters:has(+ .ronald-task-filters),
-.ronald-time-history .ronald-task-filters:has(+ .ronald-task-filters) {
+.ronald-time-history .ronald-task-filters:has(+ .ronald-task-filters),
+.ronald-bullet-backlinks .ronald-task-filters:has(+ .ronald-task-filters) {
     border-bottom: none;
     padding-bottom: 0;
 }
@@ -669,6 +670,121 @@
 .ronald-backlink-type-extern {
     background: rgba(var(--color-red-rgb), 0.15);
     color: var(--color-red);
+}
+
+/*
+ * Bullets linking to this note ("Search bullets linking to this note"). Each
+ * note is a card holding its bullets, under a title line with the note's name
+ * that stays in view while its bullets scroll under it, as the days do in the
+ * time record search.
+ */
+.ronald-bullet-backlinks .prompt-results {
+    padding: 0 10px 10px;
+}
+
+.ronald-bullet-backlinks-note {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 2px 6px;
+    background: var(--modal-background);
+    font-size: var(--font-smallest);
+    color: var(--text-muted);
+}
+
+.ronald-bullet-backlinks-note:first-child {
+    padding-top: 8px;
+}
+
+.is-mobile .ronald-bullet-backlinks-note {
+    background: var(--prompt-background);
+}
+
+/* The note's name heads its card, so it is the strongest text above it. */
+.ronald-bullet-backlinks-name {
+    overflow: hidden;
+    font-size: var(--font-ui-medium);
+    font-weight: var(--font-bold);
+    color: var(--text-normal);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ronald-bullet-backlinks-date {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-faint);
+}
+
+/*
+ * The rows of one note make up its card: each carries the sides, the first the
+ * top with its rounded corners, the last the bottom with its own.
+ */
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink {
+    margin: 0;
+    padding: 4px 12px;
+    border: 1px solid var(--background-modifier-border);
+    border-block: none;
+    border-radius: 0;
+    background: var(--background-secondary);
+    font-size: var(--font-small);
+    scroll-margin-top: 3em;
+}
+
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note {
+    padding-top: 6px;
+    border-top: 1px solid var(--background-modifier-border);
+    border-start-start-radius: var(--radius-m);
+    border-start-end-radius: var(--radius-m);
+}
+
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--background-modifier-border);
+    border-end-start-radius: var(--radius-m);
+    border-end-end-radius: var(--radius-m);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected {
+    background: var(--background-modifier-hover);
+}
+
+/* Within a card, a faint rule between one bullet and the next. */
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before {
+    content: '';
+    display: block;
+    margin: -4px 0 4px;
+    border-top: 1px solid var(--background-modifier-border);
+    opacity: 0.6;
+}
+
+/*
+ * A suggestion keeps its text's line breaks, which in rendered markdown are
+ * only the newlines between the HTML tags: each would become an empty line.
+ */
+.ronald-bullet-backlink-content {
+    white-space: normal;
+}
+
+/* Where the bullet links to the note the search is for. */
+.ronald-bullet-backlink-content .ronald-bullet-backlink-target {
+    padding-inline: 3px;
+    border-radius: var(--radius-s);
+    /*
+     * Yellow with dark text, like a marker over the text: enough yellow to keep
+     * the dark text readable, and not so much that it shouts.
+     */
+    background: rgba(var(--color-yellow-rgb), 0.6);
+    color: #222;
+}
+
+/* A checkbox here is to read, not to tick: ticking would change nothing. */
+.ronald-bullet-backlink-content input[type='checkbox'] {
+    pointer-events: none;
 }
 
 /*

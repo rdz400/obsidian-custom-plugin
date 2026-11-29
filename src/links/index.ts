@@ -17,6 +17,8 @@
  * - Both show each note's frontmatter `type` as a pill. The types in "Note
  *   types to filter links on" get an icon and a chip (Mod+1…Mod+9); all other
  *   types fall under the "overige" chip.
+ * - "Search bullets linking to this note" shows the bullets that link here,
+ *   rendered as they read in their notes; see bullets/index.ts.
  * - "Copy wikilink to this note" copies [[…]] to the clipboard, whatever the
  *   vault's link format.
  *
@@ -24,12 +26,15 @@
  * -----------------
  * - backlinksearch.ts       notes linking to this note
  * - outgoinglinksearch.ts   links in this note
+ * - bullets/                bullets linking to this note
  * - copywikilink.ts         copying a wikilink
  * - settings.ts             the note types setting, also used for the pills in the recent notes list
+ *                           and the chips of the bullets search
  */
 
 import type RonaldPlugin from '../main';
 import { searchBacklinks } from './backlinksearch';
+import { registerBacklinkBullets } from './bullets';
 import { copyWikilink } from './copywikilink';
 import { searchOutgoingLinks } from './outgoinglinksearch';
 
@@ -64,4 +69,6 @@ export function registerLinkFeatures(plugin: RonaldPlugin): void {
             return true;
         },
     });
+
+    registerBacklinkBullets(plugin);
 }
