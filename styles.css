@@ -96,7 +96,8 @@
  */
 .ronald-project-search .ronald-task-filters:has(+ .ronald-task-filters),
 .ronald-task-search .ronald-task-filters:has(+ .ronald-task-filters),
-.ronald-time-history .ronald-task-filters:has(+ .ronald-task-filters) {
+.ronald-time-history .ronald-task-filters:has(+ .ronald-task-filters),
+.ronald-bullet-backlinks .ronald-task-filters:has(+ .ronald-task-filters) {
     border-bottom: none;
     padding-bottom: 0;
 }
@@ -669,6 +670,90 @@
 .ronald-backlink-type-extern {
     background: rgba(var(--color-red-rgb), 0.15);
     color: var(--color-red);
+}
+
+/*
+ * Bullets linking to this note ("Search bullets linking to this note"). The
+ * note's name heads its bullets and stays in view while they scroll under it,
+ * as the days do in the time record search.
+ */
+.ronald-bullet-backlinks .prompt-results {
+    padding: 0 0 var(--size-4-2);
+}
+
+.ronald-bullet-backlinks-note {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 4px;
+    background: var(--modal-background);
+    font-size: var(--font-smallest);
+    font-weight: var(--font-medium);
+    color: var(--text-muted);
+}
+
+/* Room and a rule between one note's bullets and the next note. */
+.ronald-bullet-backlinks-note:not(:first-child) {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+.is-mobile .ronald-bullet-backlinks-note {
+    background: var(--prompt-background);
+}
+
+/* The note's name heads its bullets, so it reads above them. */
+.ronald-bullet-backlinks-name {
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-semibold);
+    color: var(--text-normal);
+}
+
+.ronald-bullet-backlinks-date {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-faint);
+}
+
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink {
+    padding: 2px 12px;
+    border-radius: 0;
+    font-size: var(--font-small);
+    scroll-margin-top: 2.5em;
+}
+
+/* Only within a note: between notes the heading already separates them. */
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink + .ronald-bullet-backlink {
+    border-top: var(--border-width) dotted var(--background-modifier-border);
+}
+
+/*
+ * A suggestion keeps its text's line breaks, which in rendered markdown are
+ * only the newlines between the HTML tags: each would become an empty line.
+ */
+.ronald-bullet-backlink-content {
+    white-space: normal;
+}
+
+/* Where the bullet links to the note the search is for. */
+.ronald-bullet-backlink-content .ronald-bullet-backlink-target {
+    padding-inline: 3px;
+    border-radius: var(--radius-s);
+    /*
+     * Yellow with dark text, like a marker over the text: enough yellow to keep
+     * the dark text readable, and not so much that it shouts.
+     */
+    background: rgba(var(--color-yellow-rgb), 0.6);
+    color: #222;
+}
+
+/* A checkbox here is to read, not to tick: ticking would change nothing. */
+.ronald-bullet-backlink-content input[type='checkbox'] {
+    pointer-events: none;
 }
 
 /*

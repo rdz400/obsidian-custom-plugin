@@ -36,7 +36,7 @@ export interface BacklinkItem {
  * compared. That keeps two same-named notes in different folders apart, which
  * matching on text alone would not.
  */
-function linkResolvesTo(
+export function linkResolvesTo(
     app: App,
     link: Reference,
     sourcePath: string,

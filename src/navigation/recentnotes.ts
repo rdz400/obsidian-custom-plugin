@@ -1,5 +1,6 @@
 import { App, Notice, SuggestModal, TFile, setIcon } from 'obsidian';
 
+import { formatDatum, parseDatum } from '../shared/date';
 import { FilterBar, FilterChip } from '../shared/ui/filterbar';
 import {
     OTHER_FOLDER_FILTER,
@@ -46,27 +47,6 @@ function rawDatum(app: App, file: TFile): string {
     return '';
 }
 
-/**
- * `datum` as a `YYYYMMDD` number, or undefined when it is not a date.
- *
- * Both spellings found in the vault are accepted: `2024-02-03` and the bare
- * `20251230`. Anything else — an unfilled `{{date}}` placeholder from a
- * template, a stray word — yields undefined and the note is left out, since a
- * list ordered by date has nowhere to put a note without one.
- */
-function parseDatum(datum: string): number | undefined {
-    const match = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(datum);
-    if (!match) return undefined;
-
-    const [, year, month, day] = match;
-    // Guards against a valid-looking string that is not a valid date, such as
-    // month 00 or 13, which the pattern alone would let through.
-    if (Number(month) < 1 || Number(month) > 12) return undefined;
-    if (Number(day) < 1 || Number(day) > 31) return undefined;
-
-    return Number(`${year}${month}${day}`);
-}
-
 /** A note with its `datum` as parsed by `parseDatum`. */
 interface DatedNote {
     file: TFile;
@@ -79,12 +59,6 @@ interface DatedNote {
  */
 function compareNewestFirst(a: DatedNote, b: DatedNote): number {
     return b.sortKey - a.sortKey || b.file.stat.ctime - a.file.stat.ctime;
-}
-
-/** `datum` as `DD-MM-YYYY`, the way dates read in this vault. */
-export function formatDatum(sortKey: number): string {
-    const text = String(sortKey);
-    return `${text.slice(6, 8)}-${text.slice(4, 6)}-${text.slice(0, 4)}`;
 }
 
 /**
