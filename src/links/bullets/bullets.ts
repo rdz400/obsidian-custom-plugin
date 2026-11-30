@@ -1,5 +1,6 @@
 import type { ListItemCache } from 'obsidian';
 
+import { subtreeEnd, type LineRange } from '../../shared/bullets';
 import { dateKey } from '../../shared/date';
 import type { FilterChip } from '../../shared/ui/filterbar';
 
@@ -7,9 +8,7 @@ import type { FilterChip } from '../../shared/ui/filterbar';
  * A bullet that links to the target note, with its sub-bullets: lines `line`
  * to `endLine` of the note, both included.
  */
-export interface BulletRange {
-    line: number;
-    endLine: number;
+export interface BulletRange extends LineRange {
     /** True when the bullet itself is a task (`- [ ]`, `- [x]`, …). */
     task: boolean;
 }
@@ -55,55 +54,6 @@ export function linkedBullets(
         outer.push(range);
     }
     return outer;
-}
-
-/**
- * The last line of the item at `index` and everything nested under it. Its
- * descendants follow it directly, so the run ends at the first item that does
- * not descend from it.
- */
-function subtreeEnd(listItems: readonly ListItemCache[], index: number): number {
-    const root = listItems[index]!;
-    const parentOf = new Map(listItems.map((item) => [item.position.start.line, item.parent]));
-    let end = root.position.end.line;
-
-    for (const item of listItems.slice(index + 1)) {
-        if (!descendsFrom(item.parent, root.position.start.line, parentOf)) break;
-        end = Math.max(end, item.position.end.line);
-    }
-    return end;
-}
-
-/** True when the item whose parent starts on `parent` lies under the item on `rootLine`. */
-function descendsFrom(parent: number, rootLine: number, parentOf: ReadonlyMap<number, number>): boolean {
-    // Each step goes up a line or more, so this ends at a top-level item.
-    while (parent >= 0) {
-        if (parent === rootLine) return true;
-        parent = parentOf.get(parent) ?? -1;
-    }
-    return false;
-}
-
-/**
- * The markdown of `range` in the note `lines`, moved left by the indentation
- * of its first line, so a sub-bullet renders as a list of its own rather than
- * as an indented code block.
- */
-export function bulletMarkdown(lines: readonly string[], range: BulletRange): string {
-    const slice = lines.slice(range.line, range.endLine + 1);
-    const indent = /^\s*/.exec(slice[0] ?? '')?.[0] ?? '';
-    return slice
-        .map((line) => (line.startsWith(indent) ? line.slice(indent.length) : line.trimStart()))
-        .join('\n');
-}
-
-/** True when every word of `query` is in `text`; case is ignored. */
-export function matchesQuery(text: string, query: string): boolean {
-    const haystack = text.toLowerCase();
-    return query
-        .toLowerCase()
-        .split(/\s+/)
-        .every((word) => haystack.includes(word));
 }
 
 /** Chip value of the chip that hides task bullets. */

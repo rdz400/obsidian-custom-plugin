@@ -97,7 +97,8 @@
 .ronald-project-search .ronald-task-filters:has(+ .ronald-task-filters),
 .ronald-task-search .ronald-task-filters:has(+ .ronald-task-filters),
 .ronald-time-history .ronald-task-filters:has(+ .ronald-task-filters),
-.ronald-bullet-backlinks .ronald-task-filters:has(+ .ronald-task-filters) {
+.ronald-bullet-backlinks .ronald-task-filters:has(+ .ronald-task-filters),
+.ronald-project-task-search .ronald-task-filters:has(+ .ronald-task-filters) {
     border-bottom: none;
     padding-bottom: 0;
 }
@@ -676,13 +677,16 @@
  * Bullets linking to this note ("Search bullets linking to this note"). Each
  * note is a card holding its bullets, under a title line with the note's name
  * that stays in view while its bullets scroll under it, as the days do in the
- * time record search.
+ * time record search. The tasks in the project notes ("Search tasks in
+ * projects") borrow these cards, one per project.
  */
-.ronald-bullet-backlinks .prompt-results {
+.ronald-bullet-backlinks .prompt-results,
+.ronald-project-task-search .prompt-results {
     padding: 0 10px 10px;
 }
 
-.ronald-bullet-backlinks-note {
+.ronald-bullet-backlinks-note,
+.ronald-project-task-heading {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -695,16 +699,19 @@
     color: var(--text-muted);
 }
 
-.ronald-bullet-backlinks-note:first-child {
+.ronald-bullet-backlinks-note:first-child,
+.ronald-project-task-heading:first-child {
     padding-top: 8px;
 }
 
-.is-mobile .ronald-bullet-backlinks-note {
+.is-mobile .ronald-bullet-backlinks-note,
+.is-mobile .ronald-project-task-heading {
     background: var(--prompt-background);
 }
 
 /* The note's name heads its card, so it is the strongest text above it. */
-.ronald-bullet-backlinks-name {
+.ronald-bullet-backlinks-name,
+.ronald-project-task-name {
     overflow: hidden;
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
@@ -723,7 +730,8 @@
  * The rows of one note make up its card: each carries the sides, the first the
  * top with its rounded corners, the last the bottom with its own.
  */
-.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink {
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink,
+.ronald-project-task-search .suggestion-item.ronald-project-task {
     margin: 0;
     padding: 4px 12px;
     border: 1px solid var(--background-modifier-border);
@@ -734,14 +742,16 @@
     scroll-margin-top: 3em;
 }
 
-.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note {
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note,
+.ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note {
     padding-top: 6px;
     border-top: 1px solid var(--background-modifier-border);
     border-start-start-radius: var(--radius-m);
     border-start-end-radius: var(--radius-m);
 }
 
-.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note {
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note,
+.ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note {
     padding-bottom: 6px;
     border-bottom: 1px solid var(--background-modifier-border);
     border-end-start-radius: var(--radius-m);
@@ -749,12 +759,14 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
-.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected {
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
+.ronald-project-task-search .suggestion-item.ronald-project-task.is-selected {
     background: var(--background-modifier-hover);
 }
 
 /* Within a card, a faint rule between one bullet and the next. */
-.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before {
+.ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
+.ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before {
     content: '';
     display: block;
     margin: -4px 0 4px;
@@ -766,7 +778,8 @@
  * A suggestion keeps its text's line breaks, which in rendered markdown are
  * only the newlines between the HTML tags: each would become an empty line.
  */
-.ronald-bullet-backlink-content {
+.ronald-bullet-backlink-content,
+.ronald-project-task-content {
     white-space: normal;
 }
 
@@ -783,7 +796,8 @@
 }
 
 /* A checkbox here is to read, not to tick: ticking would change nothing. */
-.ronald-bullet-backlink-content input[type='checkbox'] {
+.ronald-bullet-backlink-content input[type='checkbox'],
+.ronald-project-task-content input[type='checkbox'] {
     pointer-events: none;
 }
 

@@ -28,7 +28,7 @@ import { findStatus, isShownByDefault, statusRank, type ProjectStatus } from './
  * `type` groups every status the same way for now; the bar only needs it to
  * key `.ronald-task-filter-type-<type>` in `styles.css`.
  */
-function statusFilters(statuses: readonly ProjectStatus[]): FilterChip[] {
+export function statusFilters(statuses: readonly ProjectStatus[]): FilterChip[] {
     return statuses
         .filter((status) => status.value.length > 0)
         .map((status) => ({ value: status.value, type: 'status', label: status.value }));
@@ -380,19 +380,30 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
             tasks.createSpan({ text: String(item.openTasks) });
         }
 
-        if (item.status) {
-            const status = title.createSpan({
-                cls: `ronald-project-status ronald-project-status-${item.status}`,
-            });
-            const icon = findStatus(this.statuses, item.status)?.icon;
-            if (icon) setIcon(status.createSpan(), icon);
-            status.createSpan({ text: item.status });
-        }
+        renderStatusPill(title, item.status, this.statuses);
     }
 
     onChooseSuggestion(item: ProjectItem, event: MouseEvent | KeyboardEvent): void {
         this.onChoose(item, event);
     }
+}
+
+/**
+ * The pill with a project's status and its icon from the settings; nothing
+ * for a project without a status. Its colour is `.ronald-project-status-<status>`.
+ */
+export function renderStatusPill(
+    parent: HTMLElement,
+    status: string,
+    statuses: readonly ProjectStatus[],
+): void {
+    if (!status) return;
+    const pill = parent.createSpan({
+        cls: `ronald-project-status ronald-project-status-${status}`,
+    });
+    const icon = findStatus(statuses, status)?.icon;
+    if (icon) setIcon(pill.createSpan(), icon);
+    pill.createSpan({ text: status });
 }
 
 /**

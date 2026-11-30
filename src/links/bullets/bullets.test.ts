@@ -2,13 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { cacheOf } from '../../shared/testcache';
-import {
-    bulletMarkdown,
-    compareBullets,
-    linkedBullets,
-    matchesPeriod,
-    matchesQuery,
-} from './bullets';
+import { compareBullets, linkedBullets, matchesPeriod } from './bullets';
 
 const NOTE = [
     '---', //                                   0
@@ -25,7 +19,6 @@ const NOTE = [
     '- Laatste', //                             11
 ].join('\n');
 
-const lines = NOTE.split('\n');
 const items = cacheOf(NOTE).listItems;
 
 test('a bullet comes with all of its sub-bullets', () => {
@@ -45,19 +38,6 @@ test('a linking sub-bullet comes on its own, without its parent', () => {
         { line: 6, endLine: 6, task: false },
         { line: 9, endLine: 10, task: true },
     ]);
-});
-
-test('a bullet is moved left by its own indentation', () => {
-    assert.equal(
-        bulletMarkdown(lines, { line: 9, endLine: 10, task: true }),
-        '- [ ] Taak voor [[gtd]]\n    - stap één',
-    );
-});
-
-test('every word of the query has to match', () => {
-    assert.ok(matchesQuery('Gelezen over [[gtd]]', 'gtd gel'));
-    assert.ok(matchesQuery('Gelezen over [[gtd]]', ''));
-    assert.ok(!matchesQuery('Gelezen over [[gtd]]', 'gtd inbox'));
 });
 
 test('a period reaches back from today, the longest one counting', () => {
