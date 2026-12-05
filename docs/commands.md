@@ -27,8 +27,8 @@
 | projects | Insert link to active project | `insert-project-link` | link |  |
 | projects | Move "project" notes to 1-projecten folder | `move-project-notes-to-folder` | folder-input |  |
 | projects | Open projecten | `open-projecten` | folder-open | ✓ |
+| projects | Search project milestones | `search-project-milestones` | list-checks |  |
 | projects | Search projects | `search-projects` | search | ✓ |
-| projects | Search tasks in projects | `search-project-tasks` | list-checks |  |
 | projects | Set project status in frontmatter | `set-status-in-frontmatter` | circle-dot |  |
 | tasks | Insert tag at end of line | `insert-tag` | tag |  |
 | tasks | Move finished tasks to "klaar" | `move-finished-tasks-to-klaar` | check-check |  |

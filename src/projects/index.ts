@@ -18,15 +18,16 @@
  *   whether a project has open tasks; a status set to hidden only shows while
  *   its chip is on. Enter opens the project, Mod+Enter in a new tab, and
  *   Alt+Enter copies a link to it and inserts it at the cursor.
- * - "Search tasks in projects" shows the tasks written in the project notes
- *   themselves, each with its subtasks, rendered as they read there, under
- *   a heading per project with its name and status. Projects come in the
- *   order of the project search. The status chips (Mod+1…Mod+9) filter on
- *   the project's status as in the project search; "open taken" (Alt+1)
- *   hides finished tasks, and finished subtasks under an open task. Typing
- *   narrows on the project's name and the task's text. Enter opens the
- *   project at the task, Mod+Enter in a new tab; a click on a link in a task
- *   follows it.
+ * - "Search project milestones" shows the milestones written in the project
+ *   notes themselves: the tasks there, which stand for a project's outcomes
+ *   rather than small tasks, each with its subtasks, rendered as they read
+ *   there, under a heading per project with its name and status. Projects
+ *   come in the order of the project search. The status chips (Mod+1…Mod+9)
+ *   filter on the project's status as in the project search; "open" (Alt+1),
+ *   on when the search opens, hides finished milestones, and finished
+ *   subtasks under an open one. Typing narrows on the project's name and the
+ *   milestone's text. Enter opens the project at the milestone, Mod+Enter in
+ *   a new tab; a click on a link in a milestone follows it.
  * - obsidian://ronald-projects?query=tuin&status=actief,wachten&tasks=met
  *   opens the same search from a link; tasks=zonder shows projects without
  *   open tasks. Every parameter is optional.
@@ -56,7 +57,7 @@
  * Where the code is
  * -----------------
  * - search.ts        the project search and its task counts
- * - taskmodal.ts     the search through the tasks in the project notes
+ * - taskmodal.ts     the search through the milestones in the project notes
  * - projecttasks.ts  finding those tasks in a note, and leaving out finished ones
  * - commands.ts      the other project commands, and `activeProjects`
  * - statuses.ts      the statuses and which ones close a project or are hidden
@@ -140,8 +141,8 @@ export function registerProjectFeatures(plugin: RonaldPlugin): void {
     plugin.addRibbonIcon('search', 'Search projects', () => void search());
 
     plugin.addCommand({
-        id: 'search-project-tasks',
-        name: 'Search tasks in projects',
+        id: 'search-project-milestones',
+        name: 'Search project milestones',
         icon: 'list-checks',
         callback: () => void searchProjectTasks(plugin.app, plugin.settings.projectStatuses),
     });
