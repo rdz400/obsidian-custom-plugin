@@ -33,11 +33,10 @@
  *   open tasks. Every parameter is optional.
  * - "Open projecten" (also a ribbon icon) opens the projects base,
  *   0-werkruimte/bases/projecten.base.
- * - "Insert link to active project" inserts a link to an open project at the
- *   cursor; "Add project to frontmatter" adds one to the note's `project` list.
- *   Neither offers the project template. `activeProjects` lists those open
- *   projects; main.ts hands it to the tasks
- *   feature, whose "New task" links a task to one.
+ * - "Add project to frontmatter" adds a link to an open project to the note's
+ *   `project` list; it doesn't offer the project template. `activeProjects`
+ *   lists those open projects; main.ts hands it to the tasks feature, whose
+ *   "New task" links a task to one.
  * - "Set project status in frontmatter" sets `status` to one from the
  *   settings; a status that closes the project also sets `eind` to today, and
  *   another status clears it.
@@ -65,13 +64,12 @@
  * - urihandler.ts    obsidian://ronald-projects
  */
 
-import type { Editor, TFile } from 'obsidian';
+import type { TFile } from 'obsidian';
 
 import type RonaldPlugin from '../main';
 import {
     activeProjects,
     addProjectToFrontmatter,
-    insertProjectLink,
     moveProjectNotesToFolder,
     openProjects,
     setStatusInFrontmatter,
@@ -104,14 +102,6 @@ export function registerProjectFeatures(plugin: RonaldPlugin): void {
         name: 'Move "project" notes to 1-projecten folder',
         icon: 'folder-input',
         callback: () => moveProjectNotesToFolder(plugin.app),
-    });
-
-    plugin.addCommand({
-        id: 'insert-project-link',
-        name: 'Insert link to active project',
-        icon: 'link',
-        editorCallback: (editor: Editor) =>
-            insertProjectLink(plugin.app, editor, plugin.settings.projectStatuses),
     });
 
     plugin.addCommand({
