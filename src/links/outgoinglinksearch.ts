@@ -14,8 +14,7 @@ import {
     registerNewTabEnter,
     wantsAltAction,
 } from '../shared/ui/openfile';
-import { headingSections, type LinkSection } from './linksections';
-import { OutgoingLinkItem, collectOutgoingLinks, inSameSection } from './outgoinglinks';
+import { OutgoingLinkItem, collectOutgoingLinks } from './outgoinglinks';
 
 /** Lucide icon per kind of destination. */
 const KIND_ICONS: Record<OutgoingLinkItem['kind'], string> = {
@@ -80,10 +79,10 @@ function openDestination(
 }
 
 /**
- * Jump to the first place in the row's section where this destination is linked.
+ * Jump to the first place in the note where this destination is linked.
  *
- * A destination linked from the frontmatter has no line to go to, so the note
- * is simply revealed at the top.
+ * A destination first linked from the properties has no line to go to, so the
+ * note is simply revealed at the top.
  */
 function openMention(
     app: App,
@@ -103,23 +102,19 @@ function openMention(
 }
 
 /**
- * Search the destinations one note links to, grouped by the H2 heading they
- * are linked under, each listed once per heading with how many links point at
- * it. Enter follows the link, Mod+Enter follows it in a new tab, and Alt+Enter
- * jumps to the first place under that heading where it is written.
+ * Search the destinations one note links to, each listed once with how many
+ * links point at it, in the order they are first linked. Enter follows the
+ * link, Mod+Enter follows it in a new tab, and Alt+Enter jumps to the first
+ * place it is written.
  *
- * Each heading's rows form one card under a title line with the heading, as
- * the notes do in the bullets search. The rows are a table: icon, name, folder
- * or address, link count and type line up in columns across all cards.
+ * The rows form one card, and a table: icon, name, folder or address, link
+ * count and type line up in columns.
  */
 export class OutgoingLinkSearchModal extends SuggestModal<OutgoingLinkItem> {
     private items: OutgoingLinkItem[];
-    /** Whether the note has H2 headings, which says what to call the links above them. */
-    private readonly hasHeadings: boolean;
-    /** The rows in the current list that get their section's title above them. */
-    private sectionOpeners: ReadonlySet<OutgoingLinkItem> = new Set();
-    /** The rows in the current list that close their section's card. */
-    private sectionClosers: ReadonlySet<OutgoingLinkItem> = new Set();
+    /** The first and last row of the current list, which round off the card. */
+    private firstRow?: OutgoingLinkItem;
+    private lastRow?: OutgoingLinkItem;
     private onChoose: (item: OutgoingLinkItem, event: MouseEvent | KeyboardEvent) => void;
     private readonly noteTypes: readonly NoteTypeSetting[];
     /** The type values with a chip of their own; the rest answer to "overige". */
@@ -132,13 +127,11 @@ export class OutgoingLinkSearchModal extends SuggestModal<OutgoingLinkItem> {
         app: App,
         source: TFile,
         items: OutgoingLinkItem[],
-        hasHeadings: boolean,
         noteTypes: readonly NoteTypeSetting[],
         onChoose: (item: OutgoingLinkItem, event: MouseEvent | KeyboardEvent) => void,
     ) {
         super(app);
         this.items = items;
-        this.hasHeadings = hasHeadings;
         this.onChoose = onChoose;
         this.noteTypes = noteTypes;
         this.configured = configuredTypes(noteTypes);
@@ -212,12 +205,11 @@ export class OutgoingLinkSearchModal extends SuggestModal<OutgoingLinkItem> {
         (this as unknown as { onInput(): void }).onInput();
     }
 
-    /** True when the query appears in the row's name, its detail or its heading. */
+    /** True when the query appears in the row's name or its detail. */
     private matchesQuery(item: OutgoingLinkItem, q: string): boolean {
         // The detail is matched too, so a query can narrow to one folder or to
-        // a host without having to name the note or the full URL, and so is the
-        // heading, so a query can narrow to the links under one heading.
-        return [item.name, item.detail, item.section.title].some((text) =>
+        // a host without having to name the note or the full URL.
+        return [item.name, item.detail].some((text) =>
             text.toLowerCase().includes(q),
         );
     }
@@ -252,12 +244,8 @@ export class OutgoingLinkSearchModal extends SuggestModal<OutgoingLinkItem> {
 
         this.typeFilters.setCounts(this.typeCounts(q));
         this.externalFilters.setCounts(this.externalCounts(q));
-        this.sectionOpeners = new Set(
-            matches.filter((item, index) => !inSameSection(item, matches[index - 1])),
-        );
-        this.sectionClosers = new Set(
-            matches.filter((item, index) => !inSameSection(item, matches[index + 1])),
-        );
+        this.firstRow = matches[0];
+        this.lastRow = matches[matches.length - 1];
         return matches;
     }
 
@@ -315,16 +303,13 @@ export class OutgoingLinkSearchModal extends SuggestModal<OutgoingLinkItem> {
      * type, each in its column (see `styles.css`). Every cell is made, empty or
      * not, so the cells after it keep their column.
      *
-     * A section's rows form one card: the first rounds its top, the last its
-     * bottom. They stay rows of their own, as the list needs to select them.
+     * The rows form one card: the first rounds its top, the last its bottom.
+     * They stay rows of their own, as the list needs to select them.
      */
     renderSuggestion(item: OutgoingLinkItem, el: HTMLElement): void {
         el.addClass('ronald-outgoing-match');
-        if (this.sectionOpeners.has(item)) {
-            this.renderSectionTitle(item.section, el);
-            el.addClass('is-first-of-note');
-        }
-        if (this.sectionClosers.has(item)) el.addClass('is-last-of-note');
+        if (item === this.firstRow) el.addClass('is-first-of-note');
+        if (item === this.lastRow) el.addClass('is-last-of-note');
 
         setIcon(el.createSpan({ cls: 'ronald-outgoing-icon' }), KIND_ICONS[item.kind]);
         el.createSpan({ cls: 'ronald-outgoing-name', text: item.name });
@@ -354,44 +339,16 @@ export class OutgoingLinkSearchModal extends SuggestModal<OutgoingLinkItem> {
         renderTypePill(el, item.type, this.noteTypes);
     }
 
-    /**
-     * Head a section's card with its H2 heading. It goes in front of the row
-     * rather than in it, so it isn't part of what gets selected, as in the
-     * bullets search.
-     *
-     * The links outside any H2 heading get a muted title saying where they
-     * are instead: in the properties, above the first heading, or, in a note
-     * without H2 headings, anywhere.
-     */
-    private renderSectionTitle(section: LinkSection, row: HTMLElement): void {
-        const title = createDiv({ cls: 'ronald-outgoing-section' });
-        if (section.kind === 'heading') {
-            title.createSpan({ cls: 'ronald-outgoing-section-title', text: section.title });
-        } else {
-            title.addClass('is-unheaded');
-            title.createSpan({
-                cls: 'ronald-outgoing-section-title',
-                text:
-                    section.kind === 'properties'
-                        ? 'Properties'
-                        : this.hasHeadings
-                          ? 'Before the first heading'
-                          : 'No H2 headings',
-            });
-        }
-        row.insertAdjacentElement('beforebegin', title);
-    }
-
     onChooseSuggestion(item: OutgoingLinkItem, event: MouseEvent | KeyboardEvent): void {
         this.onChoose(item, event);
     }
 }
 
 /**
- * Search the links going out of the active note in a modal, grouped by H2
- * heading, each destination listed once per heading. Enter opens it — a note in the active tab, an external link in
+ * Search the links going out of the active note in a modal, each destination
+ * listed once. Enter opens it — a note in the active tab, an external link in
  * the browser — Mod+Enter opens a note in a new tab, and Alt+Enter jumps to the
- * first place under that heading where the link is written.
+ * first place the link is written.
  *
  * `noteTypes` comes from the settings and decides which types get a chip of
  * their own; everything else answers to the "overige" chip.
@@ -415,8 +372,7 @@ export async function searchOutgoingLinks(
         return;
     }
 
-    const hasHeadings = headingSections(cache?.headings).length > 0;
-    new OutgoingLinkSearchModal(app, source, items, hasHeadings, noteTypes, (item, event) => {
+    new OutgoingLinkSearchModal(app, source, items, noteTypes, (item, event) => {
         if (wantsAltAction(event)) {
             openMention(app, source, item, event);
             return;

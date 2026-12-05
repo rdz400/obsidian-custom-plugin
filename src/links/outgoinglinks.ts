@@ -1,18 +1,10 @@
 import { App, CachedMetadata, Reference, TFile } from 'obsidian';
 
 import { noteType } from '../shared/ui/notetype';
-import {
-    LinkSection,
-    PROPERTIES_SECTION,
-    headingSections,
-    sameSection,
-    sectionAt,
-} from './linksections';
 
 /**
- * One destination the current note links to from one of its sections, however
- * often it links there from that section. A destination linked under two
- * headings is two items, one in each.
+ * One destination the current note links to, however often it links there:
+ * from its properties, its text, or both.
  */
 export interface OutgoingLinkItem {
     /**
@@ -43,25 +35,23 @@ export interface OutgoingLinkItem {
      * in full anyway.
      */
     detail: string;
-    /** How many times the section links to this destination. */
+    /** How many times the note links to this destination. */
     count: number;
-    /** The part of the note the links are in: the properties, the top, or an H2 heading. */
-    section: LinkSection;
     /**
-     * Line of the first link to this destination in its section, so Alt+Enter
-     * can jump to it. Absent for the properties, which carry no position.
+     * Line of the first link to this destination, so Alt+Enter can jump to it.
+     * Absent when that link is in the properties, which carry no position.
      */
     line?: number;
     /**
      * Offset of that first link in the note, so the rows keep the order the
-     * links are written in. -1 for the properties, which keep the cache's order.
+     * links are first written in. -1 for the properties, which come first and
+     * keep the cache's order.
      */
     offset: number;
 }
 
 /** Where one link is written. */
 interface LinkPlace {
-    section: LinkSection;
     line?: number;
     offset: number;
 }
@@ -222,11 +212,11 @@ function maskUnlinkedSpans(
 }
 
 /** What a destination is, apart from where and how often it is linked. */
-type Destination = Omit<OutgoingLinkItem, 'count' | 'section' | 'line' | 'offset'>;
+type Destination = Omit<OutgoingLinkItem, 'count' | 'line' | 'offset'>;
 
 /**
  * Fold one link into `items`, keyed so a destination reached several times
- * from the same section becomes a single row with a count.
+ * becomes a single row with a count.
  *
  * Notes are keyed by path so two same-named notes in different folders stay
  * apart; URLs by the URL itself; unresolved links by their text, lowercased,
@@ -238,11 +228,10 @@ function addLink(
     make: () => Destination,
     place: LinkPlace,
 ): void {
-    const { section, line, offset } = place;
-    const sectionKey = `${section.kind}:${section.start}|${key}`;
-    const existing = items.get(sectionKey);
+    const { line, offset } = place;
+    const existing = items.get(key);
     if (!existing) {
-        items.set(sectionKey, { ...make(), count: 1, section, line, offset });
+        items.set(key, { ...make(), count: 1, line, offset });
         return;
     }
 
@@ -360,9 +349,8 @@ function addReference(
 }
 
 /**
- * Every destination `file` links to, once per section it is linked from, in
- * the order the links are written: first the properties, then the text above
- * the first H2 heading, then each H2 heading's text (see `linksections.ts`).
+ * Every destination `file` links to, once, in the order they are first linked:
+ * the links in the properties first, then those in the text.
  *
  * Wikilinks, markdown links and embeds are read from the metadata cache, which
  * carries a position per reference so a row can jump to its first mention;
@@ -384,15 +372,10 @@ export function collectOutgoingLinks(
     content: string,
 ): OutgoingLinkItem[] {
     const items = new Map<string, OutgoingLinkItem>();
-    const sections = headingSections(cache?.headings);
-    const placeAt = (line: number, offset: number): LinkPlace => ({
-        section: sectionAt(sections, line),
-        line,
-        offset,
-    });
+    const placeAt = (line: number, offset: number): LinkPlace => ({ line, offset });
 
     for (const link of cache?.frontmatterLinks ?? []) {
-        addReference(app, items, link, file.path, { section: PROPERTIES_SECTION, offset: -1 });
+        addReference(app, items, link, file.path, { offset: -1 });
     }
 
     for (const link of [...(cache?.links ?? []), ...(cache?.embeds ?? [])]) {
@@ -438,12 +421,5 @@ export function collectOutgoingLinks(
 
     // The sort is stable, so the properties, which all have offset -1, keep
     // the order the cache lists them in.
-    return [...items.values()].sort(
-        (a, b) => a.section.start - b.section.start || a.offset - b.offset,
-    );
-}
-
-/** True when `a` and `b` are rows of the same section, and so of one card. */
-export function inSameSection(a: OutgoingLinkItem, b: OutgoingLinkItem | undefined): boolean {
-    return b !== undefined && sameSection(a.section, b.section);
+    return [...items.values()].sort((a, b) => a.offset - b.offset);
 }

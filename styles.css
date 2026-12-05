@@ -676,22 +676,20 @@
  * note is a card holding its bullets, under a title line with the note's name
  * that stays in view while its bullets scroll under it, as the days do in the
  * time record search. The tasks in the project notes ("Search tasks in
- * projects") borrow these cards, one per project, and the links in this note
- * ("Search links in this note") one per H2 heading. The project search
- * ("Search projects") has one per status.
+ * projects") borrow these cards, one per project, and the project search
+ * ("Search projects") one per status. The links in this note ("Search links
+ * in this note") are one card without a title.
  * AGENTS.md ("Search results as cards") describes the layout.
  */
 .ronald-bullet-backlinks .prompt-results,
 .ronald-project-search .prompt-results,
-.ronald-project-task-search .prompt-results,
-.ronald-outgoing-search .prompt-results {
+.ronald-project-task-search .prompt-results {
     padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note,
 .ronald-project-group,
-.ronald-project-task-heading,
-.ronald-outgoing-section {
+.ronald-project-task-heading {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -706,22 +704,19 @@
 
 .ronald-bullet-backlinks-note:first-child,
 .ronald-project-group:first-child,
-.ronald-project-task-heading:first-child,
-.ronald-outgoing-section:first-child {
+.ronald-project-task-heading:first-child {
     padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note,
 .is-mobile .ronald-project-group,
-.is-mobile .ronald-project-task-heading,
-.is-mobile .ronald-outgoing-section {
+.is-mobile .ronald-project-task-heading {
     background: var(--prompt-background);
 }
 
 /* The note's name heads its card, so it is the strongest text above it. */
 .ronald-bullet-backlinks-name,
-.ronald-project-task-name,
-.ronald-outgoing-section-title {
+.ronald-project-task-name {
     overflow: hidden;
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
@@ -822,17 +817,18 @@
 }
 
 /*
- * Outgoing link search ("Search links in this note"): the bullets search's
- * cards above, one per H2 heading, whose rows together form one table: icon,
- * name, folder or address, link count and type. As in the project search, the
- * columns are set on the list and every row takes them over as a subgrid, so a
- * cell sits at the same spot in each row, across the cards too.
+ * Outgoing link search ("Search links in this note"): one of the bullets
+ * search's cards above, without a title, whose rows form a table: icon, name,
+ * folder or address, link count and type. The columns are set on the list and
+ * every row takes them over as a subgrid, so a cell sits at the same spot in
+ * each row.
  *
  * The name column is as wide as the longest name, up to a cap, so the folders
  * start in one line right of the names; the folder column takes what is left.
  */
 .ronald-outgoing-search .prompt-results {
     display: grid;
+    padding: 10px;
     grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto;
     align-content: start;
 }
@@ -847,13 +843,6 @@
     grid-template-columns: subgrid;
     align-items: center;
     column-gap: 8px;
-}
-
-/* The links outside any H2 heading: a muted remark rather than a title. */
-.ronald-outgoing-section.is-unheaded .ronald-outgoing-section-title {
-    font-weight: var(--font-normal);
-    font-style: italic;
-    color: var(--text-muted);
 }
 
 .ronald-outgoing-icon {
@@ -905,8 +894,13 @@
     height: 12px;
 }
 
-/* A slimmer pill, so it doesn't set the height of a row. */
+/*
+ * A slimmer pill, so it doesn't set the height of a row. It starts where its
+ * column starts but is only as wide as its text: a grid cell would otherwise
+ * stretch it to the widest pill in the list.
+ */
 .ronald-outgoing-search .ronald-backlink-type {
+    justify-self: start;
     padding-block: 1px;
 }
 

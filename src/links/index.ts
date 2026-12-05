@@ -11,14 +11,12 @@
  *   ones with the most links first; templates are left out. Enter opens a note at its first link here,
  *   Mod+Enter in a new tab.
  * - "Search links in this note" lists everywhere this note links to: notes,
- *   web links, and links to notes that don't exist yet. The links are grouped
- *   in cards by the H2 heading they are under, in the order they are written,
- *   each destination once per heading with a count when it is linked more
- *   often. The links in the properties and those above the first H2 get a
- *   card of their own; in a note without H2 headings, that card says so.
- *   Typing matches a link's name, folder or address, and its heading. Enter
- *   opens the destination (a web link in the browser), Mod+Enter in a new tab,
- *   and Alt+Enter jumps to where the link is first written under its heading.
+ *   web links, and links to notes that don't exist yet, the links in the
+ *   properties included. They are listed in the order they are first linked,
+ *   properties first, each destination once with a count when it is linked
+ *   more often. Typing matches a link's name, folder or address. Enter opens
+ *   the destination (a web link in the browser), Mod+Enter in a new tab, and
+ *   Alt+Enter jumps to where the link is first written.
  * - Both show each note's frontmatter `type` as a pill. The types in "Note
  *   types to filter links on" get an icon and a chip (Mod+1…Mod+9); all other
  *   types fall under the "overige" chip.
@@ -30,8 +28,7 @@
  * Where the code is
  * -----------------
  * - backlinksearch.ts       notes linking to this note
- * - outgoinglinks.ts        links in this note: finding them, grouped by heading
- * - linksections.ts         which H2 heading a line is under
+ * - outgoinglinks.ts        links in this note: finding them
  * - outgoinglinksearch.ts   links in this note: the search modal
  * - bullets/                bullets linking to this note
  * - copywikilink.ts         copying a wikilink
