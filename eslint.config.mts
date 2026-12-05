@@ -99,10 +99,11 @@ export default tseslint.config(
 	},
 	...obsidianmd.configs.recommended,
 	...dependencyRules,
-	// Tests run in Node with node:test, never in Obsidian: they import Node's
-	// own modules, and node:test's `test()` returns a promise the runner tracks.
+	// Tests and the scripts in scripts/ run in Node, never in Obsidian: they
+	// import Node's own modules, and node:test's `test()` returns a promise the
+	// runner tracks.
 	{
-		files: ['src/**/*.test.ts'],
+		files: ['src/**/*.test.ts', 'scripts/**/*.ts'],
 		rules: {
 			'import/no-nodejs-modules': 'off',
 			'@typescript-eslint/no-floating-promises': 'off',

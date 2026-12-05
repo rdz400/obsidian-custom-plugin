@@ -44,6 +44,16 @@ npm test
 - Code that reads Obsidian's metadata cache takes a cache built from a note's text by `cacheOf` in `shared/testcache.ts`.
 - `test-resolve.mjs` lets Node resolve the extensionless imports in `src/`; the build doesn't use it, and test files are never bundled into `main.js`.
 - Add or change tests with a change to that logic, and run `npm test` before deploying.
+- `npm test` also runs the tests in `scripts/`, among them one that fails while `docs/commands.md` is out of date.
+
+### Commands overview
+
+```bash
+npm run commands
+```
+
+- Writes `docs/commands.md`, a table of every command with its feature, name, ID, icon and ribbon icon, read from the source by `scripts/commandsdoc.ts`. Commit it with the change that adds, renames or removes a command or ribbon icon.
+- A command made in a loop is one row with a placeholder (`open-{note.id}`). A ribbon icon is matched to the command with the same name, or else to the one in the same file with the same callback; keep it that way, or it gets a row of its own.
 
 ## Linting
 
@@ -68,6 +78,7 @@ npm test
       timerecord/       # The "tijdsregistratie" note
       naming/           # File naming convention
       canvas/           # Canvas helpers: hide frontmatter, add a note
+    scripts/            # Node scripts for development, never bundled: commandsdoc.ts writes docs/commands.md
     ```
 - **Settings per feature**: a feature with settings has a `settings.ts` with its settings interface, defaults and settings tab sections. `settings/index.ts` combines the interfaces into `RonaldSettings` and the defaults into `DEFAULT_SETTINGS`; `settings/tab.ts` lists each feature's sections. All keys are stored side by side in one `data.json`, so a key must be unique across features. Code inside a feature takes its own settings type (`TaskSettings`), not `RonaldSettings`.
 - **Dependency rules**:
@@ -239,7 +250,7 @@ plugin.addCommand({
 });
 ```
 
-Then add the command to the "How to use it" part of the overview at the top of the file.
+Then add the command to the "How to use it" part of the overview at the top of the file, and run `npm run commands` to update `docs/commands.md`.
 
 ### Add a feature
 
