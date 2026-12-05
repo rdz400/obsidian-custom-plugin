@@ -16,6 +16,7 @@ const FEATURES: Record<string, string[]> = {
 	editing: [],
 	timerecord: [],
 	naming: [],
+	canvas: [],
 };
 
 const RULES_MESSAGE = 'See AGENTS.md → Dependency rules.';

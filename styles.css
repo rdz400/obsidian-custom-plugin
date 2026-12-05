@@ -1413,3 +1413,9 @@ body {
     color: var(--ronald-estimate-color);
     font-variant-numeric: tabular-nums;
 }
+
+/* Canvas: "Toggle frontmatter in canvas" (src/canvas/frontmatter.ts) */
+.ronald-canvas-hide-frontmatter .canvas-node .metadata-container,
+.ronald-canvas-hide-frontmatter .canvas-node .frontmatter {
+	display: none;
+}

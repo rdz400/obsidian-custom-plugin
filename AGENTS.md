@@ -67,6 +67,7 @@ npm test
       editing/          # Selecting and moving lines
       timerecord/       # The "tijdsregistratie" note
       naming/           # File naming convention
+      canvas/           # Canvas helpers: hide frontmatter, add a note
     ```
 - **Settings per feature**: a feature with settings has a `settings.ts` with its settings interface, defaults and settings tab sections. `settings/index.ts` combines the interfaces into `RonaldSettings` and the defaults into `DEFAULT_SETTINGS`; `settings/tab.ts` lists each feature's sections. All keys are stored side by side in one `data.json`, so a key must be unique across features. Code inside a feature takes its own settings type (`TaskSettings`), not `RonaldSettings`.
 - **Dependency rules**:
