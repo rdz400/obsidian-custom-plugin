@@ -678,15 +678,18 @@
  * note is a card holding its bullets, under a title line with the note's name
  * that stays in view while its bullets scroll under it, as the days do in the
  * time record search. The tasks in the project notes ("Search tasks in
- * projects") borrow these cards, one per project.
+ * projects") borrow these cards, one per project, and the links in this note
+ * ("Search links in this note") one per H2 heading.
  */
 .ronald-bullet-backlinks .prompt-results,
-.ronald-project-task-search .prompt-results {
+.ronald-project-task-search .prompt-results,
+.ronald-outgoing-search .prompt-results {
     padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note,
-.ronald-project-task-heading {
+.ronald-project-task-heading,
+.ronald-outgoing-section {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -700,18 +703,21 @@
 }
 
 .ronald-bullet-backlinks-note:first-child,
-.ronald-project-task-heading:first-child {
+.ronald-project-task-heading:first-child,
+.ronald-outgoing-section:first-child {
     padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note,
-.is-mobile .ronald-project-task-heading {
+.is-mobile .ronald-project-task-heading,
+.is-mobile .ronald-outgoing-section {
     background: var(--prompt-background);
 }
 
 /* The note's name heads its card, so it is the strongest text above it. */
 .ronald-bullet-backlinks-name,
-.ronald-project-task-name {
+.ronald-project-task-name,
+.ronald-outgoing-section-title {
     overflow: hidden;
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
@@ -731,7 +737,8 @@
  * top with its rounded corners, the last the bottom with its own.
  */
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink,
-.ronald-project-task-search .suggestion-item.ronald-project-task {
+.ronald-project-task-search .suggestion-item.ronald-project-task,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
     margin: 0;
     padding: 4px 12px;
     border: 1px solid var(--background-modifier-border);
@@ -743,7 +750,8 @@
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note,
-.ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note {
+.ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note {
     padding-top: 6px;
     border-top: 1px solid var(--background-modifier-border);
     border-start-start-radius: var(--radius-m);
@@ -751,7 +759,8 @@
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note,
-.ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note {
+.ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note {
     padding-bottom: 6px;
     border-bottom: 1px solid var(--background-modifier-border);
     border-end-start-radius: var(--radius-m);
@@ -760,13 +769,15 @@
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
-.ronald-project-task-search .suggestion-item.ronald-project-task.is-selected {
+.ronald-project-task-search .suggestion-item.ronald-project-task.is-selected,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected {
     background: var(--background-modifier-hover);
 }
 
 /* Within a card, a faint rule between one bullet and the next. */
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
-.ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before {
+.ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before {
     content: '';
     display: block;
     margin: -4px 0 4px;
@@ -802,14 +813,92 @@
 }
 
 /*
- * Outgoing link search ("Search links in this note"), which borrows the
- * backlink rows. A URL is far longer than a note name, so the name is cut off
- * at the row's width instead of pushing the link count off the right edge.
+ * Outgoing link search ("Search links in this note"): the bullets search's
+ * cards above, one per H2 heading, whose rows together form one table: icon,
+ * name, folder or address, link count and type. As in the project search, the
+ * columns are set on the list and every row takes them over as a subgrid, so a
+ * cell sits at the same spot in each row, across the cards too.
+ *
+ * The name column is as wide as the longest name, up to a cap, so the folders
+ * start in one line right of the names; the folder column takes what is left.
+ */
+.ronald-outgoing-search .prompt-results {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto;
+    align-content: start;
+}
+
+.ronald-outgoing-search .prompt-results > *,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match::before {
+    grid-column: 1 / -1;
+}
+
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    column-gap: 8px;
+}
+
+/* The links outside any H2 heading: a muted remark rather than a title. */
+.ronald-outgoing-section.is-unheaded .ronald-outgoing-section-title {
+    font-weight: var(--font-normal);
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.ronald-outgoing-icon {
+    display: flex;
+    color: var(--text-muted);
+}
+
+.ronald-outgoing-icon .svg-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/*
+ * A URL is far longer than a note name, so the name is cut off at its cap
+ * instead of pushing the other columns off the right edge.
  */
 .ronald-outgoing-name {
+    min-width: 0;
+    max-width: 24em;
     overflow: hidden;
+    font-size: var(--font-ui-smaller);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* The folder, or the address of a website, right of the name. */
+.ronald-outgoing-path {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--font-smallest);
+    color: var(--text-faint);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ronald-outgoing-count {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    font-size: var(--font-smallest);
+    font-weight: var(--font-medium);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ronald-outgoing-count .svg-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* A slimmer pill, so it doesn't set the height of a row. */
+.ronald-outgoing-search .ronald-backlink-type {
+    padding-block: 1px;
 }
 
 /*
