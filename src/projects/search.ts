@@ -159,6 +159,10 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
     private readonly statusFilters: FilterBar;
     private readonly taskFilters: FilterBar;
     private readonly initialQuery: string;
+    /** The projects in the current list that get their status's heading above them. */
+    private statusOpeners: ReadonlySet<ProjectItem> = new Set();
+    /** The projects in the current list that close their status's card. */
+    private statusClosers: ReadonlySet<ProjectItem> = new Set();
 
     constructor(
         app: App,
@@ -305,6 +309,13 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
 
         this.statusFilters.setCounts(this.statusCounts(q));
         this.taskFilters.setCounts(this.taskCounts(q));
+        // The projects come sorted by status, so each status is one run.
+        this.statusOpeners = new Set(
+            matches.filter((item, index) => matches[index - 1]?.status !== item.status),
+        );
+        this.statusClosers = new Set(
+            matches.filter((item, index) => matches[index + 1]?.status !== item.status),
+        );
         return matches;
     }
 
@@ -361,15 +372,19 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
     }
 
     renderSuggestion(item: ProjectItem, el: HTMLElement): void {
+        // The projects of one status form one card, under that status's heading.
         el.addClass('ronald-project-match');
+        if (this.statusOpeners.has(item)) {
+            this.renderStatusHeading(item.status, el);
+            el.addClass('is-first-of-note');
+        }
+        if (this.statusClosers.has(item)) el.addClass('is-last-of-note');
 
         const title = el.createDiv({ cls: 'ronald-project-title' });
         title.createSpan({ text: item.file.basename });
 
-        // Before the status, so the status keeps the right edge of the row to
-        // itself and lines up from project to project. The slot is created
-        // either way and holds its width when empty, see `styles.css`; a
-        // project with nothing open shows no "0" to read past.
+        // The slot is created either way and holds its width when empty, see
+        // `styles.css`; a project with nothing open shows no "0" to read past.
         const tasks = title.createSpan({ cls: 'ronald-project-tasks' });
         if (item.openTasks > 0) {
             tasks.setAttr(
@@ -379,8 +394,21 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
             setIcon(tasks.createSpan(), 'list-checks');
             tasks.createSpan({ text: String(item.openTasks) });
         }
+    }
 
-        renderStatusPill(title, item.status, this.statuses);
+    /**
+     * Head a status's projects with its pill, or "zonder status" for the
+     * projects without one. It goes in front of the row rather than in it, so
+     * it isn't part of what gets selected.
+     */
+    private renderStatusHeading(status: string, row: HTMLElement): void {
+        const heading = createDiv({ cls: 'ronald-project-group' });
+        if (status) {
+            renderStatusPill(heading, status, this.statuses);
+        } else {
+            heading.createSpan({ cls: 'ronald-project-group-title', text: 'zonder status' });
+        }
+        row.insertAdjacentElement('beforebegin', heading);
     }
 
     onChooseSuggestion(item: ProjectItem, event: MouseEvent | KeyboardEvent): void {

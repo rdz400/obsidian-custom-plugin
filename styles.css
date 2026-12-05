@@ -1,21 +1,19 @@
 /* Project search modal ("Search projects" command). */
 
-.ronald-project-search .prompt-results {
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+/*
+ * The projects of one status make up one card, under a heading with the
+ * status's pill; the cards share their rules with the bullets search below
+ * ("Bullets linking to this note").
+ */
+
+/* The pill is the card's title, so a step larger than in a row. */
+.ronald-project-group .ronald-project-status {
+    font-size: var(--font-ui-smaller);
 }
 
-.ronald-project-search .suggestion-item.ronald-project-match {
-    background: var(--background-secondary);
-    border-radius: 6px;
-    padding: 8px 12px;
-    font-size: var(--font-small);
-}
-
-.ronald-project-search .suggestion-item.ronald-project-match.is-selected {
-    background: var(--background-modifier-hover);
+/* The projects without a status: a muted remark rather than a title. */
+.ronald-project-group-title {
+    font-style: italic;
 }
 
 .ronald-project-title {
@@ -679,15 +677,19 @@
  * that stays in view while its bullets scroll under it, as the days do in the
  * time record search. The tasks in the project notes ("Search tasks in
  * projects") borrow these cards, one per project, and the links in this note
- * ("Search links in this note") one per H2 heading.
+ * ("Search links in this note") one per H2 heading. The project search
+ * ("Search projects") has one per status.
+ * AGENTS.md ("Search results as cards") describes the layout.
  */
 .ronald-bullet-backlinks .prompt-results,
+.ronald-project-search .prompt-results,
 .ronald-project-task-search .prompt-results,
 .ronald-outgoing-search .prompt-results {
     padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note,
+.ronald-project-group,
 .ronald-project-task-heading,
 .ronald-outgoing-section {
     position: sticky;
@@ -703,12 +705,14 @@
 }
 
 .ronald-bullet-backlinks-note:first-child,
+.ronald-project-group:first-child,
 .ronald-project-task-heading:first-child,
 .ronald-outgoing-section:first-child {
     padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note,
+.is-mobile .ronald-project-group,
 .is-mobile .ronald-project-task-heading,
 .is-mobile .ronald-outgoing-section {
     background: var(--prompt-background);
@@ -737,6 +741,7 @@
  * top with its rounded corners, the last the bottom with its own.
  */
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink,
+.ronald-project-search .suggestion-item.ronald-project-match,
 .ronald-project-task-search .suggestion-item.ronald-project-task,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
     margin: 0;
@@ -750,6 +755,7 @@
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note,
+.ronald-project-search .suggestion-item.ronald-project-match.is-first-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note {
     padding-top: 6px;
@@ -759,6 +765,7 @@
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note,
+.ronald-project-search .suggestion-item.ronald-project-match.is-last-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note {
     padding-bottom: 6px;
@@ -769,6 +776,7 @@
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
+.ronald-project-search .suggestion-item.ronald-project-match.is-selected,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-selected,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected {
     background: var(--background-modifier-hover);
@@ -776,6 +784,7 @@
 
 /* Within a card, a faint rule between one bullet and the next. */
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
+.ronald-project-search .suggestion-item.ronald-project-match:not(.is-first-of-note)::before,
 .ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before {
     content: '';

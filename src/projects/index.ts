@@ -11,8 +11,8 @@
  * How to use it
  * -------------
  * - "Search projects" (also a ribbon icon) lists the projects, closed ones
- *   too, in the order of their statuses in the settings, each with its status
- *   and how many open tasks link to it. A task counts for a project when it,
+ *   too, in a card per status under a heading with its pill, in the order of
+ *   the statuses in the settings, each with how many open tasks link to it. A task counts for a project when it,
  *   or a list item it hangs under, links to the project, also with a display
  *   text ([[project|tekst]]) or as a path. The chips filter on status and on
  *   whether a project has open tasks; a status set to hidden only shows while
