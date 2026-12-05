@@ -64,6 +64,36 @@ function openTask(app: App, task: TaskItem, event?: MouseEvent | KeyboardEvent):
     });
 }
 
+/**
+ * Where a task's group comes in the list: the GTD notes in the order of their
+ * chips, then every other task note.
+ */
+function groupRank(task: TaskItem): number {
+    const index = GTD_NOTES.findIndex((note) => note.id === task.gtd);
+    return index === -1 ? GTD_NOTES.length : index;
+}
+
+/**
+ * The tasks grouped for the list: the GTD notes first, in the order of their
+ * chips, then the other task notes by name. The sort is stable, so within a
+ * group the tasks keep the order they have in the note.
+ */
+function groupedTasks(tasks: readonly TaskItem[]): TaskItem[] {
+    return [...tasks].sort(
+        (a, b) =>
+            groupRank(a) - groupRank(b) ||
+            (a.gtd === undefined && b.gtd === undefined
+                ? a.file.basename.localeCompare(b.file.basename) ||
+                  a.file.path.localeCompare(b.file.path)
+                : 0),
+    );
+}
+
+/** True when `a` and `b` are listed in the same group. */
+function sameGroup(a: TaskItem | undefined, b: TaskItem): boolean {
+    return a !== undefined && a.file === b.file;
+}
+
 /** How the modal treats tasks that are already ticked off. */
 export interface TaskSearchOptions {
     /**
@@ -87,6 +117,10 @@ export interface TaskSearchOptions {
  * Search tasks across all task notes by text, with clickable tag filters and,
  * in a second row, filters on the GTD note a task is in.
  *
+ * The tasks are listed in cards, one per note under a sticky title: the GTD
+ * notes first by their name ("today", "inbox"), then the other task notes
+ * (see docs/searchcards.md).
+ *
  * Choosing a task opens its note at the right line — in the active tab, or in a
  * new one with Mod+Enter. Mod+L, or a long press on a touch screen, ticks the
  * task off (or back on) and writes the marker straight back to the note
@@ -103,6 +137,10 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
     private readonly filterTags: readonly FilterChip[];
     private readonly filterNotes: readonly FilterChip[];
     private readonly initialQuery: string;
+    /** The tasks in the current list that get their note's title above them. */
+    private groupOpeners: ReadonlySet<TaskItem> = new Set();
+    /** The tasks in the current list that close their note's card. */
+    private groupClosers: ReadonlySet<TaskItem> = new Set();
 
     constructor(
         app: App,
@@ -115,7 +153,11 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
         // Filtered once here rather than on every keystroke: a task ticked
         // inside the modal stays on screen until it is reopened, so the row the
         // user just clicked does not vanish from under the cursor.
-        this.items = options.showDone === true ? items : items.filter((task) => !task.done);
+        // Sorted once here too: filtering keeps the order, so every result
+        // list comes out grouped.
+        this.items = groupedTasks(
+            options.showDone === true ? items : items.filter((task) => !task.done),
+        );
         this.filterTags = filterTags;
         this.filterNotes = filterNotes;
         this.setPlaceholder('Search tasks…');
@@ -264,14 +306,23 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
 
     getSuggestions(query: string): TaskItem[] {
         const q = normaliseQuery(query);
-        const matches = this.items.filter(
-            (task) =>
-                this.matchesTags(task, this.filters.activeValues) &&
-                this.matchesNote(task, this.noteFilters.activeValues) &&
-                this.matchesQuery(task, q),
-        );
+        // Cut to what Obsidian shows, so the last row on screen closes its card.
+        const matches = this.items
+            .filter(
+                (task) =>
+                    this.matchesTags(task, this.filters.activeValues) &&
+                    this.matchesNote(task, this.noteFilters.activeValues) &&
+                    this.matchesQuery(task, q),
+            )
+            .slice(0, this.limit > 0 ? this.limit : undefined);
 
         this.setCounts(q);
+        this.groupOpeners = new Set(
+            matches.filter((task, index) => !sameGroup(matches[index - 1], task)),
+        );
+        this.groupClosers = new Set(
+            matches.filter((task, index) => !sameGroup(matches[index + 1], task)),
+        );
         return matches;
     }
 
@@ -339,16 +390,19 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
     }
 
     renderSuggestion(task: TaskItem, el: HTMLElement): void {
+        // A note's tasks form one card, as in the bullets search.
         el.addClass('ronald-task-match');
         if (task.done) el.addClass('is-done');
+        if (this.groupOpeners.has(task)) {
+            this.renderGroupTitle(task, el);
+            el.addClass('is-first-of-note');
+        }
+        if (this.groupClosers.has(task)) el.addClass('is-last-of-note');
 
         // Drives how far the subtask arrow is indented in CSS. Nesting has no
         // fixed limit, but past a few levels the steps would eat the text's
         // room, so anything deeper is styled as the last level.
         el.dataset.depth = String(Math.min(task.depth, 4));
-
-        // Drives the colour of the left border: which GTD note the task is in.
-        if (task.gtd !== undefined) el.dataset.gtd = task.gtd;
 
         this.rowTasks.set(el, task);
         this.wireLongPress(el, task);
@@ -382,6 +436,19 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
                 meta.createSpan({ cls: 'ronald-task-tag', text: tag });
             }
         }
+    }
+
+    /**
+     * Head a note's tasks with its GTD role and icon ("today"), or, for any
+     * other task note, its name. The title goes in front of the row rather
+     * than in it, so it isn't part of what gets selected.
+     */
+    private renderGroupTitle(task: TaskItem, row: HTMLElement): void {
+        const title = createDiv({ cls: 'ronald-task-group' });
+        const note = GTD_NOTES.find((gtd) => gtd.id === task.gtd);
+        if (note) setIcon(title.createSpan({ cls: 'ronald-task-group-icon' }), note.icon);
+        title.createSpan({ cls: 'ronald-task-group-name', text: note?.name ?? task.file.basename });
+        row.insertAdjacentElement('beforebegin', title);
     }
 
     /**

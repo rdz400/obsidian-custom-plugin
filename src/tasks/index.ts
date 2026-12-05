@@ -17,10 +17,10 @@
  *   The chips under the search field filter on the tags in "Task filter
  *   tags" (Mod+1…Mod+9); a task must carry every tag switched on. The chips
  *   in the row below filter on the GTD note a task is in (Alt+1…Alt+4); with
- *   more than one on, a task can be in any of them. A coloured left edge shows
- *   which GTD note a task is in: red today, amber inbox, green overview,
- *   lavender someday. A subtask starts with an arrow, set in further the
- *   deeper it is nested. Mod+L, or a long press on
+ *   more than one on, a task can be in any of them. The tasks are listed in
+ *   cards, one per note: the GTD notes first under their role ("today",
+ *   "someday", "overview", "inbox"), then the other task notes by name. A
+ *   subtask starts with an arrow, set in further the deeper it is nested. Mod+L, or a long press on
  *   the phone, ticks the highlighted task off or back on and writes straight
  *   to the note; a finished task is tinted green. Enter opens the task's
  *   line, Mod+Enter in a new tab.

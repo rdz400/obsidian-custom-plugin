@@ -199,7 +199,7 @@ Follow Obsidian's **Developer Policies** and **Plugin Guidelines**. In particula
 
 ## Search results as cards
 
-A search modal shows its results in cards, not as rows that each float on their own: one card per group with a sticky title line ("Search projects", "Search bullets linking to this note", "Search project milestones"), or one card without a title for ungrouped results ("Search links in this note"). `docs/searchcards.md` describes the design: how the rows draw the card, the lines, the group titles and how cells line up. Follow it for a new search modal, and add the modal's selectors to the shared rules in `styles.css` (the block that starts with "Bullets linking to this note") instead of copying them.
+A search modal shows its results in cards, not as rows that each float on their own: one card per group with a sticky title line ("Search projects", "Search tasks", "Search bullets linking to this note", "Search project milestones"), or one card without a title for ungrouped results ("Search links in this note"). `docs/searchcards.md` describes the design: how the rows draw the card, the lines, the group titles and how cells line up. Follow it for a new search modal, and add the modal's selectors to the shared rules in `styles.css` (the block that starts with "Bullets linking to this note") instead of copying them.
 
 ## Performance
 

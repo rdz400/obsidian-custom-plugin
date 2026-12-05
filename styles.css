@@ -109,10 +109,6 @@
  */
 .ronald-task-search .prompt-results {
     font-stretch: 75%;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
 }
 
 .ronald-task-filters {
@@ -339,19 +335,15 @@
     color: var(--color-orange);
 }
 
-.ronald-task-search .suggestion-item.ronald-task-match {
+/*
+ * The tasks of one note make up one card, under a title with its GTD role
+ * ("today") or its name; the cards share their rules with the bullets search
+ * below ("Bullets linking to this note").
+ */
+.ronald-task-group-icon {
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    background: var(--background-secondary);
-    /* Square on the left, so the GTD stripe there runs straight. */
-    border-radius: 0 6px 6px 0;
-    padding: 6px 10px;
-    font-size: var(--font-small);
-}
-
-.ronald-task-search .suggestion-item.ronald-task-match.is-selected {
-    background: var(--background-modifier-hover);
+    align-items: center;
+    --icon-size: 14px;
 }
 
 /*
@@ -367,50 +359,14 @@
 /*
  * A finished task: a faint green tint is the one cue, with the text stepped
  * back to muted. The tint is a translucent layer over the row's own shade, so
- * a selected done row still reads as selected.
+ * a selected done row still reads as selected. `.prompt-results` makes it
+ * outrank the card's `background` for a selected row, which would reset it.
  */
-.ronald-task-search .suggestion-item.ronald-task-match.is-done {
+.ronald-task-search .prompt-results .suggestion-item.ronald-task-match.is-done {
     background-image: linear-gradient(
         rgba(var(--color-green-rgb), 0.14),
         rgba(var(--color-green-rgb), 0.14)
     );
-}
-
-/*
- * Which GTD note a task is in, as a stripe down the row's left edge. The
- * colours run from warm to cool as urgency drops: today red, inbox amber
- * (still to be triaged), overview green (ready to do), someday lavender.
- * A task in any other task note has no stripe.
- *
- * An inset shadow rather than a border, so the rows without one keep the
- * same text alignment. The row's left corners are square, so the stripe is
- * a straight bar.
- */
-.ronald-task-search {
-    --ronald-gtd-today: #e8412c;
-    --ronald-gtd-inbox: #f5b316;
-    --ronald-gtd-overview: #2e8b57;
-    --ronald-gtd-someday: #9b8ac4;
-}
-
-.ronald-task-match[data-gtd] {
-    box-shadow: inset 3px 0 0 var(--ronald-gtd-color);
-}
-
-.ronald-task-match[data-gtd='today'] {
-    --ronald-gtd-color: var(--ronald-gtd-today);
-}
-
-.ronald-task-match[data-gtd='inbox'] {
-    --ronald-gtd-color: var(--ronald-gtd-inbox);
-}
-
-.ronald-task-match[data-gtd='overview'] {
-    --ronald-gtd-color: var(--ronald-gtd-overview);
-}
-
-.ronald-task-match[data-gtd='someday'] {
-    --ronald-gtd-color: var(--ronald-gtd-someday);
 }
 
 /*
@@ -675,21 +631,24 @@
  * Bullets linking to this note ("Search bullets linking to this note"). Each
  * note is a card holding its bullets, under a title line with the note's name
  * that stays in view while its bullets scroll under it, as the days do in the
- * time record search. The tasks in the project notes ("Search tasks in
- * projects") borrow these cards, one per project, and the project search
- * ("Search projects") one per status. The links in this note ("Search links
+ * time record search. The tasks in the project notes ("Search project
+ * milestones") borrow these cards, one per project, the project search
+ * ("Search projects") one per status and the task search ("Search tasks")
+ * one per task note. The links in this note ("Search links
  * in this note") are one card without a title.
  * docs/searchcards.md describes the layout.
  */
 .ronald-bullet-backlinks .prompt-results,
 .ronald-project-search .prompt-results,
-.ronald-project-task-search .prompt-results {
+.ronald-project-task-search .prompt-results,
+.ronald-task-search .prompt-results {
     padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note,
 .ronald-project-group,
-.ronald-project-task-heading {
+.ronald-project-task-heading,
+.ronald-task-group {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -704,19 +663,22 @@
 
 .ronald-bullet-backlinks-note:first-child,
 .ronald-project-group:first-child,
-.ronald-project-task-heading:first-child {
+.ronald-project-task-heading:first-child,
+.ronald-task-group:first-child {
     padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note,
 .is-mobile .ronald-project-group,
-.is-mobile .ronald-project-task-heading {
+.is-mobile .ronald-project-task-heading,
+.is-mobile .ronald-task-group {
     background: var(--prompt-background);
 }
 
 /* The note's name heads its card, so it is the strongest text above it. */
 .ronald-bullet-backlinks-name,
-.ronald-project-task-name {
+.ronald-project-task-name,
+.ronald-task-group-name {
     overflow: hidden;
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
@@ -738,7 +700,8 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink,
 .ronald-project-search .suggestion-item.ronald-project-match,
 .ronald-project-task-search .suggestion-item.ronald-project-task,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match,
+.ronald-task-search .suggestion-item.ronald-task-match {
     margin: 0;
     padding: 4px 12px;
     border: 1px solid var(--background-modifier-border);
@@ -752,7 +715,8 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note,
 .ronald-project-search .suggestion-item.ronald-project-match.is-first-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note {
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note,
+.ronald-task-search .suggestion-item.ronald-task-match.is-first-of-note {
     padding-top: 6px;
     border-top: 1px solid var(--background-modifier-border);
     border-start-start-radius: var(--radius-m);
@@ -762,7 +726,8 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note,
 .ronald-project-search .suggestion-item.ronald-project-match.is-last-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note {
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note,
+.ronald-task-search .suggestion-item.ronald-task-match.is-last-of-note {
     padding-bottom: 6px;
     border-bottom: 1px solid var(--background-modifier-border);
     border-end-start-radius: var(--radius-m);
@@ -773,7 +738,8 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
 .ronald-project-search .suggestion-item.ronald-project-match.is-selected,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-selected,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected {
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected,
+.ronald-task-search .suggestion-item.ronald-task-match.is-selected {
     background: var(--background-modifier-hover);
 }
 
@@ -781,7 +747,8 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
 .ronald-project-search .suggestion-item.ronald-project-match:not(.is-first-of-note)::before,
 .ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before {
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before,
+.ronald-task-search .suggestion-item.ronald-task-match:not(.is-first-of-note)::before {
     content: '';
     display: block;
     margin: -4px 0 4px;
