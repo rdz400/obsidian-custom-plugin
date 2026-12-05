@@ -46,15 +46,16 @@ How a break shows:
 ## Durations
 
 - **Took**: by the explicit end, accent colour with a `timer` icon. An end earlier than the start ran past midnight.
-- **Time to the next record**: to the next record of the same day in the note's order, worked out before any filtering, so a search that hides the next record doesn't change it. It runs on past midnight on the day's clock. Faint, with an `arrow-up` icon, as the list runs from the latest back. None for the last record of a day; none when the next time is a few seconds earlier (same minute, written without seconds).
+- **Time to the next record**: to the next record of the same day in the note's order, worked out before any filtering, so a search that hides the next record doesn't change it. It runs on past midnight on the day's clock. Faint, without an icon. None for the last record of a day; none when the next time is a few seconds earlier (same minute, written without seconds).
 - Shown as `45s`, `5m33s`, `1h5m33s`, `1h0m33s`, `2h`: to the second, zero parts at the end left out.
 
 ## The list
 
 - The latest record first, in every note. At most 300 rows; typing narrows the list, so what falls off is what a search would have to name anyway.
-- Each day's records are headed by its date (or what is known of it). The heading sticks to the top while its records scroll under it.
-- A row: the time in inline code, shaded by its hour like the heatmap in the note, the text with each wikilink shown as its display text or target and each tag (`#werk`, `#werk/overleg`) as a tag pill in the theme's tag colours, and the durations at the right.
-- Margins: the list has no side padding and rows and headings 6px, so text starts about 7px from the modal's edge (24px before). The chip rows line up with it. The text uses the condensed cut of the interface font where the font has one.
+- Each day's records are one card (see `docs/searchcards.md`), headed by its date (or what is known of it). The heading sticks to the top while its records scroll under it. In a filtered list the card holds only the records found.
+- When a day's card has records on both sides of noon, a band splits it there: across the card, in `--background-primary`, the offset colour against the card's, with "ochtend" in faint small text where the times start. It heads the morning below it as the date heads the day; the afternoon is what comes first. Like the day heading it is no row, so it can't be selected. Noon is by the day's clock, as for the `<12` and `≥12` chips, so a record past midnight is above the band. Only where a record from noon on is right above one before noon (`dayCards` in `search.ts`).
+- A row: the time as plain text, coloured by its hour like the heatmap in the note, the text with each wikilink shown as its display text or target and each tag (`#werk`, `#werk/overleg`) as a tag pill in the theme's tag colours, and the durations at the right.
+- Spacing: the cards' margins and padding, except that rows have 2px of padding above and below rather than 4px, since a day can hold many records, and 6px on the left rather than 12px. The chip rows have the other searches' padding. The text uses the condensed cut of the interface font where the font has one.
 - Enter opens the note at the record's line, Mod+Enter in a new tab, Alt+Enter or Alt+click in a new tab in the background, leaving the search open.
 
 ## Searching and filtering

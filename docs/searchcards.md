@@ -1,6 +1,6 @@
 # Search results as cards
 
-How a search modal lays out its results: rows that together draw a card, a title line per group, and cells that line up from row to row. "Search projects" and "Search links in this note" are the two examples here. "Search tasks", "Search bullets linking to this note" and "Search project milestones" use the same cards.
+How a search modal lays out its results: rows that together draw a card, a title line per group, and cells that line up from row to row. "Search projects" and "Search links in this note" are the two examples here. "Search tasks", "Search bullets linking to this note", "Search project milestones" and "Search time records" use the same cards.
 
 The rules are in `styles.css`, in the block that starts with "Bullets linking to this note".
 
@@ -60,13 +60,14 @@ There is no line between a group title and its card. The space above the title (
 
 ## Groups
 
-Used when the results fall into groups: projects by status, tasks by task note, bullets by note, milestones by project.
+Used when the results fall into groups: projects by status, tasks by task note, bullets by note, milestones by project, time records by day.
 
 - **Sorted by group.** `getSuggestions` returns the results sorted so that each group is one run of rows. It then works out which rows open a group and which close it (`statusOpeners` and `statusClosers` in the project search) by comparing each row with its neighbours.
 - **Title in front of the first row.** `renderSuggestion` puts the title element in front of the group's first row with `row.insertAdjacentElement('beforebegin', heading)`. It is a sibling of the rows, not part of one, so you can't select it and Enter never chooses it.
 - **Sticky title.** `position: sticky; top: 0; z-index: 1` with the modal's background (`--modal-background`, or `--prompt-background` on mobile), so the rows scroll under it. Padding 12px 2px 6px, 8px on top for the first group. `--font-smallest`, `--text-muted`.
 - **What goes in the title**: whatever names the group. For the project search that is the status pill, a step larger than in a row (`--font-ui-smaller`), or "zonder status" in italics for projects without a status. For the bullets and milestones it is the note's name in bold at `--font-ui-medium`. For the tasks it is the same, but a GTD note goes by its role ("today", "inbox") with its icon before it; the GTD notes come first, in the order of their chips.
 - The list has 10px of padding on the sides and bottom and none on top, so the first title sits right under the chips.
+- **Split inside a card.** Where a group falls into two parts, a band across the card marks the split rather than a second title. The time records split each day at noon: a `div` saying "ochtend", which heads the part below it, with the card's side borders and `--background-primary`, inserted in front of the first row before noon with `insertAdjacentElement('beforebegin', …)`, like a title, so it can't be selected. The row after it drops its faint line.
 
 ## Ungrouped results: one card
 

@@ -641,14 +641,16 @@
 .ronald-bullet-backlinks .prompt-results,
 .ronald-project-search .prompt-results,
 .ronald-project-task-search .prompt-results,
-.ronald-task-search .prompt-results {
+.ronald-task-search .prompt-results,
+.ronald-time-history .prompt-results {
     padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note,
 .ronald-project-group,
 .ronald-project-task-heading,
-.ronald-task-group {
+.ronald-task-group,
+.ronald-time-history-day {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -664,14 +666,16 @@
 .ronald-bullet-backlinks-note:first-child,
 .ronald-project-group:first-child,
 .ronald-project-task-heading:first-child,
-.ronald-task-group:first-child {
+.ronald-task-group:first-child,
+.ronald-time-history-day:first-child {
     padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note,
 .is-mobile .ronald-project-group,
 .is-mobile .ronald-project-task-heading,
-.is-mobile .ronald-task-group {
+.is-mobile .ronald-task-group,
+.is-mobile .ronald-time-history-day {
     background: var(--prompt-background);
 }
 
@@ -701,7 +705,8 @@
 .ronald-project-search .suggestion-item.ronald-project-match,
 .ronald-project-task-search .suggestion-item.ronald-project-task,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match,
-.ronald-task-search .suggestion-item.ronald-task-match {
+.ronald-task-search .suggestion-item.ronald-task-match,
+.ronald-time-history .suggestion-item.ronald-time-history-record {
     margin: 0;
     padding: 4px 12px;
     border: 1px solid var(--background-modifier-border);
@@ -716,7 +721,8 @@
 .ronald-project-search .suggestion-item.ronald-project-match.is-first-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note,
-.ronald-task-search .suggestion-item.ronald-task-match.is-first-of-note {
+.ronald-task-search .suggestion-item.ronald-task-match.is-first-of-note,
+.ronald-time-history .suggestion-item.ronald-time-history-record.is-first-of-note {
     padding-top: 6px;
     border-top: 1px solid var(--background-modifier-border);
     border-start-start-radius: var(--radius-m);
@@ -727,7 +733,8 @@
 .ronald-project-search .suggestion-item.ronald-project-match.is-last-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note,
-.ronald-task-search .suggestion-item.ronald-task-match.is-last-of-note {
+.ronald-task-search .suggestion-item.ronald-task-match.is-last-of-note,
+.ronald-time-history .suggestion-item.ronald-time-history-record.is-last-of-note {
     padding-bottom: 6px;
     border-bottom: 1px solid var(--background-modifier-border);
     border-end-start-radius: var(--radius-m);
@@ -739,7 +746,8 @@
 .ronald-project-search .suggestion-item.ronald-project-match.is-selected,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-selected,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected,
-.ronald-task-search .suggestion-item.ronald-task-match.is-selected {
+.ronald-task-search .suggestion-item.ronald-task-match.is-selected,
+.ronald-time-history .suggestion-item.ronald-time-history-record.is-selected {
     background: var(--background-modifier-hover);
 }
 
@@ -748,7 +756,8 @@
 .ronald-project-search .suggestion-item.ronald-project-match:not(.is-first-of-note)::before,
 .ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before,
-.ronald-task-search .suggestion-item.ronald-task-match:not(.is-first-of-note)::before {
+.ronald-task-search .suggestion-item.ronald-task-match:not(.is-first-of-note)::before,
+.ronald-time-history .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
     content: '';
     display: block;
     margin: -4px 0 4px;
@@ -1488,14 +1497,12 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
  * cut of the interface font fits more of a record on one line; a font without
  * one just stays at its normal width.
  */
+/*
+ * Each day is one of the cards of the bullets search ("Bullets linking to this
+ * note"), under its date. Only what differs is here.
+ */
 .ronald-time-history .prompt-results {
-    padding: 0 0 var(--size-4-2);
     font-stretch: 75%;
-}
-
-/* The chips line up with the rows below them. */
-.ronald-time-history .ronald-task-filters {
-    padding-inline: 6px;
 }
 
 /*
@@ -1511,61 +1518,61 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     white-space: nowrap;
 }
 
-/*
- * The date heading stays in view while its records scroll under it. Rows keep
- * their distance from the top edge, so keyboard selection can't land behind it.
- */
+/* The date, and the mark when a day is out of order. */
 .ronald-time-history-day {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
     gap: 4px;
-    padding: 6px 6px 4px;
-    background: var(--modal-background);
+    font-weight: var(--font-medium);
+}
+
+/* Tighter than the other cards: a day can hold many records. */
+.ronald-time-history .suggestion-item.ronald-time-history-record {
+    padding-block: 2px;
+    padding-left: 6px;
+    line-height: 1.2;
+}
+
+.ronald-time-history .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
+    margin: -2px 0 2px;
+}
+
+/*
+ * Noon: a band across the card, in an offset colour, between the afternoon and
+ * the morning, which it heads like a small date heading. It takes the place of
+ * the line above the first row after it. Its text starts where the times do.
+ */
+.ronald-time-history-noon {
+    padding: 4px 6px;
+    border-inline: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
     font-size: var(--font-smallest);
     font-weight: var(--font-medium);
-    color: var(--text-muted);
+    line-height: 1.2;
+    color: var(--text-faint);
 }
 
-/* On a phone the prompt has a background of its own, not the modal's. */
-.is-mobile .ronald-time-history-day {
-    background: var(--prompt-background);
+/* Specific enough to beat the shared rule that draws the line. */
+.ronald-time-history .ronald-time-history-noon + .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
+    display: none;
 }
 
-.ronald-time-history .suggestion-item.ronald-time-history-record {
+.ronald-time-history-line {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin: 0;
-    padding: 2px 6px;
-    /* Square, or the corners of a selected row bend the line between rows. */
-    border-radius: 0;
-    font-size: var(--font-small);
-    line-height: 1.2;
-    scroll-margin-top: 2.5em;
 }
 
-/* Only within a day: between days the heading already separates them. */
-.ronald-time-history .suggestion-item.ronald-time-history-record + .ronald-time-history-record {
-    border-top: var(--border-width) dotted var(--background-modifier-border);
-}
-
-/* Outside a note there is no inline code styling to build on. */
-.ronald-time-history-record code.ronald-time-heat {
+/*
+ * The time as plain text, not the note's inline code: a box on every row would
+ * outweigh the text. It keeps the hour's heat as its colour, from muted in the
+ * morning towards the heat colour at 19:00, the same steps as in the note.
+ */
+.ronald-time-history-time {
     flex-shrink: 0;
     /* Room for hh:mm:ss, so a time without seconds keeps the text aligned. */
-    box-sizing: content-box;
     min-width: 7ch;
-    padding: 0 4px;
-    border: var(--code-border-width) solid var(--code-border-color);
-    border-radius: var(--code-radius);
-    background: var(--code-background);
-    /* Not monospace, which is wide; the heat class keeps the digits aligned. */
-    font-family: var(--font-interface);
     font-size: var(--font-smallest);
-    color: var(--code-normal);
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--ronald-time-heat-color) var(--ronald-time-heat-step), var(--text-muted));
 }
 
 .ronald-time-history-text {
