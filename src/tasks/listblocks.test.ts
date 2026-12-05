@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { cacheOf } from '../shared/testcache';
-import { listItemLines, outdent, withoutLines } from './listblocks';
+import { listItemLines, listItemsFrom, outdent, withoutLines } from './listblocks';
 
 const note = [
     '# Taken', //            0
@@ -63,4 +63,20 @@ test('withoutLines leaves one blank line where a run between two was taken out',
 test('withoutLines keeps a blank line with text on one side only', () => {
     const lines = ['Kop', '', '- a', 'Tekst'];
     assert.deepEqual(withoutLines(lines, new Set([2])), ['Kop', '', 'Tekst']);
+});
+
+test('listItemsFrom takes the items starting on the lines given, with their subtrees', () => {
+    const { lines, roots } = listItemsFrom(items, new Set([3, 7]));
+    assert.deepEqual([...lines], [3, 4, 5, 7]);
+    assert.deepEqual([...roots], [3, 7]);
+});
+
+test('listItemsFrom takes an item below another one taken only once, with it', () => {
+    const { lines, roots } = listItemsFrom(items, new Set([1, 5]));
+    assert.deepEqual([...lines], [1, 3, 4, 5]);
+    assert.deepEqual([...roots], [1]);
+});
+
+test('listItemsFrom takes nothing for a line that starts no item', () => {
+    assert.equal(listItemsFrom(items, new Set([0, 4])).lines.size, 0);
 });

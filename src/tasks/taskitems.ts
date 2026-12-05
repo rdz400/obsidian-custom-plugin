@@ -41,6 +41,26 @@ export function setTaskMarker(line: string, marker: string): string {
     return line.replace(/^(\s*[-*+]\s+)\[[^\]]\]/, `$1[${marker}]`);
 }
 
+/** A task line up to and including its checkbox and the one space after it. */
+const TASK_PREFIX_RE = /^\s*[-*+]\s+\[[^\]]\]\s?/;
+
+/**
+ * A task line as written after its checkbox, tags, links and estimate
+ * included: what editing a task changes. `- [ ] Bel #prio` gives `Bel #prio`.
+ */
+export function taskBody(raw: string): string {
+    return raw.slice(TASK_PREFIX_RE.exec(raw)?.[0].length ?? 0);
+}
+
+/**
+ * `raw` with `body` after its checkbox; indentation, list marker and checkbox
+ * stay as they are. Line breaks in `body` become spaces, so it stays one line.
+ */
+export function setTaskBody(raw: string, body: string): string {
+    const prefix = TASK_PREFIX_RE.exec(raw)?.[0] ?? '';
+    return prefix + body.replace(/\r?\n/g, ' ');
+}
+
 /**
  * The readable part of a list line: marker, checkbox and tags removed, since
  * tags are rendered as their own chips beside the text.

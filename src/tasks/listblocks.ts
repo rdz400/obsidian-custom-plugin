@@ -5,31 +5,46 @@ import type { ListItemCache } from 'obsidian';
  * another note does.
  */
 
+/** The lines of some list items with their subitems, and which of them are roots. */
+export interface ItemLines {
+    lines: Set<number>;
+    /** The start lines of the items taken whose parent isn't taken. */
+    roots: Set<number>;
+}
+
 /**
- * The lines to move: those of every list item touching [from, to], and of
- * every item below one of those. Other lines — paragraphs, headings, blank
- * lines, even blank lines between a task and its subtasks — are left out.
+ * The lines of every list item `wanted` picks and of every item below one of
+ * those. Other lines — paragraphs, headings, blank lines, even blank lines
+ * between a task and its subtasks — are left out.
  *
  * A child's `parent` is the line its parent starts on, and parents come first,
  * so one pass tells for every item whether an ancestor was taken.
  */
-export function listItemLines(
-    items: ListItemCache[],
-    from: number,
-    to: number,
-): { lines: Set<number>; roots: Set<number> } {
+function takenLines(items: ListItemCache[], wanted: (item: ListItemCache) => boolean): ItemLines {
     const starts = new Set<number>();
     const roots = new Set<number>();
     const lines = new Set<number>();
     for (const item of items) {
         const { start, end } = item.position;
-        const touched = start.line <= to && end.line >= from;
-        if (!touched && !starts.has(item.parent)) continue;
+        if (!wanted(item) && !starts.has(item.parent)) continue;
         starts.add(start.line);
         if (!starts.has(item.parent)) roots.add(start.line);
         for (let i = start.line; i <= end.line; i++) lines.add(i);
     }
     return { lines, roots };
+}
+
+/** The lines to move: those of every list item touching [from, to], with their subitems. */
+export function listItemLines(items: ListItemCache[], from: number, to: number): ItemLines {
+    return takenLines(items, ({ position }) => position.start.line <= to && position.end.line >= from);
+}
+
+/**
+ * The lines to move: those of the list items starting on one of `starts`,
+ * with their subitems. An item below another one taken goes with it, once.
+ */
+export function listItemsFrom(items: ListItemCache[], starts: ReadonlySet<number>): ItemLines {
+    return takenLines(items, ({ position }) => starts.has(position.start.line));
 }
 
 const indentOf = (line: string) => /^[ \t]*/.exec(line)![0];

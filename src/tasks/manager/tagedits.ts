@@ -1,0 +1,67 @@
+import { tagsOnLine } from '../../shared/markdown';
+import { addTag, hasOwnTag, normaliseTag, removeTag } from '../taglines';
+
+/**
+ * Tagging tasks in the task manager, as text: which tags to offer, whether
+ * the targets have one, and what toggling it does to their lines. Only a
+ * task's own line counts; a tag it inherits can't be taken off it there.
+ */
+
+/** Whether every target has a tag on its own line, some do, or none. */
+export type TagState = 'all' | 'some' | 'none';
+
+/** The state of `tag` on `lines`, the targets' lines. */
+export function tagState(lines: readonly string[], tag: string): TagState {
+    const having = lines.filter((line) => hasOwnTag(line, tag)).length;
+    if (having > 0 && having === lines.length) return 'all';
+    return having > 0 ? 'some' : 'none';
+}
+
+/**
+ * What toggling `tag` on `lines` does: when every line has it, it is removed
+ * from all of them; otherwise it is added to those that lack it.
+ */
+export function tagToggle(
+    lines: readonly string[],
+    tag: string,
+): { adding: boolean; change: (line: string) => string } {
+    const adding = tagState(lines, tag) !== 'all';
+    return {
+        adding,
+        change: (line) => (adding ? addTag(line, tag) : removeTag(line, tag)),
+    };
+}
+
+/**
+ * The tags to offer, without repeats: those in `lists` in their order (the
+ * filter tags, the tags to insert, the GTD tags), then every other tag on
+ * one of `lines`, the most used first.
+ */
+export function tagCandidates(
+    lists: readonly (readonly string[])[],
+    lines: readonly string[],
+): string[] {
+    const tags: string[] = [];
+    const add = (tag: string) => {
+        if (tag.length > 0 && !tags.includes(tag)) tags.push(tag);
+    };
+    for (const list of lists) for (const tag of list) add(normaliseTag(tag));
+
+    const uses = new Map<string, number>();
+    for (const line of lines) {
+        for (const tag of new Set(tagsOnLine(line))) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+    }
+    [...uses]
+        .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+        .forEach(([tag]) => add(tag));
+    return tags;
+}
+
+/**
+ * The tag typed in `query`, normalised, when it is a valid tag: letters,
+ * digits, `_`, `-` and `/`, not only digits. Undefined otherwise.
+ */
+export function typedTag(query: string): string | undefined {
+    const tag = normaliseTag(query);
+    return /^[\w/-]+$/.test(tag) && !/^\d+$/.test(tag) ? tag : undefined;
+}

@@ -3,7 +3,15 @@ import { test } from 'node:test';
 
 import { listLines } from '../shared/taskline';
 import { cacheOf, testFile } from '../shared/testcache';
-import { findTaskLine, noteTaskItems, setTaskMarker, taskText, textParts } from './taskitems';
+import {
+    findTaskLine,
+    noteTaskItems,
+    setTaskBody,
+    setTaskMarker,
+    taskBody,
+    taskText,
+    textParts,
+} from './taskitems';
 
 /** The tasks of `text`, as they would be read from a task note. */
 function tasksOf(text: string) {
@@ -48,4 +56,14 @@ test('findTaskLine trusts the line number only while the text there matches', ()
     assert.equal(findTaskLine(['Kop', '- [ ] Een', '- [ ] Bel'], task), 2);
     assert.equal(findTaskLine(['- [ ] Bel', 'Kop', '- [ ] Bel'], task), undefined);
     assert.equal(findTaskLine(['- [ ] Een'], task), undefined);
+});
+
+test('taskBody is the line after the checkbox, tags and links included', () => {
+    assert.equal(taskBody('  - [ ] Bel [[Jan]] \\20 #prio'), 'Bel [[Jan]] \\20 #prio');
+    assert.equal(taskBody('\t* [x] Klaar'), 'Klaar');
+});
+
+test('setTaskBody keeps indentation, marker and checkbox, and makes one line', () => {
+    assert.equal(setTaskBody('\t- [x] Oud #prio', 'Nieuw #week'), '\t- [x] Nieuw #week');
+    assert.equal(setTaskBody('- [ ] Oud', 'Een\ntwee'), '- [ ] Een twee');
 });

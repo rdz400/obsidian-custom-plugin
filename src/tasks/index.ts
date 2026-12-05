@@ -27,6 +27,12 @@
  * - obsidian://ronald-tasks?query=bel&tags=prio,vandaag&notes=today,inbox&done=true
  *   opens the same search from a link; every parameter is optional.
  *
+ * Working through tasks
+ * - "Open task manager" (also a ribbon icon) opens a view that stays open:
+ *   the tasks in the same cards, with the notes' headings, kept in step with
+ *   the notes. Keys move, tag, edit and tick off the selected tasks, across
+ *   all task notes; see manager/index.ts.
+ *
  * Adding tasks
  * - "New task" (also a ribbon icon) adds a task to the end of a GTD note,
  *   inbox unless another is picked: Alt+A/S/D/F, or a tap, picks today,
@@ -93,7 +99,12 @@
  *                     on rename, "Open taken"
  * - taskitems.ts      a task as the search shows it, and edits to its line
  * - search.ts         the task search
- * - gtdnotes.ts       the GTD notes and "Move line(s) to …"
+ * - taskfilter.ts     which tasks a query and the chips let through, and the
+ *                     chip counts, for the task search and the task manager
+ * - taskorder.ts      the order of the task notes' cards, for both
+ * - manager/          the task manager view
+ * - gtdlist.ts        the GTD notes and their roles
+ * - gtdnotes.ts       "Move line(s) to …" for each GTD note
  * - listblocks.ts     taking list items out with their subitems, for "Move line(s) to …"
  * - headingmodal.ts   "Move line(s) to heading" and the modal that asks which
  * - headingmove.ts    moving list items under a heading, for that
@@ -136,6 +147,7 @@ import { goToGtdNote, showGtdSwitcher } from './gtdswitcher';
 import { moveLinesToHeading } from './headingmodal';
 import { moveFinishedTasksToKlaar, openKlaar } from './klaar';
 import { moveTasksToGtdNotes } from './movetonotes';
+import { registerTaskManager } from './manager';
 import { registerNewTask } from './newtask';
 import { searchTasks } from './search';
 import { moveTasksToTop } from './sorttasks';
@@ -317,6 +329,7 @@ export function registerTaskFeatures(
 
     registerTasksUriHandler(plugin, () => plugin.settings);
     registerNewTask(plugin, projects);
+    registerTaskManager(plugin, recency);
 
     registerTaskCount(plugin);
     registerEstimates(plugin);

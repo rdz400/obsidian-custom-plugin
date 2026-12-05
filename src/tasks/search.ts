@@ -10,7 +10,15 @@ import { openFileFromSearch, registerNewTabEnter } from '../shared/ui/openfile';
 import type { TaskSettings } from './settings';
 import { GTD_NOTES } from './gtdnotes';
 import { findTaskLine, setTaskMarker, type TaskItem, textParts } from './taskitems';
+import {
+    matchesFilter,
+    normaliseQuery,
+    noteCounts,
+    tagCounts,
+    type TaskFilter,
+} from './taskfilter';
 import { collectTaskNoteTasks } from './tasknotes';
+import { groupedTasks } from './taskorder';
 
 /**
  * Write the new checkbox marker for `task` back into its source note.
@@ -44,15 +52,10 @@ async function writeTaskMarker(
 }
 
 /** How long a touch has to be held before it toggles the task, in ms. */
-const LONG_PRESS_MS = 500;
+export const LONG_PRESS_MS = 500;
 
 /** How far a finger may drift during a long press before it counts as a scroll, in px. */
-const LONG_PRESS_SLOP = 10;
-
-/** The comparable form of a query: lowercased, with a leading "#" dropped. */
-function normaliseQuery(query: string): string {
-    return query.toLowerCase().replace(/^#/, '');
-}
+export const LONG_PRESS_SLOP = 10;
 
 /**
  * Open the note `task` lives in and put the cursor on its line, in a new tab
@@ -62,31 +65,6 @@ function openTask(app: App, task: TaskItem, event?: MouseEvent | KeyboardEvent):
     openFileFromSearch(app, task.file, event, {
         eState: { line: task.line, cursor: { from: { line: task.line, ch: 0 } } },
     });
-}
-
-/**
- * Where a task's group comes in the list: the GTD notes in the order of their
- * chips, then every other task note.
- */
-function groupRank(task: TaskItem): number {
-    const index = GTD_NOTES.findIndex((note) => note.id === task.gtd);
-    return index === -1 ? GTD_NOTES.length : index;
-}
-
-/**
- * The tasks grouped for the list: the GTD notes first, in the order of their
- * chips, then the other task notes by name. The sort is stable, so within a
- * group the tasks keep the order they have in the note.
- */
-function groupedTasks(tasks: readonly TaskItem[]): TaskItem[] {
-    return [...tasks].sort(
-        (a, b) =>
-            groupRank(a) - groupRank(b) ||
-            (a.gtd === undefined && b.gtd === undefined
-                ? a.file.basename.localeCompare(b.file.basename) ||
-                  a.file.path.localeCompare(b.file.path)
-                : 0),
-    );
 }
 
 /** True when `a` and `b` are listed in the same group. */
@@ -274,49 +252,14 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
         (this as unknown as { onInput(): void }).onInput();
     }
 
-    /** True when the task carries every tag in `wanted` (nested tags count). */
-    private matchesTags(task: TaskItem, wanted: Iterable<string>): boolean {
-        return [...wanted].every((want) =>
-            task.tags.some((tag) => tag === want || tag.startsWith(`${want}/`)),
-        );
-    }
-
-    /**
-     * True when the task is in one of the GTD notes in `wanted` (or `wanted`
-     * is empty, in which case every task matches).
-     *
-     * A task is in one note only, so unlike the tags this is an OR across the
-     * active chips: "today" and "inbox" together show the tasks of both.
-     */
-    private matchesNote(task: TaskItem, wanted: ReadonlySet<string>): boolean {
-        return wanted.size === 0 || (task.gtd !== undefined && wanted.has(task.gtd));
-    }
-
-    /** True when the query appears in the task's text, tags or links. */
-    private matchesQuery(task: TaskItem, q: string): boolean {
-        // Match the tags and links too: tags are stripped out of the text, and
-        // a link inherited from an ancestor never appears in it, so both would
-        // otherwise be unsearchable.
-        return (
-            task.text.toLowerCase().includes(q) ||
-            task.tags.some((tag) => tag.includes(q)) ||
-            task.links.some((link) => link.toLowerCase().includes(q))
-        );
-    }
-
     getSuggestions(query: string): TaskItem[] {
-        const q = normaliseQuery(query);
+        const filter = this.filterOf(normaliseQuery(query));
         // Cut to what Obsidian shows, so the last row on screen closes its card.
         const matches = this.items
-            .filter(
-                (task) =>
-                    this.matchesTags(task, this.filters.activeValues) &&
-                    this.matchesNote(task, this.noteFilters.activeValues) &&
-                    this.matchesQuery(task, q),
-            )
+            .filter((task) => matchesFilter(task, filter))
             .slice(0, this.limit > 0 ? this.limit : undefined);
 
-        this.setCounts(q);
+        this.setCounts(filter.query);
         this.groupOpeners = new Set(
             matches.filter((task, index) => !sameGroup(matches[index - 1], task)),
         );
@@ -328,65 +271,14 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
 
     /** Bring the counts on both chip rows up to date with the query and the chips. */
     private setCounts(q: string): void {
-        this.filters.setCounts(this.tagCounts(q));
-        this.noteFilters.setCounts(this.noteCounts(q));
+        const filter = this.filterOf(q);
+        this.filters.setCounts(tagCounts(this.items, filter, this.filterTags));
+        this.noteFilters.setCounts(noteCounts(this.items, filter, this.filterNotes));
     }
 
-    /**
-     * How many tasks each chip stands for, given the query and the other chips.
-     *
-     * The number answers "what happens if I press this?", so a chip is counted
-     * against the filters *other* than itself: an inactive chip shows what
-     * turning it on would leave, and an active one shows how many tasks it is
-     * currently letting through — which for the only active chip is simply the
-     * result count. Counting against all active filters instead would make
-     * every inactive chip read as its own intersection with the selection, but
-     * an active chip would then always equal the result count, which tells the
-     * reader nothing.
-     *
-     * The note row ANDs with this one, so its active chips narrow every count.
-     */
-    private tagCounts(q: string): Map<string, number> {
-        const counts = new Map<string, number>();
-        const wantedNotes = this.noteFilters.activeValues;
-
-        for (const { value: tag } of this.filterTags) {
-            const others = [...this.filters.activeValues].filter((active) => active !== tag);
-            const total = this.items.filter(
-                (task) =>
-                    this.matchesTags(task, [...others, tag]) &&
-                    this.matchesNote(task, wantedNotes) &&
-                    this.matchesQuery(task, q),
-            ).length;
-            counts.set(tag, total);
-        }
-
-        return counts;
-    }
-
-    /**
-     * How many tasks each GTD note chip stands for, given the query and the tags.
-     *
-     * Note chips are OR'd together (see `matchesNote`), so turning one on only
-     * ever adds its own tasks to the result, whichever other note chips are
-     * active: the count is how many tasks in that note match the query and
-     * the active tags.
-     */
-    private noteCounts(q: string): Map<string, number> {
-        const counts = new Map<string, number>();
-        const wantedTags = this.filters.activeValues;
-
-        for (const { value: note } of this.filterNotes) {
-            const total = this.items.filter(
-                (task) =>
-                    task.gtd === note &&
-                    this.matchesTags(task, wantedTags) &&
-                    this.matchesQuery(task, q),
-            ).length;
-            counts.set(note, total);
-        }
-
-        return counts;
+    /** The normalised query `q` with the chips that are on. */
+    private filterOf(q: string): TaskFilter {
+        return { query: q, tags: this.filters.activeValues, notes: this.noteFilters.activeValues };
     }
 
     renderSuggestion(task: TaskItem, el: HTMLElement): void {
