@@ -22,6 +22,7 @@
  *   types fall under the "overige" chip.
  * - "Search bullets linking to this note" shows the bullets that link here,
  *   rendered as they read in their notes; see bullets/index.ts.
+ * - Both searches also have a ribbon icon.
  * - "Copy wikilink to this note" copies [[…]] to the clipboard, whatever the
  *   vault's link format.
  *
@@ -44,23 +45,28 @@ import { searchOutgoingLinks } from './outgoinglinksearch';
 
 /** Register the link features. */
 export function registerLinkFeatures(plugin: RonaldPlugin): void {
+    // The types come from the settings and are read here rather than
+    // captured, so a type added in settings reaches the next search without
+    // a reload.
+    const backlinks = () => searchBacklinks(plugin.app, plugin.settings.linkNoteTypes);
+    const outgoingLinks = () =>
+        void searchOutgoingLinks(plugin.app, plugin.settings.linkNoteTypes);
+
     plugin.addCommand({
         id: 'search-backlinks',
         name: 'Search notes linking to this note',
         icon: 'link',
-        // The types come from the settings and are read here rather than
-        // captured, so a type added in settings reaches the next search
-        // without a reload.
-        callback: () => searchBacklinks(plugin.app, plugin.settings.linkNoteTypes),
+        callback: backlinks,
     });
+    plugin.addRibbonIcon('link', 'Search notes linking to this note', backlinks);
 
     plugin.addCommand({
         id: 'search-outgoing-links',
         name: 'Search links in this note',
         icon: 'external-link',
-        callback: () =>
-            void searchOutgoingLinks(plugin.app, plugin.settings.linkNoteTypes),
+        callback: outgoingLinks,
     });
+    plugin.addRibbonIcon('external-link', 'Search links in this note', outgoingLinks);
 
     plugin.addCommand({
         id: 'copy-wikilink-to-this-note',
