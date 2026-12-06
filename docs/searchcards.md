@@ -16,11 +16,11 @@ The rules are in `styles.css`, in the block that starts with "Bullets linking to
 │ ▸ actief                                     │  group title (sticky)
 │ ╭──────────────────────────────────────────╮ │
 │ │ Verbouwing zolder              ☑ 3       │ │  first row
-│ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │ │  faint line
+│ │ ──────────────────────────────────────── │ │  line between rows
 │ │ Nieuwe fiets                   ☑ 1       │ │  selected row: lighter
-│ │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ │ │
+│ │ ──────────────────────────────────────── │ │
 │ │ Belastingaangifte                        │ │  last row
-│ ╰──────────────────────────────────────────╯ │  bottom border and shadow
+│ ╰──────────────────────────────────────────╯ │  bottom border
 │ ▸ wachten                                    │
 │ ╭──────────────────────────────────────────╮ │
 │ │ …                                        │ │
@@ -38,23 +38,23 @@ No element wraps a card. Obsidian's suggestion list needs each row to be a direc
 |---|---|
 | every row | left and right border, `--background-secondary`, no margin, padding 4px 12px, `--font-small` |
 | first row (`is-first-of-note`) | top border, rounded top corners (`--radius-m`), 6px padding on top |
-| last row (`is-last-of-note`) | bottom border, rounded bottom corners, 6px padding below, shadow `0 1px 2px rgba(0,0,0,.12)` |
-| every row except the first | a faint line above it (`::before`, border-top, opacity 0.6) |
+| last row (`is-last-of-note`) | bottom border, rounded bottom corners, 6px padding below |
+| every row except the first | a line above it (`::before`, border-top) |
 | selected row (`is-selected`) | `--background-modifier-hover` |
 
 A row that is both first and last (a group of one) gets both, so it is a whole card on its own.
 
-The faint line is a `::before` with `margin: -4px 0 4px`. It sits in the row's top padding, so lines don't add height to a row.
+The line between rows is a `::before` with `margin: -4px 0 4px`. It sits in the row's top padding, so lines don't add height to a row.
 
 `scroll-margin-top: 3em` keeps a selected row from scrolling under the sticky title when you use the arrow keys.
 
 ## Lines
 
-There are three kinds, from strong to faint:
+All lines are solid, `--border-width`, in `--ronald-border` (the vault's `--ant-border`, or Obsidian's border colour without the snippets). Cards are flat: no shadow.
 
-- **Card edge**: 1px `--background-modifier-border`, plus the shadow under the last row.
-- **Between rows**: the same border colour at opacity 0.6.
-- **Under the filter chips**: 1px `--background-modifier-border` across the modal.
+- **Card edge**: around the card.
+- **Between rows**: the same line, at full strength: a weaker one disappears on the warm border colour.
+- **Under the filter chips**: across the modal.
 
 There is no line between a group title and its card. The space above the title (12px, 8px for the first group) is what separates one group from the next.
 
@@ -120,7 +120,8 @@ Use flex when there is one variable cell (the name) and the rest is fixed-width.
 
 ## Pills and counts
 
-- **Pill**: `--font-smallest`, medium weight, padding 2px 8px, radius 8px, lowercase. Optional 12px icon. Colour: the hue at 0.15 as background, the hue itself as text (`rgba(var(--color-blue-rgb), 0.15)` / `var(--color-blue)`). With no colour of its own, a pill is `--background-modifier-border` on `--text-muted`.
+- **Pill**: the label pill at the top of `styles.css` (`.ronald-project-status`, `.ronald-backlink-type`): `--font-smallest`, medium weight, small caps, lowercase, padding `0.05em 0.5em`, `--radius-l`, a 1px `--ronald-border` edge. Optional 12px icon. Colour: a value sets `--ronald-pill-color`; the pill is that colour at 12%, with its text shade as the text. With no colour of its own, a pill is an outline in `--text-muted`.
+- **Tag**: `renderTag` (`src/shared/ui/tag.ts`) draws a `.ronald-tag` with `data-tag`, built from Obsidian's `--tag-*` variables, so it looks and is coloured as the tag in a note.
 - **Count**: `--font-smallest`, medium weight, 12px icon before the number, tabular figures. Don't show a count when it carries no information (0 open tasks, a link used once).
 
 ## Making a new one

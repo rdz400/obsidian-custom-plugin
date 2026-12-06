@@ -74,7 +74,11 @@ function modifierHeld(event: KeyboardEvent, modifier: ShortcutModifier): boolean
 export interface FilterChip {
     value: string;
     type: string;
-    /** Chip text, if not the value itself prefixed with "#". */
+    /**
+     * Chip text, if not the value itself prefixed with "#". A chip without a
+     * label filters on a tag: it is marked `data-tag`, so it takes that tag's
+     * colour (see `styles.css`).
+     */
     label?: string;
 }
 
@@ -132,8 +136,11 @@ export class FilterBar {
     }
 
     private renderChip({ value, type, label }: FilterChip, index: number): void {
+        // The value keys the chip's colour in `styles.css` (a note type, a
+        // GTD note); a tag chip also carries the tag, as a tag in a row does.
         const chip = this.el.createSpan({
             cls: `ronald-task-filter ronald-task-filter-type-${type}`,
+            attr: label === undefined ? { 'data-value': value, 'data-tag': value } : { 'data-value': value },
         });
         const text = label ?? `#${value}`;
         chip.createSpan({ cls: 'ronald-task-filter-label', text });

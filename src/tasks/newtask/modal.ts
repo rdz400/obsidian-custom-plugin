@@ -146,6 +146,7 @@ class NewTaskModal extends Modal {
                 cls: 'ronald-task-filter ronald-task-filter-type-gtd',
                 text: note.name,
                 attr: {
+                    'data-value': note.id,
                     'aria-keyshortcuts': `${alt}+${note.letter.toUpperCase()}`,
                     title: `${alt}+${note.letter.toUpperCase()}`,
                 },

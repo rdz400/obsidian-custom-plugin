@@ -7,6 +7,7 @@ import {
     registerNewTabEnter,
     wantsAltAction,
 } from '../../shared/ui/openfile';
+import { renderTag } from '../../shared/ui/tag';
 import { heatClasses } from '../heatmap/heatmap';
 import type { NoteEntry } from './collect';
 import { DAYPART_CHIPS, matchesDayparts } from './daypartfilter';
@@ -240,11 +241,14 @@ function renderNoonBand(row: HTMLElement): void {
     row.insertAdjacentElement('beforebegin', createDiv({ cls: 'ronald-time-history-noon', text: 'ochtend' }));
 }
 
-/** A record's text, with its tags shown as tags. */
+/**
+ * A record's text, with its tags shown as the tag pills of a note: without
+ * their "#", which the pill already says.
+ */
 function renderText(text: string, row: HTMLElement): void {
     const el = row.createSpan({ cls: 'ronald-time-history-text' });
     for (const part of textParts(text)) {
-        if (part.tag) el.createSpan({ cls: 'ronald-time-history-tag', text: part.text });
+        if (part.tag) renderTag(el, part.text.slice(1));
         else el.appendText(part.text);
     }
 }

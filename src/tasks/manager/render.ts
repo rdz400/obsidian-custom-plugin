@@ -1,5 +1,6 @@
 import { setIcon, TFile } from 'obsidian';
 
+import { renderTag } from '../../shared/ui/tag';
 import { GTD_NOTES } from '../gtdlist';
 import { textParts } from '../taskitems';
 import type { Card, Row, TaskKey } from './cards';
@@ -105,10 +106,8 @@ function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>): HTM
     // Own tags as pills; inherited ones faint, since `t` can't take them off.
     if (row.ownTags.length + row.inheritedTags.length > 0) {
         const meta = body.createDiv({ cls: 'ronald-task-meta' });
-        for (const tag of row.ownTags) meta.createSpan({ cls: 'ronald-task-tag', text: tag });
-        for (const tag of row.inheritedTags) {
-            meta.createSpan({ cls: 'ronald-task-tag is-inherited', text: tag });
-        }
+        for (const tag of row.ownTags) renderTag(meta, tag);
+        for (const tag of row.inheritedTags) renderTag(meta, tag).addClass('is-inherited');
     }
     return el;
 }

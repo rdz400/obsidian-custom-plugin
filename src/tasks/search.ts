@@ -7,6 +7,7 @@ import {
 
 import { FilterBar, FilterChip } from '../shared/ui/filterbar';
 import { openFileFromSearch, registerNewTabEnter } from '../shared/ui/openfile';
+import { renderTag } from '../shared/ui/tag';
 import type { TaskSettings } from './settings';
 import { GTD_NOTES } from './gtdnotes';
 import { findTaskLine, setTaskMarker, type TaskItem, textParts } from './taskitems';
@@ -324,9 +325,7 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
         if (task.tags.length > 0) {
             const meta = body.createDiv({ cls: 'ronald-task-meta' });
 
-            for (const tag of task.tags) {
-                meta.createSpan({ cls: 'ronald-task-tag', text: tag });
-            }
+            for (const tag of task.tags) renderTag(meta, tag);
         }
     }
 

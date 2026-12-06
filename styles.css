@@ -1,3 +1,95 @@
+/*
+ * Colours. The vault's snippets hold the palette (`--ant-*` tokens, described
+ * in STYLE-GUIDE.md in the vault's config); without them the plugin falls back
+ * on Obsidian's own colours. The fallbacks are given here once, and the rules
+ * below use these names. Declared on the body, where the tokens are, so they
+ * follow the theme.
+ */
+body {
+    --ronald-primary: var(--ant-primary, var(--color-accent));
+    --ronald-secondary: var(--ant-secondary, var(--color-blue));
+    --ronald-success: var(--ant-success, var(--color-green));
+    --ronald-neutral: var(--ant-neutral, var(--text-faint));
+    --ronald-sage: var(--ant-sage, var(--color-green));
+    --ronald-blue: var(--ant-blue, var(--color-blue));
+    --ronald-heather: var(--ant-heather, var(--color-purple));
+    --ronald-stone: var(--ant-stone, var(--text-faint));
+    --ronald-greige: var(--ant-greige, var(--text-faint));
+    --ronald-border: var(--ant-border, var(--background-modifier-border));
+    --ronald-border-mid: var(--ant-border-mid, var(--background-modifier-border-hover));
+    /* The corners of pills and chips, the same as of the tags in a note. */
+    --ronald-radius-pill: var(--ant-radius-pill, var(--radius-l));
+}
+
+/*
+ * Text in one of those colours takes its text shade: the same hue and chroma
+ * at a fixed lightness per theme, which reads at 4.5:1 on the page and on the
+ * colour's own 12% tint. Write it as
+ *     oklch(from var(--colour) var(--ronald-text-lightness) c h)
+ */
+.theme-light {
+    --ronald-text-lightness: var(--ant-text-lightness, 0.5);
+}
+
+.theme-dark {
+    --ronald-text-lightness: var(--ant-text-lightness, 0.72);
+}
+
+/*
+ * Label pills: a value such as a project status or a note type, not
+ * clickable on its own. Small caps on a 12% tint of the pill's colour, in its
+ * text shade, as the tags in a note. A value without a colour (no status, a
+ * note type without a rule) is an outline only, in muted text.
+ *
+ * Each value sets --ronald-pill-color; the chips below use it the same way.
+ * --ronald-pill-text is left invalid without one, which falls back to muted.
+ */
+.ronald-project-status,
+.ronald-backlink-type {
+    --ronald-pill-text: oklch(from var(--ronald-pill-color) var(--ronald-text-lightness) c h);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0.05em 0.5em;
+    border: var(--border-width) solid var(--ronald-border);
+    border-radius: var(--ronald-radius-pill);
+    background: color-mix(in srgb, var(--ronald-pill-color, transparent) 12%, transparent);
+    font-size: var(--font-smallest);
+    font-weight: var(--font-medium);
+    font-variant-caps: small-caps;
+    letter-spacing: 0.06em;
+    text-transform: lowercase;
+    color: var(--ronald-pill-text, var(--text-muted));
+}
+
+.ronald-project-status .svg-icon,
+.ronald-backlink-type .svg-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/*
+ * A tag in a row (the task searches, the time record history), drawn from
+ * Obsidian's tag variables like a tag in a note; `data-tag` gives it that
+ * tag's colour from the vault's snippets. Obsidian has no variable for the
+ * lettering, so the small caps are set here, as the snippets set them, and at
+ * the font's normal width, though the rows around it are condensed.
+ */
+.ronald-tag {
+    padding: var(--tag-padding-y) var(--tag-padding-x);
+    border: var(--tag-border-width) solid var(--tag-border-color);
+    border-radius: var(--tag-radius);
+    background: var(--tag-background);
+    font-size: var(--tag-size);
+    font-weight: var(--tag-weight);
+    font-variant-caps: small-caps;
+    font-stretch: normal;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--tag-color);
+    white-space: nowrap;
+}
+
 /* Project search modal ("Search projects" command). */
 
 /*
@@ -22,42 +114,29 @@
     gap: 8px;
 }
 
-.ronald-project-status {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: var(--font-smallest);
-    font-weight: var(--font-medium);
-    padding: 2px 8px;
-    border-radius: 8px;
-    background: var(--background-modifier-border);
-    color: var(--text-muted);
-    text-transform: lowercase;
+/*
+ * The status pill is a label pill (top of this file). A status and its chip
+ * share a colour: waiting is quiet, `misschien` greige as the #misschien tag,
+ * `klaar` the colour of a done task.
+ */
+.ronald-project-status-actief,
+.ronald-task-filter-type-status[data-value='actief'] {
+    --ronald-pill-color: var(--ronald-secondary);
 }
 
-.ronald-project-status .svg-icon {
-    width: 12px;
-    height: 12px;
+.ronald-project-status-wachten,
+.ronald-task-filter-type-status[data-value='wachten'] {
+    --ronald-pill-color: var(--ronald-neutral);
 }
 
-.ronald-project-status-actief {
-    background: rgba(var(--color-blue-rgb), 0.15);
-    color: var(--color-blue);
+.ronald-project-status-misschien,
+.ronald-task-filter-type-status[data-value='misschien'] {
+    --ronald-pill-color: var(--ronald-greige);
 }
 
-.ronald-project-status-wachten {
-    background: rgba(var(--color-yellow-rgb), 0.15);
-    color: var(--color-yellow);
-}
-
-.ronald-project-status-misschien {
-    background: rgba(var(--color-purple-rgb), 0.15);
-    color: var(--color-purple);
-}
-
-.ronald-project-status-klaar {
-    background: rgba(var(--color-green-rgb), 0.15);
-    color: var(--color-green);
+.ronald-project-status-klaar,
+.ronald-task-filter-type-status[data-value='klaar'] {
+    --ronald-pill-color: var(--ronald-success);
 }
 
 /*
@@ -78,7 +157,8 @@
     width: 3.5em;
     font-size: var(--font-smallest);
     font-weight: var(--font-medium);
-    color: var(--color-orange);
+    /* Open work, as an open task [o]: primary, in its text shade. */
+    color: oklch(from var(--ronald-primary) var(--ronald-text-lightness) c h);
 }
 
 .ronald-project-tasks .svg-icon {
@@ -116,18 +196,28 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 8px 14px;
-    border-bottom: 1px solid var(--background-modifier-border);
+    border-bottom: var(--border-width) solid var(--ronald-border);
 }
 
+/*
+ * Filter chips: one recipe for every chip row. Off, a chip is an outline in
+ * muted text; on, it takes its colour (--ronald-pill-color) as a label pill
+ * does: a 12% tint, the colour as its edge and its text shade as the text.
+ * The colour is blue unless the chip's type or value says otherwise below.
+ * The lettering is the label pill's small caps.
+ */
 .ronald-task-filter {
+    --ronald-pill-color: var(--ronald-secondary);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-size: var(--font-smallest);
+    font-variant-caps: small-caps;
+    letter-spacing: 0.06em;
     padding: 2px 6px 2px 10px;
-    border-radius: 10px;
-    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--ronald-radius-pill);
+    border: var(--border-width) solid var(--ronald-border);
     color: var(--text-muted);
 }
 
@@ -136,168 +226,91 @@
 }
 
 .ronald-task-filter.is-active {
-    background: rgba(var(--color-blue-rgb), 0.15);
-    border-color: var(--color-blue);
-    color: var(--color-blue);
+    background: color-mix(in srgb, var(--ronald-pill-color) 12%, transparent);
+    border-color: var(--ronald-pill-color);
+    color: oklch(from var(--ronald-pill-color) var(--ronald-text-lightness) c h);
 }
 
 /*
- * Types also differ in silhouette, not just colour, so the grouping still
- * reads when the chips are inactive (and without relying on colour alone).
+ * A chip that filters on a tag ("#buiten", "#week") has that tag's colour,
+ * the one it has in a note: the vault's snippets give every element with
+ * `data-tag` its hue. Without them, Obsidian's tag colour.
  */
-.ronald-task-filter-type-time {
-    border-radius: 4px;
-    border-style: dashed;
+.ronald-task-filter[data-tag] {
+    --ronald-pill-color: var(--ant-tag-hue, var(--tag-color));
 }
 
-/* Task chips ("met taken", "zonder taken"): whether the project has work open. */
+/*
+ * Chips about open work ("met taken", "zonder taken", "open", "geen
+ * taken"): primary, as an open task [o].
+ */
 .ronald-task-filter-type-tasks {
-    border-radius: 4px;
-    border-style: dotted;
-}
-
-.ronald-task-filter-type-tasks.is-active {
-    background: rgba(var(--color-purple-rgb), 0.15);
-    border-color: var(--color-purple);
-    color: var(--color-purple);
-}
-
-.ronald-task-filter-type-tasks.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-purple-rgb), 0.25);
-    color: var(--color-purple);
+    --ronald-pill-color: var(--ronald-primary);
 }
 
 /*
- * Note-type chips ("project", "taken", …) in the two link searches: which kind
- * of note the link is to. Pill-shaped like the type pills they filter on.
+ * The "extern" chip, on its own row under the note types: it cuts across the
+ * whole list, revealing the links that leave the vault. Primary, as links are.
  */
-.ronald-task-filter-type-note.is-active {
-    background: rgba(var(--color-cyan-rgb), 0.15);
-    border-color: var(--color-cyan);
-    color: var(--color-cyan);
-}
-
-.ronald-task-filter-type-note.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-cyan-rgb), 0.25);
-    color: var(--color-cyan);
+.ronald-task-filter-type-external {
+    --ronald-pill-color: var(--ronald-primary);
 }
 
 /*
- * The "overige" chip, last in the note-type row: everything the other chips do
- * not claim. Squared off and greyed so it reads as the leftover bucket rather
- * than as another type of note.
+ * The "overige" chips, last in the note-type and folder rows: everything the
+ * other chips do not claim. Dashed and grey, so they read as the leftover
+ * bucket rather than as another type or folder; dashed means "left over"
+ * and is used nowhere else.
  */
-.ronald-task-filter-type-other-note {
-    border-radius: 4px;
-    border-style: dashed;
-}
-
-.ronald-task-filter-type-other-note.is-active {
-    background: var(--background-modifier-hover);
-    border-color: var(--text-muted);
-    color: var(--text-normal);
-}
-
-.ronald-task-filter-type-other-note.is-active .ronald-task-filter-count {
-    background: var(--background-modifier-border);
-    color: var(--text-muted);
-}
-
-/*
- * Folder chips in the recent notes list: which part of the vault the note sits
- * in. Given the blue the "project" type pill carries, since a folder and a
- * project are both about where work lives rather than what a note is.
- */
-.ronald-task-filter-type-folder.is-active {
-    background: rgba(var(--color-blue-rgb), 0.15);
-    border-color: var(--color-blue);
-    color: var(--color-blue);
-}
-
-.ronald-task-filter-type-folder.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-blue-rgb), 0.25);
-    color: var(--color-blue);
-}
-
-/*
- * The "overige" chip closing the folder row: every folder without one of its
- * own. Squared off and greyed like the note-type "overige", so the two read as
- * the same kind of leftover bucket.
- */
+.ronald-task-filter-type-other-note,
 .ronald-task-filter-type-other-folder {
-    border-radius: 4px;
     border-style: dashed;
 }
 
+.ronald-task-filter-type-other-note.is-active,
 .ronald-task-filter-type-other-folder.is-active {
     background: var(--background-modifier-hover);
     border-color: var(--text-muted);
     color: var(--text-normal);
 }
 
+.ronald-task-filter-type-other-note.is-active .ronald-task-filter-count,
 .ronald-task-filter-type-other-folder.is-active .ronald-task-filter-count {
     background: var(--background-modifier-border);
     color: var(--text-muted);
 }
 
 /*
- * The "extern" chip, on its own row under the note types: it does not compete
- * with them but cuts across the whole list, revealing the links that leave the
- * vault. Squared off and in its own colour so it reads as the odd one out even
- * before it is pressed.
- */
-.ronald-task-filter-type-external {
-    border-radius: 4px;
-    border-style: dashed;
-}
-
-.ronald-task-filter-type-external.is-active {
-    background: rgba(var(--color-red-rgb), 0.15);
-    border-color: var(--color-red);
-    color: var(--color-red);
-}
-
-.ronald-task-filter-type-external.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-red-rgb), 0.25);
-    color: var(--color-red);
-}
-
-/*
- * GTD note chips ("today", "inbox", …) in the task search: which note the task
- * is in. Squared off like the note letter on every row they filter on.
+ * GTD note chips ("today", "inbox", …) in the task search and the new task
+ * modal: which note the task is in. Square, the only square chips, because
+ * each stands for one note, like the note letter on the rows they filter.
+ * From warm to cool as the urgency drops; someday is greige like #misschien.
  */
 .ronald-task-filter-type-gtd {
-    border-radius: 4px;
+    border-radius: var(--radius-s);
 }
 
-.ronald-task-filter-type-gtd.is-active {
-    background: rgba(var(--color-purple-rgb), 0.15);
-    border-color: var(--color-purple);
-    color: var(--color-purple);
+.ronald-task-filter-type-gtd[data-value='today'] {
+    --ronald-pill-color: var(--ronald-primary);
 }
 
-.ronald-task-filter-type-gtd.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-purple-rgb), 0.25);
-    color: var(--color-purple);
+.ronald-task-filter-type-gtd[data-value='inbox'] {
+    --ronald-pill-color: var(--ronald-stone);
 }
 
-/* Context tags ("buiten", "thuis"): where the task happens. */
-.ronald-task-filter-type-context.is-active {
-    background: rgba(var(--color-green-rgb), 0.15);
-    border-color: var(--color-green);
-    color: var(--color-green);
+.ronald-task-filter-type-gtd[data-value='overview'] {
+    --ronald-pill-color: var(--ronald-sage);
 }
 
-/* Time tags ("vandaag", "week"): when the task is due. */
-.ronald-task-filter-type-time.is-active {
-    background: rgba(var(--color-orange-rgb), 0.15);
-    border-color: var(--color-orange);
-    color: var(--color-orange);
+.ronald-task-filter-type-gtd[data-value='someday'] {
+    --ronald-pill-color: var(--ronald-greige);
 }
 
 /*
- * How many tasks carry this tag. Sized off the digits rather than fixed, so a
- * three-figure count still fits, but with a floor so single digits stay round.
+ * How many results the chip stands for. Sized off the digits rather than
+ * fixed, so a three-figure count still fits, but with a floor so single
+ * digits stay round. On, it takes the chip's tint once more, a step darker
+ * than the chip, and the chip's text colour.
  */
 .ronald-task-filter-count {
     display: inline-flex;
@@ -311,28 +324,20 @@
     color: var(--text-faint);
     font-family: var(--font-monospace);
     font-size: 10px;
+    font-variant-caps: normal;
+    letter-spacing: normal;
     line-height: 1;
     font-variant-numeric: tabular-nums;
+}
+
+.ronald-task-filter.is-active .ronald-task-filter-count {
+    background: color-mix(in srgb, var(--ronald-pill-color) 12%, transparent);
+    color: inherit;
 }
 
 /* A chip that would empty the results: still pressable, visibly pointless. */
 .ronald-task-filter.is-empty:not(.is-active) {
     opacity: 0.45;
-}
-
-.ronald-task-filter.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-blue-rgb), 0.25);
-    color: var(--color-blue);
-}
-
-.ronald-task-filter-type-context.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-green-rgb), 0.25);
-    color: var(--color-green);
-}
-
-.ronald-task-filter-type-time.is-active .ronald-task-filter-count {
-    background: rgba(var(--color-orange-rgb), 0.25);
-    color: var(--color-orange);
 }
 
 /*
@@ -357,15 +362,15 @@
 }
 
 /*
- * A finished task: a faint green tint is the one cue, with the text stepped
+ * A finished task: a faint tint of the done colour is the one cue, with the text stepped
  * back to muted. The tint is a translucent layer over the row's own shade, so
  * a selected done row still reads as selected. `.prompt-results` makes it
  * outrank the card's `background` for a selected row, which would reset it.
  */
 .ronald-task-search .prompt-results .suggestion-item.ronald-task-match.is-done {
     background-image: linear-gradient(
-        rgba(var(--color-green-rgb), 0.14),
-        rgba(var(--color-green-rgb), 0.14)
+        color-mix(in srgb, var(--ronald-success) 12%, transparent),
+        color-mix(in srgb, var(--ronald-success) 12%, transparent)
     );
 }
 
@@ -446,33 +451,8 @@
     overflow: hidden;
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     line-height: 1.2;
-}
-
-/*
- * As narrow as the font allows: the most condensed cut (a font without one
- * stays at the results' 75%) and only a sliver of padding inside the pill.
- */
-.ronald-task-tag {
-    flex-shrink: 0;
-    font-size: var(--font-smallest);
-    font-stretch: 50%;
-    white-space: nowrap;
-    padding: 0 3px;
-    border-radius: 4px;
-    background: rgba(var(--color-blue-rgb), 0.15);
-    color: var(--color-blue);
-}
-
-/*
- * Blue on a faint blue ground is too dim to read at this size on a dark
- * background, so dark mode lifts the text to a pale blue, mixed with the
- * theme's own text colour so it suits a warm or a cool theme alike.
- */
-.theme-dark .ronald-task-tag {
-    background: rgba(var(--color-blue-rgb), 0.2);
-    color: color-mix(in srgb, var(--color-blue) 55%, var(--text-normal));
 }
 
 /*
@@ -519,7 +499,7 @@
 
 .ronald-backlink-search .suggestion-item.ronald-backlink-match {
     background: var(--background-secondary);
-    border-radius: 6px;
+    border-radius: var(--radius-s);
     padding: 8px 12px;
     font-size: var(--font-small);
 }
@@ -554,59 +534,45 @@
     color: var(--text-faint);
 }
 
-.ronald-backlink-type {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: var(--font-smallest);
-    font-weight: var(--font-medium);
-    padding: 2px 8px;
-    border-radius: 8px;
-    background: var(--background-modifier-border);
-    color: var(--text-muted);
-    text-transform: lowercase;
+/*
+ * Colours for the note types the vault is organised around; the pill is a
+ * label pill (top of this file), and a type and its chip share a colour.
+ * The types themselves are a setting, so a type added there gets the neutral
+ * outline pill until it is given a rule here — it is still filtered and still
+ * pilled, just without a colour of its own. `project` is heather like the
+ * #project tag; `dagnotitie`, the most common type, is the quietest.
+ */
+.ronald-backlink-type-project,
+.ronald-task-filter-type-note[data-value='project'] {
+    --ronald-pill-color: var(--ronald-heather);
 }
 
-.ronald-backlink-type .svg-icon {
-    width: 12px;
-    height: 12px;
+.ronald-backlink-type-taken,
+.ronald-task-filter-type-note[data-value='taken'] {
+    --ronald-pill-color: var(--ronald-sage);
+}
+
+.ronald-backlink-type-dagnotitie,
+.ronald-task-filter-type-note[data-value='dagnotitie'] {
+    --ronald-pill-color: var(--ronald-greige);
+}
+
+.ronald-backlink-type-boek,
+.ronald-task-filter-type-note[data-value='boek'] {
+    --ronald-pill-color: var(--ronald-blue);
+}
+
+.ronald-backlink-type-persoon,
+.ronald-task-filter-type-note[data-value='persoon'] {
+    --ronald-pill-color: var(--ronald-stone);
 }
 
 /*
- * Colours for the note types the vault is organised around. The types
- * themselves are a setting, so a type added there gets the neutral pill above
- * until it is given a rule here — it is still filtered and still pilled, just
- * without a colour of its own.
+ * Not a note type: what the outgoing link search pills a website with.
+ * Primary, as links are.
  */
-.ronald-backlink-type-project {
-    background: rgba(var(--color-blue-rgb), 0.15);
-    color: var(--color-blue);
-}
-
-.ronald-backlink-type-taken {
-    background: rgba(var(--color-green-rgb), 0.15);
-    color: var(--color-green);
-}
-
-.ronald-backlink-type-dagnotitie {
-    background: rgba(var(--color-orange-rgb), 0.15);
-    color: var(--color-orange);
-}
-
-.ronald-backlink-type-boek {
-    background: rgba(var(--color-purple-rgb), 0.15);
-    color: var(--color-purple);
-}
-
-.ronald-backlink-type-persoon {
-    background: rgba(var(--color-cyan-rgb), 0.15);
-    color: var(--color-cyan);
-}
-
-/* Not a note type: what the outgoing link search pills a website with. */
 .ronald-backlink-type-extern {
-    background: rgba(var(--color-red-rgb), 0.15);
-    color: var(--color-red);
+    --ronald-pill-color: var(--ronald-primary);
 }
 
 /*
@@ -693,7 +659,7 @@
 .ronald-time-history .suggestion-item.ronald-time-history-record {
     margin: 0;
     padding: 4px 12px;
-    border: 1px solid var(--background-modifier-border);
+    border: var(--border-width) solid var(--ronald-border);
     border-block: none;
     border-radius: 0;
     background: var(--background-secondary);
@@ -709,7 +675,7 @@
 .ronald-task-search .suggestion-item.ronald-task-match.is-first-of-note,
 .ronald-time-history .suggestion-item.ronald-time-history-record.is-first-of-note {
     padding-top: 6px;
-    border-top: 1px solid var(--background-modifier-border);
+    border-top: var(--border-width) solid var(--ronald-border);
     border-start-start-radius: var(--radius-m);
     border-start-end-radius: var(--radius-m);
 }
@@ -722,10 +688,9 @@
 .ronald-task-search .suggestion-item.ronald-task-match.is-last-of-note,
 .ronald-time-history .suggestion-item.ronald-time-history-record.is-last-of-note {
     padding-bottom: 6px;
-    border-bottom: 1px solid var(--background-modifier-border);
+    border-bottom: var(--border-width) solid var(--ronald-border);
     border-end-start-radius: var(--radius-m);
     border-end-end-radius: var(--radius-m);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
@@ -738,7 +703,10 @@
     background: var(--background-modifier-hover);
 }
 
-/* Within a card, a faint rule between one bullet and the next. */
+/*
+ * Within a card, a rule between one bullet and the next, as strong as the
+ * card's edge: a weaker one disappears on the warm border colour.
+ */
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
 .ronald-project-search .suggestion-item.ronald-project-match:not(.is-first-of-note)::before,
 .ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
@@ -749,8 +717,7 @@
     content: '';
     display: block;
     margin: -4px 0 4px;
-    border-top: 1px solid var(--background-modifier-border);
-    opacity: 0.6;
+    border-top: var(--border-width) solid var(--ronald-border);
 }
 
 /*
@@ -767,11 +734,13 @@
     padding-inline: 3px;
     border-radius: var(--radius-s);
     /*
-     * Yellow with dark text, like a marker over the text: enough yellow to keep
-     * the dark text readable, and not so much that it shouts.
+     * A marker over the text: Obsidian's own highlight, as ==text== in a note
+     * (yellow, unless a snippet changes it). The link takes the text colour,
+     * as Obsidian does for a link in a highlight: the link colour doesn't read
+     * on the yellow.
      */
-    background: rgba(var(--color-yellow-rgb), 0.6);
-    color: #222;
+    background: var(--highlight-background);
+    color: var(--text-normal);
 }
 
 /* A checkbox here is to read, not to tick: ticking would change nothing. */
@@ -1062,16 +1031,15 @@
 }
 
 .ronald-task-manager-card {
-    border: 1px solid var(--background-modifier-border);
+    border: var(--border-width) solid var(--ronald-border);
     border-radius: var(--radius-m);
     background: var(--background-secondary);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     overflow: hidden;
 }
 
-/* Within a card, a faint rule between one line and the next. */
+/* Within a card, a rule between one line and the next, as strong as its edge. */
 .ronald-task-manager-card > :not(:first-child) {
-    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+    border-top: var(--border-width) solid var(--ronald-border);
 }
 
 .ronald-task-manager-task {
@@ -1102,8 +1070,8 @@
 
 .ronald-task-manager-task.is-done {
     background-image: linear-gradient(
-        rgba(var(--color-green-rgb), 0.14),
-        rgba(var(--color-green-rgb), 0.14)
+        color-mix(in srgb, var(--ronald-success) 12%, transparent),
+        color-mix(in srgb, var(--ronald-success) 12%, transparent)
     );
 }
 
@@ -1122,7 +1090,7 @@
 
 .ronald-task-manager-task.is-selected {
     --ronald-task-bar: inset 3px 0 0 var(--interactive-accent);
-    background-color: rgba(var(--interactive-accent-rgb), 0.1);
+    background-color: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 }
 
 .ronald-task-manager-task.is-cursor {
@@ -1137,9 +1105,12 @@
     --ronald-task-ring: inset 0 0 0 2px color-mix(in srgb, var(--text-normal) 70%, transparent);
 }
 
-/* A tag the task inherits from a parent: shown, but `t` can't take it off. */
-.ronald-task-tag.is-inherited,
-.theme-dark .ronald-task-tag.is-inherited {
+/*
+ * A tag the task inherits from a parent: shown, but `t` can't take it off.
+ * An outline only, in faint text.
+ */
+.ronald-tag.is-inherited {
+    border-color: var(--ronald-border);
     background: transparent;
     color: var(--text-faint);
 }
@@ -1161,14 +1132,14 @@
     display: flex;
     gap: 12px;
     padding: 4px 12px;
-    border-top: 1px solid var(--background-modifier-border);
+    border-top: var(--border-width) solid var(--ronald-border);
     font-size: var(--font-smallest);
     color: var(--text-faint);
 }
 
 .ronald-task-manager-count {
     font-weight: var(--font-medium);
-    color: var(--text-accent);
+    color: var(--text-normal);
 }
 
 /* Left, after the count: the status bar floats over the right of the bottom edge. */
@@ -1205,10 +1176,9 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     align-items: center;
     gap: 4px;
     padding: 6px 8px;
-    border: 1px solid var(--background-modifier-border);
+    border: var(--border-width) solid var(--ronald-border-mid);
     border-radius: var(--radius-l);
     background: var(--background-primary);
-    box-shadow: var(--shadow-s);
 }
 
 .ronald-task-manager-bar-count {
@@ -1303,7 +1273,7 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 
 .ronald-task-manager-tag-state {
     margin-left: auto;
-    color: var(--text-accent);
+    color: var(--text-normal);
 }
 
 /* The rename plan in the naming convention confirmation modal. */
@@ -1391,10 +1361,6 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 .ronald-time-record-suggestion:hover,
 .ronald-time-record-suggestion.is-selected {
     background: var(--background-modifier-hover);
-}
-
-.ronald-time-record-suggestion.is-selected {
-    color: var(--text-accent);
 }
 
 .is-mobile .ronald-time-record-suggestion {
@@ -1545,7 +1511,7 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
  */
 .ronald-time-history-noon {
     padding: 4px 6px;
-    border-inline: 1px solid var(--background-modifier-border);
+    border-inline: var(--border-width) solid var(--ronald-border);
     background: var(--background-primary);
     font-size: var(--font-smallest);
     font-weight: var(--font-medium);
@@ -1567,7 +1533,8 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 /*
  * The time as plain text, not the note's inline code: a box on every row would
  * outweigh the text. It keeps the hour's heat as its colour, from muted in the
- * morning towards the heat colour at 19:00, the same steps as in the note.
+ * morning towards the heat colour's text shade at 19:00, the same steps as in
+ * the note.
  */
 .ronald-time-history-time {
     flex-shrink: 0;
@@ -1575,7 +1542,11 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     min-width: 7ch;
     font-size: var(--font-smallest);
     font-variant-numeric: tabular-nums;
-    color: color-mix(in srgb, var(--ronald-time-heat-color) var(--ronald-time-heat-step), var(--text-muted));
+    color: color-mix(
+        in srgb,
+        oklch(from var(--ronald-time-heat-color) var(--ronald-text-lightness) c h) var(--ronald-time-heat-step),
+        var(--text-muted)
+    );
 }
 
 .ronald-time-history-text {
@@ -1584,23 +1555,12 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     overflow-wrap: anywhere;
 }
 
-/* A tag in a record looks the way it does in the note. */
-.ronald-time-history-tag {
-    padding: 0 var(--tag-padding-x);
-    border: var(--tag-border-width) solid var(--tag-border-color);
-    border-radius: var(--tag-radius);
-    background: var(--tag-background);
-    font-size: 0.9em;
-    font-weight: var(--tag-weight);
-    color: var(--tag-color);
-    white-space: nowrap;
-}
-
 /* A record or date that breaks the note's order: in the place of its durations. */
 .ronald-time-history-out-of-order {
     display: inline-flex;
     flex-shrink: 0;
-    color: var(--text-error);
+    /* A warning, so primary: there is no red. */
+    color: var(--ronald-primary);
 }
 
 .ronald-time-history-out-of-order .svg-icon {
@@ -1626,7 +1586,7 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 
 /* What the note states outright is stronger than what follows from the times. */
 .ronald-time-history-took {
-    color: var(--text-accent);
+    color: var(--text-normal);
     font-weight: var(--font-medium);
 }
 
@@ -1659,7 +1619,7 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
  * the day, or how far the border is ahead of the background.
  */
 body {
-    --ronald-time-heat-color: var(--color-accent);
+    --ronald-time-heat-color: var(--ronald-primary);
     --ronald-time-heat-strong: 45%;
     --ronald-time-heat-border: 35%;
     /* Taken here, before the times below set their own. */
@@ -1777,7 +1737,7 @@ code.ronald-time-heat,
  * change it without fighting this selector.
  */
 body {
-    --ronald-estimate-color: var(--color-blue);
+    --ronald-estimate-color: oklch(from var(--ronald-secondary) var(--ronald-text-lightness) c h);
 }
 
 .ronald-estimate {

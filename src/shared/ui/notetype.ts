@@ -40,10 +40,11 @@ const OTHER_TYPE_CHIP: FilterChip = {
  * searches, with "overige" last as the catch-all for everything else.
  *
  * The chip `type` is the presentational grouping rather than the note type it
- * filters on: the configured ones are all one group, keyed by
+ * filters on: the configured ones are all one group,
  * `.ronald-task-filter-type-note` in `styles.css`, since they are alternatives
- * to one another. "overige" gets its own so it reads as the leftover bucket it
- * is rather than as another type of note.
+ * to one another, and each takes the colour of its type pill from its value.
+ * "overige" gets its own so it reads as the leftover bucket it is rather than
+ * as another type of note.
  *
  * A row left blank in the settings is dropped: it would offer a chip that
  * matches nothing and eat one of the nine shortcut digits.
