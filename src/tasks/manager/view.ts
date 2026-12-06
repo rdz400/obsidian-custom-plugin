@@ -154,8 +154,13 @@ export class TaskManagerView extends ItemView {
     }
 
     async setState(state: unknown, result: ViewStateResult): Promise<void> {
-        if (this.ready) this.header.setState(managerState(state));
-        else this.pendingState = managerState(state);
+        if (this.ready) {
+            this.header.setState(managerState(state));
+            // Setting the search field draws nothing by itself.
+            this.filterChanged();
+        } else {
+            this.pendingState = managerState(state);
+        }
         await super.setState(state, result);
     }
 

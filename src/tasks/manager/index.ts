@@ -16,6 +16,11 @@
  *
  * - "Open task manager" (also a ribbon icon) opens the view in a new tab, or
  *   shows the one that is open. It can be dragged to a sidebar.
+ * - obsidian://ronald-task-manager?query=bel&tags=prio&notes=today&heading=Werk
+ *   opens it from a link, filtered: query, tags, notes and heading are what
+ *   the search field, the chips and the heading filter would hold. A link
+ *   with any of them sets all four, the others to empty; the bare URI keeps
+ *   the view's filters, as the command does.
  * - The search field and the chips filter as in "Search tasks". While the
  *   list has the focus, 1…9 toggle the tags in "Task filter tags" and a, s,
  *   d, f the GTD notes (today, someday, overview, inbox), as in "Switch to
@@ -82,6 +87,7 @@
  * - actions.ts     ticking off, tagging, editing and undoing
  * - writer.ts      reading a note as it is now, and the guarded write
  * - undo.ts        the undo stack
+ * - urihandler.ts  obsidian://ronald-task-manager
  *
  * Every write reads the note again, finds each task by its line's text, and
  * writes only while the note is still what it read; a snapshot's line numbers
@@ -93,14 +99,21 @@ import { App } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
+import type { ManagerState } from './header';
+import { registerTaskManagerUriHandler } from './urihandler';
 import { TASK_MANAGER_VIEW, TaskManagerView } from './view';
 
-/** Show the task manager, or open one in a new tab when none is open. */
-async function openTaskManager(app: App): Promise<void> {
+/**
+ * Show the task manager, or open one in a new tab when none is open. With
+ * `state`, its search, chips and heading filter are set to it.
+ */
+async function openTaskManager(app: App, state?: ManagerState): Promise<void> {
     let leaf = app.workspace.getLeavesOfType(TASK_MANAGER_VIEW)[0];
     if (!leaf) {
         leaf = app.workspace.getLeaf('tab');
-        await leaf.setViewState({ type: TASK_MANAGER_VIEW, active: true });
+        await leaf.setViewState({ type: TASK_MANAGER_VIEW, active: true, state: state as Record<string, unknown> | undefined });
+    } else if (state && leaf.view instanceof TaskManagerView) {
+        await leaf.view.setState(state, { history: false });
     }
     await app.workspace.revealLeaf(leaf);
     app.workspace.setActiveLeaf(leaf, { focus: true });
@@ -108,7 +121,7 @@ async function openTaskManager(app: App): Promise<void> {
 }
 
 /**
- * Register the task manager view, its command and its ribbon icon.
+ * Register the task manager view, its command, its ribbon icon and its URI.
  * `recency` is the plugin's tab history, which tells the tab used last, where
  * a task opens.
  */
@@ -123,4 +136,6 @@ export function registerTaskManager(plugin: RonaldPlugin, recency: TabRecency): 
     });
 
     plugin.addRibbonIcon('clipboard-list', 'Open task manager', () => void openTaskManager(plugin.app));
+
+    registerTaskManagerUriHandler(plugin, (state) => void openTaskManager(plugin.app, state));
 }

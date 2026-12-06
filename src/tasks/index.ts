@@ -32,6 +32,8 @@
  *   the tasks in the same cards, with the notes' headings, kept in step with
  *   the notes. Keys move, tag, edit and tick off the selected tasks, across
  *   all task notes; see manager/index.ts.
+ * - obsidian://ronald-task-manager?query=bel&tags=prio&notes=today&heading=Werk
+ *   opens it from a link, filtered; every parameter is optional.
  *
  * Adding tasks
  * - "New task" (also a ribbon icon) adds a task to the end of a GTD note,

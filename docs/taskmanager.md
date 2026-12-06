@@ -11,6 +11,21 @@ Your notes are the only place your tasks live. The task manager doesn't keep a c
 - You can drag the tab to a sidebar. It works there too, with the chips scrolling sideways to save room.
 - Your search, the active chips and the heading filter are kept when you close and reopen Obsidian. The selection isn't.
 
+### From a link
+
+`obsidian://ronald-task-manager` opens the task manager from a link in a note or from a shortcut outside Obsidian. Add filters to open it filtered:
+
+```
+obsidian://ronald-task-manager?tags=prio&notes=today&heading=Werk
+```
+
+- `query`: the text in the search field. Write a space as `%20`.
+- `tags`: tag chips to switch on, separated by commas: `tags=prio,vandaag`.
+- `notes`: GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
+- `heading`: the heading to filter on: `heading=Werk`.
+
+A link with filters replaces the filters you had, so the same link always shows the same list. A link without any filters keeps them, just like the command.
+
 ## What you see
 
 ```

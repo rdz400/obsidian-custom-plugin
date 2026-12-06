@@ -21,12 +21,13 @@ Requires the `VAULT_OBSIDIAN` environment variable to point to your vault direct
 
 ## URIs
 
-The plugin handles six `obsidian://` actions, for links in notes and for shortcuts outside Obsidian. It never builds these URIs itself; they are written by hand wherever they are used. Every parameter is optional, and the bare URI does what the matching command does.
+The plugin handles seven `obsidian://` actions, for links in notes and for shortcuts outside Obsidian. It never builds these URIs itself; they are written by hand wherever they are used. Every parameter is optional, and the bare URI does what the matching command does.
 
 | URI | Does | Parameters |
 | --- | --- | --- |
 | `obsidian://ronald-tasks` | Opens **Search tasks** | `query`, `tags`, `notes`, `done` |
 | `obsidian://ronald-new-task` | Opens **New task**, filled in | `text`, `note`, `tags`, `project`, `estimate` |
+| `obsidian://ronald-task-manager` | Opens the task manager, filtered | `query`, `tags`, `notes`, `heading` |
 | `obsidian://ronald-projects` | Opens **Search projects** | `query`, `status`, `tasks` |
 | `obsidian://ronald-timerecord` | Opens **Add time record** | `message` |
 | `obsidian://ronald-timerecord-search` | Opens **Search time records** | `query`, `days` |
@@ -55,6 +56,21 @@ Always opens the modal, so the task is checked before **Add** (or Enter) writes 
 
 ```
 obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=prio,werk&project=tuin-opknappen&estimate=20
+```
+
+### `ronald-task-manager`
+
+Shows the task manager tab, or opens it in a new tab when none is open.
+
+- `query`: text to put in the search field.
+- `tags`: comma-separated tag chips to switch on, such as `tags=prio,vandaag`. Only tags in **Task filter tags** have a chip; others are ignored.
+- `notes`: comma-separated GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
+- `heading`: a heading name to filter on, such as `heading=Werk`, as `h` does in the view.
+
+A link with any of these sets all four, and clears the ones it leaves out, so it always shows the same list. The bare URI keeps the filters the view has, as **Open task manager** does.
+
+```
+obsidian://ronald-task-manager?tags=prio&notes=today&heading=Werk
 ```
 
 ### `ronald-projects`
@@ -86,7 +102,7 @@ obsidian://ronald-timerecord-search?query=overleg&days=ma,donderdag
 
 ### How values are read
 
-In `tags`, `notes`, `status` and `days`, a leading `#` is dropped and capitals are folded to lower case, so `tags=#Prio` works. A value without a matching chip is ignored rather than reported. URL-encode spaces and special characters in `query`, `message`, `text` and `project` (`Overleg%20met%20Jan`).
+In `tags`, `notes`, `status` and `days`, a leading `#` is dropped and capitals are folded to lower case, so `tags=#Prio` works. A value without a matching chip is ignored rather than reported. URL-encode spaces and special characters in `query`, `message`, `text`, `project` and `heading` (`Overleg%20met%20Jan`).
 
 ### Where the code is
 
@@ -96,6 +112,7 @@ Each action is handled in its feature's `urihandler.ts`, registered from that fe
 | --- | --- | --- |
 | `ronald-tasks` | `src/tasks/urihandler.ts` | `searchTasks` in `src/tasks/search.ts` |
 | `ronald-new-task` | `src/tasks/newtask/urihandler.ts` | `newTask` in `src/tasks/newtask/modal.ts` |
+| `ronald-task-manager` | `src/tasks/manager/urihandler.ts` | `openTaskManager` in `src/tasks/manager/index.ts` |
 | `ronald-projects` | `src/projects/urihandler.ts` | `searchProjects` in `src/projects/search.ts` |
 | `ronald-timerecord` | `src/timerecord/urihandler.ts` | `addTimeRecord` in `src/timerecord/addtimerecord.ts` |
 | `ronald-timerecord-search` | `src/timerecord/urihandler.ts` | `searchTimeRecords` in `src/timerecord/history/index.ts` |

@@ -855,6 +855,10 @@ The view; cards with heading lines; search and chips; live sync; cursor and sele
 
 Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading filter (`h`, the heading chip, clicking heading lines); chip keys `1`…`9` in place of Mod+1…9, and no more Alt+1…4; the tag modal with checkboxes.
 
+### After 0.2
+
+`obsidian://ronald-task-manager`, which opens the view filtered: `query`, `tags`, `notes` and `heading` set the search field, the chips and the heading filter. A link with any of them sets all four; the bare URI keeps the view's filters, as the command does.
+
 ### Future
 
 - Redo.
@@ -862,7 +866,6 @@ Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading fil
 - A chip or key to show finished tasks.
 - Moving tasks to non-task notes (project notes), behind an explicit choice in the move modal.
 - Reordering within a card (Alt+↑/↓) and drag and drop.
-- A URI (`obsidian://ronald-task-manager?query=…`) that opens the view filtered.
 - Estimates as their own cell, and a total per card.
 - Several heading filters at once.
 
