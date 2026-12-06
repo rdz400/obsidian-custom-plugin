@@ -65,6 +65,7 @@ function renderTitle(list: HTMLElement, card: Card, open: OpenNote): void {
         attr: { role: 'heading', 'aria-level': '2' },
     });
     const note = GTD_NOTES.find((gtd) => gtd.id === card.gtd);
+    if (note) title.dataset.gtd = note.id;
     if (note) setIcon(title.createSpan({ cls: 'ronald-task-group-icon' }), note.icon);
     title.createSpan({ cls: 'ronald-task-group-name', text: note?.name ?? card.file.basename });
     title.addEventListener('click', (event) => open(card.file, undefined, event));

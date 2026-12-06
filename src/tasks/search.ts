@@ -337,6 +337,7 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
     private renderGroupTitle(task: TaskItem, row: HTMLElement): void {
         const title = createDiv({ cls: 'ronald-task-group' });
         const note = GTD_NOTES.find((gtd) => gtd.id === task.gtd);
+        if (note) title.dataset.gtd = note.id;
         if (note) setIcon(title.createSpan({ cls: 'ronald-task-group-icon' }), note.icon);
         title.createSpan({ cls: 'ronald-task-group-name', text: note?.name ?? task.file.basename });
         row.insertAdjacentElement('beforebegin', title);
