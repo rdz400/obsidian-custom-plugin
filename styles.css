@@ -1108,8 +1108,24 @@ body {
     color: var(--text-normal);
 }
 
-.ronald-task-manager-heading-text {
+/* A click filters on the heading; the one filtered on is in the accent colour. */
+.ronald-task-manager-heading {
     cursor: pointer;
+}
+
+.ronald-task-manager-heading.is-active {
+    color: var(--text-accent);
+}
+
+/* The heading filter's chip, under the chip rows while it is set. */
+.ronald-task-manager-heading-filter .ronald-task-filter {
+    cursor: pointer;
+}
+
+.ronald-task-manager-heading-clear {
+    display: flex;
+    margin-left: 4px;
+    --icon-size: 12px;
 }
 
 .ronald-task-manager-task.is-done {
@@ -1235,8 +1251,8 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     --icon-size: 16px;
 }
 
-/* Done and Clear go to the right edge. */
-.ronald-task-manager-bar-button:nth-last-child(2) {
+/* Done, Delete and Clear go to the right edge. */
+.ronald-task-manager-bar-button:nth-last-child(3) {
     margin-left: auto;
 }
 
@@ -1260,6 +1276,12 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 
 .is-mobile .ronald-task-manager-group:not(:first-child) {
     margin-top: 6px;
+}
+
+.is-mobile :is(.ronald-task-manager-task, .ronald-task-manager-heading) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .is-mobile .ronald-task-manager-task {
@@ -1293,9 +1315,10 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     }
 }
 
-/* The move and tag modals of the task manager. */
+/* The move, tag and heading modals of the task manager. */
 .ronald-task-manager-target,
-.ronald-task-manager-tag-choice {
+.ronald-task-manager-tag-choice,
+.ronald-task-manager-heading-choice {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1310,9 +1333,35 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     font-weight: var(--font-semibold);
 }
 
-.ronald-task-manager-tag-state {
+.ronald-task-manager-heading-choice.is-clear {
+    color: var(--text-muted);
+}
+
+.ronald-task-manager-heading-count {
     margin-left: auto;
-    color: var(--text-normal);
+    font-size: var(--font-ui-smaller);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+
+/* The checkbox belongs to the row: a click anywhere on it toggles the tag. */
+.ronald-task-manager-tag-box {
+    margin: 0;
+    pointer-events: none;
+}
+
+.ronald-task-manager-tag-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--size-4-3);
+    padding: var(--size-4-2) var(--size-4-3);
+    border-top: var(--border-width) solid var(--background-modifier-border);
+}
+
+.ronald-task-manager-tag-count {
+    font-size: var(--font-ui-small);
+    color: var(--text-muted);
 }
 
 /* The rename plan in the naming convention confirmation modal. */

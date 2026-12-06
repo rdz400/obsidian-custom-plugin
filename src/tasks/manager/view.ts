@@ -5,14 +5,15 @@ import type { TabRecency } from '../../shared/tabrecency';
 import { wantsNewTab } from '../../shared/ui/openfile';
 import { type TaskItem, taskBody } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
-import { buildCards, type KeyedTask, listedTasks, type TaskKey } from './cards';
-import { type CommandView, openMove, openTag, tick } from './commands';
+import { buildCards, headingChoices, headingName, type KeyedTask, listedTasks, listedUnder, type TaskKey } from './cards';
+import { type CommandView, openMove, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState } from './header';
+import { HeadingModal } from './headingmodal';
 import { managerScope } from './keys';
 import { TaskList } from './list';
 import { openNoteAt } from './opennote';
-import { renderHint } from './render';
+import { type HeadingLine, renderHint } from './render';
 import { Selection } from './selection';
 import { TaskNoteStore } from './store';
 import { FloatingBar, wireClicks, wireLongPress } from './touch';
@@ -95,7 +96,6 @@ export class TaskManagerView extends ItemView {
         contentEl.empty();
         contentEl.addClass('ronald-task-manager');
         this.header = new FilterHeader(contentEl, this.plugin.settings, () => this.filterChanged());
-        this.header.listen(this, this.containerEl);
         this.list = new TaskList(contentEl);
         if (Platform.isMobile) {
             this.bar = new FloatingBar(contentEl, {
@@ -103,6 +103,7 @@ export class TaskManagerView extends ItemView {
                 tag: () => openTag(this.commands),
                 edit: () => this.startEdit(),
                 done: () => void tick(this.commands),
+                remove: () => void remove(this.commands),
                 clear: () => this.clearSelection(),
             });
             wireLongPress(this, this.list.el, (row) => this.longPress(row));
@@ -114,11 +115,14 @@ export class TaskManagerView extends ItemView {
 
         this.scope = managerScope(this.app, this.header.search.inputEl, {
             moveCursor: (delta) => this.moveCursor(delta),
+            page: (direction) => this.page(direction),
             toggleSelected: () => this.toggleSelected(this.selection.cursor),
             selectAll: () => this.paintAfter(() => this.selection.selectAll()),
             clearSelection: () => this.clearSelection(),
             move: () => openMove(this.commands),
             tag: () => openTag(this.commands),
+            remove: () => void remove(this.commands),
+            heading: () => this.pickHeading(),
             edit: () => this.startEdit(),
             tick: () => void tick(this.commands),
             open: (newTab) => this.openCursorTask(newTab),
@@ -187,11 +191,13 @@ export class TaskManagerView extends ItemView {
     private render(): void {
         if (!this.ready || this.editing) return;
         const notes = this.store.snapshots();
+        const heading = this.header.headingFilter;
         const listed = notes.flatMap((note) => listedTasks(note, this.keepVisible));
         this.order = new Map(notes.flatMap((note) => note.keys).map((key, i) => [key, i]));
         for (const key of this.changed.keys()) if (this.store.task(key)) this.changed.delete(key);
 
-        this.header.setCounts(listed.map(({ task }) => task));
+        const under = notes.flatMap((note) => listedUnder(note, heading, this.keepVisible));
+        this.header.setCounts(under.map(({ task }) => task));
 
         const { taskFolder } = this.plugin.settings;
         const empty =
@@ -199,9 +205,10 @@ export class TaskManagerView extends ItemView {
                 ? ['Set ', { strong: 'Task notes folder' }, ' in settings']
                 : [listed.length === 0 ? 'No open tasks' : 'No tasks match'];
         this.list.draw(
-            buildCards(notes, this.header.filter(), this.keepVisible),
+            buildCards(notes, this.header.filter(), heading, this.keepVisible),
             empty,
             (file, line, event) => this.openAt(file, line, wantsNewTab(event)),
+            (line, event) => this.headingClicked(line, event),
             this.selection,
             () => this.selection.layout(this.list.visible(), (key) => this.taskOf(key) !== undefined),
         );
@@ -226,6 +233,14 @@ export class TaskManagerView extends ItemView {
     private moveCursor(delta: number): void {
         this.paintAfter(() => this.selection.move(delta));
         this.list.reveal(this.selection.cursor);
+    }
+
+    /** A page down or up: the list scrolls and the cursor keeps its place on screen. */
+    private page(direction: 1 | -1): void {
+        const key = this.list.page(this.selection.cursor, direction);
+        if (key === undefined) return;
+        this.paintAfter(() => this.selection.setCursor(key));
+        this.list.reveal(key);
     }
 
     private toggleSelected(key: TaskKey | undefined): void {
@@ -282,6 +297,28 @@ export class TaskManagerView extends ItemView {
         });
     }
 
+    /** Ask which heading to filter on; "All headings" clears the filter. */
+    private pickHeading(): void {
+        const choices = headingChoices(this.store.snapshots(), this.header.filter(), this.keepVisible);
+        const active = this.header.headingFilter !== undefined;
+        new HeadingModal(this.app, choices, active, (heading) => this.header.setHeading(heading)).open();
+    }
+
+    /**
+     * A click on a heading line filters on it, or clears the filter when it
+     * is the heading filtered on; Mod+click opens the note there.
+     */
+    private headingClicked(heading: HeadingLine, event: MouseEvent): void {
+        if (this.editing) return;
+        if (!Platform.isMobile && (event.metaKey || event.ctrlKey)) {
+            return this.openAt(heading.file, heading.line, false);
+        }
+        const active = this.header.headingFilter;
+        const same = active !== undefined && headingName(active) === headingName(heading.text);
+        this.header.setHeading(same ? undefined : heading.text);
+        this.list.el.focus();
+    }
+
     /** Open `file` at `line`: in a new tab, or in the tab used last other than this one. */
     private openAt(file: TFile, line: number | undefined, newTab: boolean): void {
         openNoteAt(this.app, file, line, {
@@ -323,8 +360,10 @@ export class TaskManagerView extends ItemView {
         });
     }
 
-    /** A long press on the phone opens the task's note at its line. */
+    /** A long press on the phone opens the task's note at its line, or the note at a heading. */
     private longPress(row: HTMLElement): void {
+        const heading = this.list.headingOf(row);
+        if (heading) return this.openAt(heading.file, heading.line, false);
         const key = this.list.keyOf(row);
         const task = key === undefined ? undefined : this.taskOf(key);
         if (task) this.openAt(task.file, task.line, false);

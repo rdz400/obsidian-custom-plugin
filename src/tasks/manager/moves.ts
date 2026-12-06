@@ -1,11 +1,13 @@
 import { placeAfter, sectionInsertAfter, type SectionCache } from '../headingmove';
 import { listItemsFrom, outdent, withoutLines } from '../listblocks';
+import { taskMarker } from '../../shared/taskline';
 import { findTaskLine, type TaskItem } from '../taskitems';
 
 /**
- * Moving tasks with the task manager, as text: taking them out of a note with
- * their subtrees, and putting them in at the end of a note or of a heading's
- * section. movetasks.ts reads and writes the notes.
+ * Moving and deleting tasks with the task manager, as text: taking them out
+ * of a note with their subtrees, and putting them in at the end of a note or
+ * of a heading's section. movetasks.ts and deletetasks.ts read and write the
+ * notes.
  */
 
 /** The blocks to take out of one note. */
@@ -111,4 +113,32 @@ export function insertTasks(
     if (heading === undefined) return undefined;
     const after = sectionInsertAfter(lines, cache, heading, remove);
     return placeAfter(lines, after, blocks, remove).join('\n');
+}
+
+/** What deleting tasks from one note does. */
+export interface Deleted {
+    /** The note's text without them. */
+    text: string;
+    taken: Taken;
+    /** How many tasks were found and deleted, not counting those that went along. */
+    found: number;
+    /** How many subtasks went along with them. */
+    subtasks: number;
+}
+
+/**
+ * `text` without `tasks` and their subtrees: what a move would take out of
+ * it, with the blank lines tidied as after a move.
+ */
+export function deleteTasks(text: string, cache: SectionCache, tasks: readonly TaskItem[]): Deleted {
+    const taken = takeTasks(text, cache, tasks);
+    const lines = text.split('\n');
+    const found = tasks.length - taken.missing.length - taken.quoted.length;
+    const taskLines = [...taken.lines].filter((i) => taskMarker(lines[i]!) !== undefined).length;
+    return {
+        text: withoutLines(lines, taken.lines).join('\n'),
+        taken,
+        found,
+        subtasks: taskLines - found,
+    };
 }

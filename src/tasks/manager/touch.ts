@@ -3,20 +3,23 @@ import { Component, setIcon } from 'obsidian';
 import { LONG_PRESS_MS, LONG_PRESS_SLOP } from '../search';
 
 /**
- * The task manager on a touch screen: the long press on a task, and the bar
+ * The task manager on a touch screen: the long press on a task or heading, and the bar
  * that floats at the bottom while something is selected, with what can be
  * done to the selection. What a tap and a long press do is the view's to say:
  * it gets the clicks on the task lines through `wireClicks`.
  */
 
-/** The row a pointer event is on, if it is on a task line. */
-function taskRow(event: Event): HTMLElement | null {
+/** The row a pointer event is on, if it is on a task line; or on a heading line too, with `headings`. */
+function taskRow(event: Event, headings = false): HTMLElement | null {
     const target = event.target;
-    return target instanceof HTMLElement ? target.closest<HTMLElement>('.ronald-task-manager-task') : null;
+    const selector = headings
+        ? '.ronald-task-manager-task, .ronald-task-manager-heading'
+        : '.ronald-task-manager-task';
+    return target instanceof HTMLElement ? target.closest<HTMLElement>(selector) : null;
 }
 
 /**
- * Call `onLongPress` with the row a finger is held on. A finger that moves
+ * Call `onLongPress` with the row a finger is held on, a task or a heading line. A finger that moves
  * more than a few pixels is scrolling, and lifting early is a tap, so both
  * cancel. The tap that follows a long press is swallowed before the list's
  * own click handler sees it; not every browser sends that click, so the flag
@@ -38,7 +41,7 @@ export function wireLongPress(
 
     owner.registerDomEvent(list, 'pointerdown', (event) => {
         swallowClick = false;
-        const row = taskRow(event);
+        const row = taskRow(event, true);
         if (event.pointerType === 'mouse' || !row) return;
         startX = event.clientX;
         startY = event.clientY;
@@ -101,6 +104,7 @@ export interface BarActions {
     tag: () => void;
     edit: () => void;
     done: () => void;
+    remove: () => void;
     clear: () => void;
 }
 
@@ -117,6 +121,7 @@ export class FloatingBar {
         this.button('hash', 'Tag', true, actions.tag);
         this.editEl = this.button('pencil', 'Edit', true, actions.edit);
         this.button('check', 'Done', false, actions.done);
+        this.button('trash-2', 'Delete', false, actions.remove);
         this.button('x', 'Clear selection', false, actions.clear);
         this.el.hide();
     }

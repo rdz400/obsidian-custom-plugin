@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { tagCandidates, tagState, tagToggle, typedTag } from './tagedits';
+import { applyTagChanges, nextTagState, tagCandidates, tagChanges, tagState, typedTag } from './tagedits';
 
 const lines = ['- [ ] Een #prio', '- [ ] Twee #prio ^abc', '- [ ] Drie'];
 
@@ -12,17 +12,34 @@ test('tagState counts own tags only', () => {
     assert.equal(tagState(['- [ ] Een #prio/x'], 'prio'), 'none');
 });
 
-test('tagToggle adds the tag to the lines that lack it', () => {
-    const { adding, change } = tagToggle(lines, 'prio');
-    assert.equal(adding, true);
-    assert.deepEqual(lines.map(change), ['- [ ] Een #prio', '- [ ] Twee #prio ^abc', '- [ ] Drie #prio']);
+test('nextTagState flips ticked and empty', () => {
+    assert.equal(nextTagState('all', 'all'), 'none');
+    assert.equal(nextTagState('all', 'none'), 'all');
+    assert.equal(nextTagState('none', 'none'), 'all');
+    assert.equal(nextTagState('none', 'all'), 'none');
 });
 
-test('tagToggle removes the tag when every line has it, a block id staying last', () => {
-    const all = ['- [ ] Een #prio', '- [ ] Twee #prio #week ^abc'];
-    const { adding, change } = tagToggle(all, 'prio');
-    assert.equal(adding, false);
-    assert.deepEqual(all.map(change), ['- [ ] Een', '- [ ] Twee #week ^abc']);
+test('nextTagState cycles a mixed tag through ticked and empty back to mixed', () => {
+    assert.equal(nextTagState('some', 'some'), 'all');
+    assert.equal(nextTagState('some', 'all'), 'none');
+    assert.equal(nextTagState('some', 'none'), 'some');
+});
+
+test('tagChanges keeps the tags that changed, a mixed one left alone', () => {
+    const changes = tagChanges([
+        ['prio', { start: 'some', now: 'all' }],
+        ['week', { start: 'all', now: 'none' }],
+        ['thuis', { start: 'none', now: 'none' }],
+        ['vandaag', { start: 'some', now: 'some' }],
+        ['zolder', { start: 'some', now: 'none' }],
+    ]);
+    assert.deepEqual([...changes], [['prio', 'add'], ['week', 'remove'], ['zolder', 'remove']]);
+});
+
+test('applyTagChanges removes, then adds in order, a block id staying last', () => {
+    const changes = new Map([['thuis', 'add'], ['week', 'remove'], ['prio', 'add']] as const);
+    assert.equal(applyTagChanges('- [ ] Twee #prio #week ^abc', changes), '- [ ] Twee #prio #thuis ^abc');
+    assert.equal(applyTagChanges('- [ ] Drie', changes), '- [ ] Drie #thuis #prio');
 });
 
 test('tagCandidates lists the settings first, then the other tags by use', () => {
