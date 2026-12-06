@@ -139,7 +139,7 @@ A search modal shows its results in cards, not as rows that each float on their 
 
 ## Coding conventions
 
-- **Split large files**: If any file exceeds ~200-300 lines, consider breaking it into smaller, focused modules.
+- **Split large files**: when a file grows past about 250 lines, see whether it holds more than one responsibility, and if so, split it into smaller, focused modules. The size is a guideline, not a rule: a file that reads well as a whole stays whole. Don't split code where it doesn't divide naturally, scatter one concern over several files, or add indirection just to get the count down.
 - **Use clear module boundaries**: Each file should have a single, well-defined responsibility.
 - Avoid Node/Electron APIs if you want mobile compatibility; set `isDesktopOnly` accordingly.
 
