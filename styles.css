@@ -1090,7 +1090,7 @@ body {
     display: flex;
     align-items: center;
     padding: 4px 12px;
-    font-size: var(--font-small);
+    font-size: var(--font-ui-medium);
     scroll-margin-top: 3em;
     scroll-margin-bottom: 1em;
 }
@@ -1169,7 +1169,7 @@ body {
 .ronald-task-manager-edit {
     flex: 1;
     min-width: 0;
-    font-size: var(--font-small);
+    font-size: inherit;
 }
 
 .ronald-task-manager-empty {
@@ -1298,7 +1298,7 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     user-select: none;
 }
 
-/* A step up from the tasks' small text, so a heading reads as one. */
+/* As large as the tasks: bold and on its band, a heading still reads as one. */
 .is-mobile .ronald-task-manager-heading {
     padding-top: 5px;
     padding-bottom: 5px;
