@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.1 |
-| Status | Draft, agreed on 2026-12-05; not implemented |
+| Version | 0.2 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -24,16 +24,17 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ### 1.3 Main concept
 
 - It looks like **Search tasks**: the same search field, the same chips and the same cards in the same order. Inside each card the note's headings are shown as lines too.
-- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, Enter edits.
+- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, `#` deletes, Enter edits.
 - The Markdown is the only data. The view keeps no state of its own about tasks. It reads the notes, shows them, writes changes back to the lines, and redraws when a note changes, whoever changed it.
 
 ### 1.4 Principles
 
 1. **The note is the source of truth.** The view holds a copy of what it last read and nothing more. Every write finds its line again in the note as it is now. When that line isn't there, it writes nothing.
 2. **Always in step.** A change to a task note (from the view, an editor, Sync, another command) shows in the view without a manual refresh.
-3. **Straightforward.** A handful of keys, two small modals, no new settings.
+3. **Straightforward.** A handful of keys, three small modals (move, tag, heading), no new settings.
 4. **Separate but not duplicated.** The view is its own sub-feature with its own files. It reuses the task model, list block logic, tag line logic, GTD notes and filter bar of `tasks/` and `shared/` instead of copying them.
-5. **Nothing gets lost.** A move writes to the target before it removes from the source. Undo is all-or-nothing.
+5. **Nothing gets lost.** A move writes to the target before it removes from the source. A delete can be undone. Undo is all-or-nothing.
+6. **The app's keys stay the app's.** The view binds no Mod+digit or Alt+digit, so Mod+1…9 switches tabs here as it does everywhere else.
 
 ---
 
@@ -44,7 +45,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 - Command **Open task manager** (`plugin-van-ronald:open-task-manager`, icon `clipboard-list`) and a ribbon icon with the same icon and name.
 - There is at most one task manager. When one is open, the command shows it (`workspace.revealLeaf`) and focuses its list. Otherwise it opens in a new tab in the main area (`getLeaf('tab')`). You can drag it to a sidebar. It works there too, with the narrow layout (§7.3).
 - The tab title is "Tasks" and its icon is `clipboard-list`.
-- The query and the active chips are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
+- The query, the active chips and the heading filter are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
 
 ### 2.2 Layout
 
@@ -52,8 +53,9 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ┌─ Tasks ───────────────────────────────────────── ↶ ┐   tab header; ↶ = undo action
 │ Search tasks…                                      │   search field
 ├────────────────────────────────────────────────────┤
-│ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, Mod+1…9
+│ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, 1…9
 │ [today 6] [someday 9] [overview 14] [inbox 5]      │   GTD note chips, a/s/d/f
+│ › Werk ✕                                           │   heading chip, h (only while active)
 ├────────────────────────────────────────────────────┤
 │ ☀ today                                            │   sticky group title
 │ ╭────────────────────────────────────────────────╮ │
@@ -69,16 +71,17 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ ╰────────────────────────────────────────────────╯ │
 │ …                                                  │
 ├────────────────────────────────────────────────────┤
-│ 1 selected   x select · v move · t tag · ↵ edit    │   hint line (desktop only)
+│ 1 selected   x select · v move · t tag · # delete  │   hint line (desktop only)
 └────────────────────────────────────────────────────┘
 ```
 
 From top to bottom:
 
 1. **Search field.** Narrows the list as you type, with the same matching as **Search tasks** (§4.2).
-2. **Chips.** The `FilterBar` rows of **Search tasks**: the tags in **Task filter tags** (Mod+1…9, a task needs all active tags) and the GTD notes (`a`, `s`, `d`, `f` in the list, or Alt+1…4; a task may be in any active one). Each chip has a count.
-3. **Cards.** One per task note with visible tasks. Each card has a sticky title above it: the GTD role with its icon ("today"), or the note's name. The order is the order of **Search tasks**: GTD notes in chip order, then the other task notes by name. Inside a card, the rows are in note order and are either **task lines** or **heading lines**.
-4. **Hint line** (desktop only): the selection count and the main keys.
+2. **Chips.** The `FilterBar` rows of **Search tasks**: the tags in **Task filter tags** (`1`…`9` in the list; a task needs all active tags) and the GTD notes (`a`, `s`, `d`, `f` in the list; a task may be in any active one). Each chip has a count. Unlike **Search tasks**, the chips have no Mod or Alt keys (§2.5).
+3. **Heading chip.** Only while a heading filter is active (§2.10): "› Werk" with a ✕ that clears it. It takes no space otherwise.
+4. **Cards.** One per task note with visible tasks. Each card has a sticky title above it: the GTD role with its icon ("today"), or the note's name. The order is the order of **Search tasks**: GTD notes in chip order, then the other task notes by name. Inside a card, the rows are in note order and are either **task lines** or **heading lines**.
+5. **Hint line** (desktop only): the selection count and the main keys.
 
 ### 2.3 Rows
 
@@ -92,7 +95,8 @@ From top to bottom:
 **Heading line.** A heading of the note, shown in the card as a line of its own:
 
 - It shows the heading's text in bold, in the normal text colour, on a band of its own background, so it stands out from the task lines. It is indented one step per level below the note's highest heading level. Notes don't use `#`, so in a note with `##` and `###`, the `##` headings sit flush and the `###` headings get one step. Nothing depends on a heading being level 1.
-- It isn't selectable. The cursor skips it and `x` never lands on it. A click on it opens the note at that heading.
+- It isn't selectable. The cursor skips it and `x` never lands on it.
+- A click (a tap on the phone) filters the list on that heading (§2.10). A click on the heading of the active filter clears it. Mod+click, or a long press on the phone, opens the note at that heading. The card title still opens the note at its top.
 - It is shown when its section has at least one visible task. The section runs to the next heading of the same or a higher level, so a `##` whose tasks all sit under its `###` is shown too, which keeps the structure readable. Headings whose sections have no visible tasks aren't shown.
 
 ### 2.4 Cursor and selection
@@ -100,49 +104,56 @@ From top to bottom:
 - The **cursor** is one task line, marked with a neutral ring (and a hover background when it isn't selected). Opening the view puts it on the first task.
 - The **selection** is any set of tasks, marked with an accent bar on the left and a light accent tint. Following the compact-UI preference, there is one cue per state and no checkboxes.
 - The two cues are drawn separately, so a selected cursor row shows both: the tint and bar of the selection, and the ring of the cursor. The ring is neutral, not the accent, so it stays visible on top of the accent tint.
-- A command (`v`, `t`, Mod+L) acts on **the selection, or the cursor task when nothing is selected**. Enter always acts on the cursor task.
-- The selection survives filtering. A selected task that is filtered out stays selected, and the hint line says so: "3 selected (1 hidden)". A command acts on hidden selected tasks too. The modal title says how many tasks it will change ("Move 3 tasks to…"), so nothing happens unseen.
+- A command (`v`, `t`, `#`, Mod+L) acts on **the selection, or the cursor task when nothing is selected**. Enter always acts on the cursor task.
+- The selection survives filtering. A selected task that is filtered out stays selected, and the hint line says so: "3 selected (1 hidden)". A command acts on hidden selected tasks too. The modal title says how many tasks it will change ("Move 3 tasks to…"), so nothing happens unseen. `#` has no modal: its notice says how many it deleted, hidden ones included, and Mod+Z puts them back.
 
 ### 2.5 Keyboard (desktop)
 
-The keys work while the list has focus. Mod+digit and Alt+digit work anywhere in the view. Mod+1…9 is bound in the view's scope as well, because the app's own Mod+digit hotkeys (go to tab) would otherwise take it first.
+The keys work while the list has focus. The view binds no Mod+digit or Alt+digit and doesn't listen for them, so the app's own hotkeys keep working while it has focus: Mod+1…9 goes to a tab, as everywhere else.
 
 | Key | Does |
 |---|---|
 | ↓ / `j`, ↑ / `k` | Moves the cursor to the next or previous task line, skipping heading lines and moving across cards. |
+| → / ←, PageDown / PageUp | Moves the cursor a page down or up (below). |
 | `x` | Selects or deselects the cursor task. The cursor stays put. |
 | Mod+A | Selects every visible task. |
 | Escape | Clears the selection. With nothing selected, it does nothing. |
 | `v` | Opens the move modal (§2.7). |
 | `t` | Opens the tag modal (§2.8). |
+| `#` | Deletes the targets, without asking (§2.11). |
+| `h` | Opens the heading filter (§2.10). |
 | Enter | Edits the cursor task's text (§2.9). |
 | Mod+L | Ticks the targets off, or back on (§3.7). |
 | `o` | Opens the cursor task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
 | Mod+Enter | The same, in a new tab. |
 | `/` | Focuses the search field. |
-| Mod+Z | Undoes the view's last action (§3.8). |
-| Mod+1…9 | Toggles a tag chip, as in **Search tasks**. |
+| Mod+Z | Undoes the view's last action (§3.9). |
+| `1`…`9` | Toggles a tag chip: the digit is the chip's place in the row. |
 | `a`, `s`, `d`, `f` | Toggles the GTD note chip of today, someday, overview or inbox: the `letter`s in `GTD_NOTES`, as in **Switch to GTD note**. |
-| Alt+1…4 | Toggles a GTD note chip too, as in **Search tasks**, but only where no app hotkey has the key. Inside a view the app's hotkeys come first (the view's scope inherits `app.scope`), so on a Mac, where Option+digit is often bound, the letters are the keys to use. |
 
-In the search field, ↓, Enter and Escape move focus to the list. Every other key types into the field. Single-letter keys never act while a text field has focus.
+In the search field, ↓, Enter and Escape move focus to the list. Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "prio 2" searches, and ↓ then `2` toggles the second tag chip.
 
-**Mouse.** A click on a task line puts the cursor there and focuses the list. Mod+click toggles the task in the selection. A double click edits the task. A click on a card title opens that note.
+**`#`** is matched on the character typed, with or without Shift, so it is Shift+3 on a US or Dutch keyboard and whatever gives `#` on another layout.
+
+**Paging.** A page is the list's visible height less one row. → puts the cursor on the task line nearest one page below it (heading lines are skipped), and scrolls the list by as much, so the cursor keeps its place on screen. ← does the same upwards. Past the end of the list the cursor goes to the last task, past the top to the first; where the list can't scroll that far, the cursor still moves the whole page. The selection doesn't change. PageDown and PageUp do the same, so they move the cursor instead of only scrolling under it.
+
+**Mouse.** A click on a task line puts the cursor there and focuses the list. Mod+click toggles the task in the selection. A double click edits the task. A click on a card title opens that note. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
 
 ### 2.6 Mobile
 
 - **Tap** a task line: selects or deselects it. Selecting is what the view is for, so it gets the quick gesture.
 - **Long press** (500 ms, 10 px slop, the constants from `search.ts`): opens the task's note at its line. This is the other way round from **Search tasks**, where a tap opens.
+- **Heading lines** work the same way: a tap filters on the heading, a long press opens the note there.
 - The floating bar shows while anything is selected. Deselecting the last task hides it.
 - **Floating bar.** While something is selected, a bar floats at the bottom of the view, above the mobile toolbar:
 
   ```
-  ╭───────────────────────────────────────╮
-  │ 3   ⇥ Move   # Tag   ✎ Edit   ✓   ✕   │
-  ╰───────────────────────────────────────╯
+  ╭───────────────────────────────────────────╮
+  │ 3   ⇥ Move   # Tag   ✎ Edit   ✓   🗑   ✕   │
+  ╰───────────────────────────────────────────╯
   ```
 
-  The count, then **Move** (`v`), **Tag** (`t`), **Edit** (only shown when exactly one task is selected), **Done** (Mod+L) and **Clear** (Escape). Move, Tag and Edit have icons with a short label. Done and Clear have icons only, with `aria-label`s.
+  The count, then **Move** (`v`), **Tag** (`t`), **Edit** (only shown when exactly one task is selected), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Move, Tag and Edit have icons with a short label. Done, Delete and Clear have icons only, with `aria-label`s.
 - **Undo** is the `undo-2` action in the view header. It is visible on every platform and enabled only while there is something to undo.
 - The hint line is hidden on mobile. The bar replaces it.
 
@@ -176,34 +187,74 @@ A `SuggestModal` that lists where the tasks can go. It is the only place a move 
 
 ### 2.8 Tag modal (`t`)
 
-A `SuggestModal` of tags, each with its state on the targets:
+A list of tags with a checkbox each. You tick several on or off, then apply them all at once:
 
 ```
 ┌──────────────────────────────────────────┐
-│ Tag 3 tasks…                             │
+│ Tag 3 tasks…                             │  search field
 ├──────────────────────────────────────────┤
-│ #prio                              ✓     │  all 3 have it on their own line
-│ #vandaag                           –     │  some have it
-│ #week                                    │  none
-│ #thuis                                   │
-│ #computer                                │
+│ [✓] #prio                                │  all 3 have it on their own line
+│ [–] #vandaag                             │  some have it
+│ [ ] #week                                │  none
+│ [✓] #thuis                               │  ticked on just now
+│ [ ] #computer                            │
+├──────────────────────────────────────────┤
+│                       1 change   [Apply] │
 └──────────────────────────────────────────┘
-↵ toggle · esc cancel
+␣ toggle · ↵ apply · esc cancel
 ```
 
 - **Candidates**, deduplicated, in this order: **Task filter tags**, **Tags to insert at end of line**, the GTD tags (**Tag for today** and the others), then every other tag that is on a task in the task notes, most used first.
-- **Typing** narrows the list. When the typed text, normalised (`normaliseTag`: trimmed, no `#`, lower case), is a valid tag (`[\w/-]+`, not only digits) that isn't in the list, the first row is "Add #text".
-- **Enter** toggles the chosen tag on the targets. When every target has it as an own tag, it is removed from all of them. Otherwise it is added to those that lack it. The modal closes.
-- The selection stays, so you can apply a second tag right away with `t`.
-- A notice says "Added #prio to 2 tasks" or "Removed #prio from 3 tasks".
+- **Checkbox.** Each tag starts in its state on the targets, counting own tags only (§3.5): ticked when every target has it, mixed (`[–]`) when some do, empty when none do. With one target there is no mixed state.
+- **Toggling.** Space, or a click or tap on the row, toggles the highlighted tag. A tag that started ticked or empty flips between ticked and empty. A tag that started mixed cycles mixed → ticked → empty → mixed, as Gmail's label menu does. Back at mixed means "leave it as it is".
+- **Typing** narrows the list; ↑/↓ move the highlight. Space never types, since a tag can't hold a space. After a toggle the query is selected, so typing the next tag replaces it: `t`, "pri", Space, "thu", Space, Enter.
+- **A new tag.** When the typed text, normalised (`normaliseTag`: trimmed, no `#`, lower case), is a valid tag (`[\w/-]+`, not only digits) that isn't in the list, the last row is "Add #text". It comes after the tags that match, so typing part of a tag ("thu") highlights that tag (`#thuis`), not a new one. Toggling it ticks it, and from then on it is an ordinary row at the top of the list.
+- **Enter**, or **Apply**, writes every change as one action and closes the modal: a ticked tag is added to the targets that lack it, an empty one is removed from the targets that have it, a mixed one is left alone. When nothing has been toggled yet, Enter first toggles the highlighted tag, so `t`, a tag name and Enter still tags in one go. The footer counts the tags that will change; **Apply** is disabled while that is 0.
+- **Escape** closes without writing.
+- The selection stays, so you can tag again right away with `t`.
+- A notice says what changed: "Tagged 3 tasks: +#thuis −#week".
 
 ### 2.9 Edit mode (Enter)
 
 - The cursor task's row turns into a one-line text field. It holds the line as written after the checkbox, with tags, links and estimate exactly as they are: for `  - [ ] Bel [[Jan]] \20 #prio` it holds `Bel [[Jan]] \20 #prio`. The cursor goes to the end of the text.
 - **Enter** or leaving the field (blur) saves. **Escape** cancels and puts the row back. Focus then returns to the list on the same task.
 - The indentation, list marker and checkbox are never edited.
-- Saving text that is empty after trimming changes nothing, and a notice says "A task needs text; use the note to delete it". Line breaks in pasted text become spaces.
+- Saving text that is empty after trimming changes nothing, and a notice says "A task needs text; delete it instead". Line breaks in pasted text become spaces.
 - Unchanged text writes nothing.
+
+### 2.10 Heading filter (`h`)
+
+Narrows the list to the tasks under one heading name, in every task note at once. So "Werk" shows today's Werk section and overview's Werk section together. The GTD chips narrow it to one note when you want that.
+
+```
+┌──────────────────────────────────────────┐
+│ Filter on heading…                       │
+├──────────────────────────────────────────┤
+│ All headings                             │  only while a filter is active
+│ Werk                                  8  │
+│ Thuis                                 3  │
+│ Uit vandaag                           5  │
+│ Offertes                              2  │
+└──────────────────────────────────────────┘
+↵ filter · esc cancel
+```
+
+- **`h`** opens a `SuggestModal` of the heading names in the task notes. Each name is listed once, matched with case ignored, in the order it first appears in the cards. Each has the number of tasks it would show with the current query and chips. Names that would show none aren't offered.
+- **Typing** narrows the list (`matchesQuery`). Enter, or a click, sets the filter and closes. **All headings**, the first row while a filter is active, clears it.
+- **One at a time.** Picking another heading replaces the filter.
+- **What matches.** A task passes when one of the headings it sits under has that name: its nearest heading above it, and every heading above that at a higher level. So "Werk" includes the tasks under a `### Klant` in a `## Werk` section. Tasks above a note's first heading never match.
+- **It combines** with the query and the chips: a task has to pass all of them. The tag and GTD chip counts take the heading filter into account.
+- **The heading chip** "› Werk ✕" sits under the chip rows while the filter is active. A click on the ✕ clears it. A click on a heading line sets the filter to that heading's name, or clears it when it is the active one (§2.3).
+- The filter is part of the view state (§2.1). The selection survives it, as it survives the other filters (§2.4).
+- When no task note has the heading any more, the chip stays and the list says "No tasks match", so the filter is never cleared behind your back.
+
+### 2.11 Deleting (`#`)
+
+- `#` deletes the targets at once, without a confirmation, as Gmail does. Mod+Z, or the header's undo action, puts them back (§3.9).
+- A task goes with its whole subtree, as in a move (§3.4, §3.8).
+- A notice says what went: "Deleted 3 tasks", "Deleted 2 tasks with 3 subtasks", or "Deleted 3 tasks (1 hidden)" when hidden selected tasks were among them.
+- The selection is cleared, and the cursor goes to the task that followed the first deleted one.
+- On the phone, the floating bar's **Delete** button does the same (§2.6).
 
 ---
 
@@ -215,7 +266,7 @@ A `SuggestModal` of tags, each with its state on the targets:
 |---|---|
 | Notes | The task notes: `.md` files directly in **Task notes folder** (`collectTaskNotes`). Subfolders are left out, as everywhere else. |
 | Tasks | Checkbox list items (`noteTaskItems`). Plain bullets aren't rows, but they pass their tags and links on and count for depth (`listLines`). |
-| Finished tasks | Hidden, as in **Search tasks**. A task ticked off in this view stays visible (tinted) until the query or a chip changes, or the view is reopened. This is the same rule as in the modal, so a row doesn't vanish under the cursor. |
+| Finished tasks | Hidden, as in **Search tasks**. A task ticked off in this view stays visible (tinted) until the query, a chip or the heading filter changes, or the view is reopened. This is the same rule as in the modal, so a row doesn't vanish under the cursor. |
 | Headings | From the note's metadata cache (`headings`). Shown by the rule in §2.3. |
 | Order | Cards in the order of `groupedTasks`, rows in note order. |
 | Empty states | When the folder isn't set or doesn't exist: "Set **Task notes folder** in settings". With no open tasks: "No open tasks". When the filters hide every task: "No tasks match". |
@@ -226,14 +277,15 @@ The query and chips filter exactly as **Search tasks** does. A task is visible w
 
 - its text, any of its tags (inherited included) or any of its links contains the query (lower case, with a leading `#` dropped);
 - it carries every active tag chip (a nested tag counts: `#prio/x` matches `prio`);
-- it is in one of the active GTD notes, or no GTD chip is active.
+- it is in one of the active GTD notes, or no GTD chip is active;
+- it sits under a heading with the filtered name, or no heading filter is active (§2.10). This test is the view's own: **Search tasks** has no heading filter.
 
-The chip counts follow the same "what happens if I press this" rule as the modal (`tagCounts`, `noteCounts`). This logic moves to a module that the modal and the view share (§6.4).
+The chip counts follow the same "what happens if I press this" rule as the modal (`tagCounts`, `noteCounts`), counted over the tasks that pass the heading filter. This logic moves to a module that the modal and the view share (§6.4).
 
 ### 3.3 Targets of a command
 
 - **Targets** = the selection, or the cursor task when the selection is empty.
-- With no cursor task and an empty selection (an empty list), `v`, `t`, Enter and Mod+L do nothing.
+- With no cursor task and an empty selection (an empty list), `v`, `t`, `#`, Enter and Mod+L do nothing.
 
 ### 3.4 Moving
 
@@ -268,10 +320,11 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 ### 3.5 Tagging
 
-**Input:** the targets and one tag.
+**Input:** the targets and a set of changes: for each tag the modal changed, **add** (ticked) or **remove** (empty). Tags left at their starting state, or cycled back to mixed, aren't in it.
 
-- **State per tag** (shown in the modal): **all** when every target has it on its own line (`hasOwnTag`), **some** when at least one does, **none** otherwise. Inherited tags don't count.
-- **Toggle:** if the state is **all**, `removeTag` is run on every target line. Otherwise `addTag` is run on the targets that lack it. `addTag` puts the tag at the end of the line, before a block id (`^abc`), and never adds a tag twice.
+- **State per tag** (the checkbox it starts with): **all** when every target has it on its own line (`hasOwnTag`), **some** when at least one does, **none** otherwise. Inherited tags don't count.
+- **Applying:** on each target line, `removeTag` for every tag to remove, then `addTag` for every tag to add, in the modal's order. `addTag` puts the tag at the end of the line, before a block id (`^abc`), and never adds a tag twice; `removeTag` on a line without the tag changes nothing. A line that comes out unchanged isn't written.
+- All the changes are one action on the undo stack, however many tags and notes they touch.
 - Only the target lines change; subtasks don't. A tag on a parent is inherited by its subtasks anyway.
 - **Writes:** one write per note. All of that note's target lines are changed in one go, each found by `findTaskLine`. Targets that can't be found are skipped and reported.
 - **GTD tags** are ordinary tags here. Tagging with `#vandaag` doesn't move anything. **Move tagged tasks to their GTD notes** still does that.
@@ -288,9 +341,17 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 - This is the only status change. The advanced cycle (`[o]`, `[-]`) stays an editor command.
 - One write per note, as for tags.
 
-### 3.8 Undo
+### 3.8 Deleting (`#`)
 
-- Every action of the view that wrote something (move, tag, edit, tick) is pushed on an undo stack. The stack holds at most 20 actions, lives only in memory, and is cleared when the view closes.
+- **What goes** is what a move would take (§3.4): each target with its subtree (subtasks, plain sub-bullets, continuation lines, filtered-out subtasks included), once when an ancestor is a target too. `takeTasks` works it out. The blank-line tidying of `withoutLines` applies.
+- **Writes:** one guarded write per note, each found again with `findTaskLine` (§5.4). Targets that can't be found are skipped and reported: "Deleted 2 tasks; 1 not found (changed meanwhile)". When a note's guard fails, nothing is deleted from that note.
+- Tasks inside a callout or blockquote are skipped with a notice, as for a move (§8).
+- All notes it wrote are one action on the undo stack.
+- The subtask count in the notice (§2.11) counts the task lines that went along without being targets.
+
+### 3.9 Undo
+
+- Every action of the view that wrote something (move, tag, edit, tick, delete) is pushed on an undo stack. The stack holds at most 20 actions, lives only in memory, and is cleared when the view closes.
 - An action records, per note it wrote, the full text **before** and **after** its write.
 - **Mod+Z**, or the header action, undoes the newest action **all-or-nothing**:
   - If every note in it still has its "after" text, each is set back to its "before" text, the action is popped, and a notice says "Undid: moved 3 tasks to overview".
@@ -390,9 +451,18 @@ interface Card {
 function buildCards(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,               // query + active chips, see §6.4
+    heading: string | undefined,      // the heading filter, §2.10
     keepVisible: ReadonlySet<TaskKey>, // ticked off in this view, §3.1
 ): Card[];
+
+/** The names of the headings `line` sits under in `note`: its nearest heading and those above it at a higher level. */
+function headingsAbove(note: NoteSnapshot, line: number): string[];
+
+/** The heading names to offer in the heading filter, in card order, each with the tasks it would show. */
+function headingChoices(notes: readonly NoteSnapshot[], filter: TaskFilter): { name: string; count: number }[];
 ```
+
+Heading names are compared with case ignored and surrounding spaces trimmed.
 
 ### 5.4 Reading a note to write it
 
@@ -443,6 +513,20 @@ function insertTasks(text: string, cache: SectionCache, target: MoveTarget, take
 - `takeTasks` builds on `listblocks.ts`. `listItemLines` takes a contiguous line range today; it gets a sibling that takes a set of start lines, and both share the one pass over `listItems`.
 - The heading target is found again by level and text. When the same heading occurs more than once, the one nearest the line where it was seen wins.
 - The "after the last line with text in the section" rule moves out of `moveUnderHeading` into a function that both use, so **Move line(s) to heading** keeps working exactly as now.
+- A delete is `takeTasks` alone: the note's text without `taken.lines`.
+
+### 5.7 Tag changes (pure)
+
+```ts
+/** What the modal asks for: each changed tag, added or removed. Unchanged tags aren't in it. */
+type TagChanges = ReadonlyMap<string, 'add' | 'remove'>;
+
+/** The checkbox state after a toggle, given the state the tag started in (§2.8). */
+function nextTagState(start: TagState, now: TagState): TagState;
+
+/** `line` with `changes` applied: removals first, then additions in order. */
+function applyTagChanges(line: string, changes: TagChanges): string;
+```
 
 ---
 
@@ -483,22 +567,26 @@ src/tasks/manager/
                   command, ribbon icon
   view.ts         TaskManagerView extends ItemView: builds the layout, wires store,
                   header, keys, render scheduling, getState/setState
-  header.ts       FilterHeader: the search field, both chip rows, the view state
-  list.ts         TaskList: the list element, rows by key, scroll anchoring
-  keys.ts         the view's Scope with the list keys
+  header.ts       FilterHeader: the search field, both chip rows, the heading chip,
+                  the view state
+  list.ts         TaskList: the list element, rows by key, scroll anchoring, paging
+  keys.ts         the view's Scope with the list keys, digits for the tag chips
   commands.ts     v, t and Mod+L on the targets, with the modal each opens
   opennote.ts     openNoteAt: the tab used last other than the view's own
   store.ts        TaskNoteStore: full load, incremental update, events, snapshots
-  cards.ts        buildCards: rows and visible headings                    [tested]
+  cards.ts        buildCards: rows and visible headings; headingsAbove,
+                  headingChoices for the heading filter                    [tested]
+  headingmodal.ts the heading filter modal
   selection.ts    cursor and selection by key, rekeying after a redraw     [tested]
   render.ts       DOM of cards, rows, heading lines, the hint line
   touch.ts        long press, floating bar
   movemodal.ts    the move target modal
   moves.ts        takeTasks, insertTasks, as text                          [tested]
   movetasks.ts    a move across notes: target first, then the sources
+  deletetasks.ts  a delete across notes, with takeTasks
   actions.ts      tick, tag, edit and undo
-  tagmodal.ts     the tag modal with state per tag
-  tagedits.ts     tag state and toggling across task lines                 [tested]
+  tagmodal.ts     the tag modal: a checkbox per tag, Space toggles, Enter applies
+  tagedits.ts     tag state, the checkbox cycle, applying changes to lines [tested]
   editrow.ts      the inline edit field
   writer.ts       readNote, writeNote
   undo.ts         UndoStack
@@ -516,6 +604,7 @@ Changes outside the folder:
 | `tasks/taskitems.ts` | Adds `taskBody` and `setTaskBody`, the text after the checkbox (§2.9). |
 | `tasks/listblocks.ts` | Adds the "set of start lines" variant of `listItemLines`. |
 | `tasks/headingmove.ts` | Extracts the insert-after-section rule. |
+| `shared/ui/filterbar.ts` (0.2) | A `ShortcutModifier` of `'none'`: the chip's key is the plain digit, and its tooltip and `aria-keyshortcuts` say so. The bar doesn't listen for keys itself, so a host that uses it calls `handleKeyDown` only where a plain digit can't be typing (the view's list). Other bars don't change. |
 | `tasks/index.ts` | Calls `registerTaskManager(plugin)`, mentions the view in its overview, and adds `manager/` to "Where the code is". |
 | `styles.css` | `ronald-task-manager-…` rules. Cards and pills reuse the variables in `docs/searchcards.md`. |
 | `docs/commands.md` | Regenerated with `npm run commands`. |
@@ -535,14 +624,16 @@ export class TaskManagerView extends ItemView {
     getIcon(): string { return 'clipboard-list'; }
     async onOpen(): Promise<void> { /* layout, store.load(), keys, first render */ }
     async onClose(): Promise<void> { /* store and undo dropped; events go with the view */ }
-    getState(): Record<string, unknown> { /* { query, tags, notes } */ }
+    getState(): Record<string, unknown> { /* { query, tags, notes, heading } */ }
     async setState(state: unknown, result: ViewStateResult): Promise<void> { /* restore */ }
 }
 ```
 
 - `plugin.registerView(TASK_MANAGER_VIEW, (leaf) => new TaskManagerView(leaf, plugin))`. Settings are read through `plugin.settings` when needed, never copied, following the AGENTS rule.
 - **Keys:** `this.scope = new Scope(this.app.scope)` (`View.scope`, since API 1.5.7). This is active while the view has focus. A letter handler first checks whether the focus is in an `input` or `textarea` and, if so, lets the key through.
-- **Chip keys:** the same capture-phase `keydown` listener on the view's container that the modal uses (`FilterBar.handleKeyDown`), registered with `registerDomEvent`. It skips a press the scope already handled (`defaultPrevented`). Mod+1…9 is also bound in the scope, and the GTD letters `a`/`s`/`d`/`f` are bound there as list keys. A GTD chip's tooltip names its letter.
+- **Chip keys:** list keys in the scope, like the others: `1`…`9` for the tag chips (the tag bar is made with modifier `'none'`, §6.2) and `a`/`s`/`d`/`f` for the GTD chips. The GTD bar gets no digit keys, and each GTD chip's tooltip names its letter. The view has no capture-phase `keydown` listener and binds no Mod+digit or Alt+digit, so those reach the app's hotkeys (0.1 bound Mod+1…9 here, which took the app's go-to-tab keys away).
+- **`#`:** registered in the scope for the key `#` both without and with Shift, since the scope compares modifiers exactly and most layouts need Shift for it.
+- **Paging:** →/← and PageDown/PageUp are list keys. `TaskList.page` takes the task line nearest one page (the visible height less a row) below or above the cursor's, and scrolls the list by as much as the cursor moved, so the cursor keeps its place on screen. The cursor always moves a whole page, also where the list can scroll less than that.
 - **Focus:** the list container has `tabindex="0"`. The cursor is drawn by the view (a class plus `aria-activedescendant`), not by moving DOM focus row by row.
 - **Header action:** `this.addAction('undo-2', 'Undo', …)`, disabled while the stack is empty.
 
@@ -571,7 +662,9 @@ function noteCounts(tasks: readonly TaskItem[], filter: TaskFilter, chips: reado
 - The cards follow `docs/searchcards.md` in look: the background, border, radius, shadow, the faint line between rows, the sticky group title, the GTD icon and the task pills. A view isn't bound to a suggestion list, so a card **is** an element here (`.ronald-task-manager-card`), not drawn by its rows. The visual tokens are the same.
 - **Task line:** the flex layout of `.ronald-task-body`. The text is on the left, the pills on the right, and they wrap under the text when space runs out.
 - **Own tag pill:** as in the search. **Inherited tag pill:** the same, at `--text-faint` with a transparent background.
-- **Heading line:** `--text-normal`, bold, `--font-ui-small` (`--font-ui-medium` on the phone), on a band of `--text-normal` mixed 9% into the card's `--background-secondary`: darker than the rows in a light theme, lighter in a dark one, and unlike the cursor's hover colour. The text sits in the middle of the band. Muted and smaller, without a band, was too faint to see. It has no hover state and no pointer cursor except over the text, which opens the note.
+- **Heading line:** `--text-normal`, bold, `--font-ui-small` (`--font-ui-medium` on the phone), on a band of `--text-normal` mixed 9% into the card's `--background-secondary`: darker than the rows in a light theme, lighter in a dark one, and unlike the cursor's hover colour. The text sits in the middle of the band. Muted and smaller, without a band, was too faint to see. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
+- **Heading chip:** drawn like an active `FilterBar` chip, with `›` before the name and an `x` icon button (`aria-label` "Clear heading filter") after it, on a row of its own under the chip rows.
+- **Tag modal:** a `Modal` with the classes of a suggestion prompt (`prompt`, `prompt-input`, `prompt-results`, `suggestion-item`), not a `SuggestModal`, which closes on a choice and keeps its highlighted row to itself. Each row is an Obsidian checkbox (`input[type=checkbox]`, `indeterminate` for mixed) before the tag. The footer holds the change count in `--text-muted` and a **Apply** button with `mod-cta`.
 - **Cursor row:** an inset 1px `--text-muted` ring; 2px of `--text-normal` at 70% while the list has focus. `--background-modifier-hover` behind it when it isn't selected.
 - **Selected row:** a 3px `--interactive-accent` bar on the left and `rgba(var(--interactive-accent-rgb), 0.1)` behind it.
 - The bar and the ring are both inset box shadows, so nothing shifts. Each sits in a custom property of its own (`--ronald-task-bar`, `--ronald-task-ring`) that one `box-shadow` combines, so a row can have both.
@@ -594,7 +687,8 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 
 - The list is `role="listbox"` with `aria-multiselectable="true"`. A task line is `role="option"` with `aria-selected`. A heading line is `role="presentation"`, and the card title is `role="heading"`.
 - The cursor is announced through `aria-activedescendant`.
-- Floating bar buttons and the undo action have `aria-label`s.
+- Floating bar buttons, the heading chip's ✕ and the undo action have `aria-label`s.
+- A tag modal row has `aria-checked` `true`, `false` or `mixed`.
 - The selection doesn't rely on colour alone: the bar on the left is a shape too.
 
 ---
@@ -613,10 +707,18 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 | `freshCache` times out | That note is skipped. Notice: "… is still being saved; try again". |
 | A moved parent has filtered-out subtasks | They move along: the subtree in the note is the unit. |
 | A target and its ancestor are both selected | The block moves once, with the ancestor. |
-| Tasks inside a callout or blockquote | They are listed (the metadata cache has them) and can be tagged, edited and ticked. A **move** skips them with a notice, as **Move open tasks to overview** leaves indented roots alone, because taking `>`-prefixed lines out of a quote isn't safe. |
+| Tasks inside a callout or blockquote | They are listed (the metadata cache has them) and can be tagged, edited and ticked. A **move** or a **delete** skips them with a notice, as **Move open tasks to overview** leaves indented roots alone, because taking `>`-prefixed lines out of a quote isn't safe. |
 | An edit is saved as empty | Nothing is written. Notice (§2.9). |
 | An invalid typed tag (spaces, only digits, `#` alone) | No "Add" row is offered. |
-| Undo after the note changed | Refused as a whole. The action stays on the stack (§3.8). |
+| Undo after the note changed | Refused as a whole. The action stays on the stack (§3.9). |
+| `#` with hidden selected tasks | They are deleted too, and the notice counts them: "Deleted 3 tasks (1 hidden)". Mod+Z puts them back. |
+| A deleted task's note changes before Mod+Z | Undo is refused for the whole delete, as for any action. The tasks stay deleted; the note's own history (or **File recovery**) still has them. |
+| The tag modal is closed with changes not applied | Escape and clicking outside write nothing. |
+| A tag cycled back to its starting state | Not a change: it isn't written and isn't counted in the footer. |
+| The heading filter's name is in no note any more | The chip stays; the list says "No tasks match" (§2.10). |
+| A heading filter and a GTD chip that exclude each other | "No tasks match", as for any two filters. |
+| `1`…`9` while the search field has focus | The digit is typed. The chips take digits only in the list. |
+| → on the last page, ← on the first | The cursor goes to the last or the first task. Nothing scrolls. |
 | The view is closed during a write | The write completes. Nothing is rendered. |
 | Plugin unload | Events, DOM listeners and the scope go with the view (`registerEvent`, `registerDomEvent`). The view type is unregistered by Obsidian on unload. |
 | A big change burst (Sync pulling many notes) | Debounced to one render. Each note is rebuilt once per `changed`. |
@@ -685,8 +787,8 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 **Tagging**
 
-20. `t` with three tasks, of which two have `#prio`, shows `#prio` as "some". Enter adds `#prio` to the third only.
-21. `t` again, then `#prio` (now "all") and Enter, removes it from all three. A `^blockid` at the end of a line stays last.
+20. `t` with three tasks, of which two have `#prio`, shows `#prio` as mixed `[–]`. Space ticks it; Enter adds `#prio` to the third only.
+21. `t` again, then Space on `#prio` (now ticked, so it empties) and Enter, removes it from all three. A `^blockid` at the end of a line stays last.
 22. Typing "nieuw" and pressing Enter adds `#nieuw`. Typing "12" offers no "Add" row.
 
 **Editing**
@@ -710,13 +812,48 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 30. **Search tasks**, **Move line(s) to heading** and **Move line(s) to …** behave as before. Their tests pass, and new tests cover `taskfilter`, `cards`, `selection`, `moves` and `tagedits`.
 31. `npm run lint` reports no more problems than before. `docs/commands.md` lists `open-task-manager`.
 
+**0.2: chip keys**
+
+32. With the list focused, Mod+1, Mod+2 and Mod+3 switch tabs as they do in an editor. The task manager loses the focus and its chips don't change.
+33. With the list focused, `2` toggles the second tag chip. In the search field, `2` is typed.
+
+**0.2: paging**
+
+34. With 100 visible tasks, → moves the cursor about one screen down and scrolls the list with it. ← brings it back to about the same task. → on the last page puts the cursor on the last task.
+35. Paging leaves the selection as it was.
+
+**0.2: heading filter**
+
+36. `h` lists "Werk" once, though today and overview both have a `## Werk`. Picking it shows the Werk sections of both notes and nothing else, and the chip "› Werk ✕" appears.
+37. A task under `### Klant` inside `## Werk` is shown with the Werk filter on.
+38. With the filter on, pressing the `a` chip key shows only today's Werk section. The chip counts change to match.
+39. Clicking the ✕, or the Werk heading line, clears the filter. Clicking another heading line filters on that one.
+40. The heading filter is back after Obsidian restarts with the view open.
+
+**0.2: tag modal**
+
+41. In the tag modal, `t`, "pri", Space, "thu", Space and Enter add `#prio` and `#thuis` to every target, as one action: Mod+Z takes both off.
+42. A mixed tag cycles mixed → ticked → empty → mixed with Space. Left at mixed, Enter writes nothing for it.
+43. Escape after toggling writes nothing.
+44. On the phone, tapping rows toggles them and **Apply** writes them.
+
+**0.2: deleting**
+
+45. `#` on a task with two subtasks deletes all three lines, and the notice says "Deleted 1 task with 2 subtasks". Mod+Z puts them back in place.
+46. With three selected tasks in two notes, `#` deletes all three; Mod+Z restores both notes.
+47. On the phone, the floating bar's **Delete** button does the same as `#`.
+
 ---
 
 ## 12. Scope
 
-### MVP (this spec)
+### MVP (0.1, implemented)
 
 The view; cards with heading lines; search and chips; live sync; cursor and selection; `x`, `v`, `t`, Enter, Mod+L, `o`, Mod+Z; the move and tag modals; edit mode; the undo stack; mobile long press and floating bar.
+
+### 0.2
+
+Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading filter (`h`, the heading chip, clicking heading lines); chip keys `1`…`9` in place of Mod+1…9, and no more Alt+1…4; the tag modal with checkboxes.
 
 ### Future
 
@@ -727,11 +864,12 @@ The view; cards with heading lines; search and chips; live sync; cursor and sele
 - Reordering within a card (Alt+↑/↓) and drag and drop.
 - A URI (`obsidian://ronald-task-manager?query=…`) that opens the view filtered.
 - Estimates as their own cell, and a total per card.
+- Several heading filters at once.
 
 ### Out of scope
 
 - Any database, index file or stored task metadata.
-- Creating or deleting tasks from the view (**New task** creates; the note deletes).
+- Creating tasks from the view (**New task** creates).
 - Due dates, priorities or recurring tasks beyond tags.
 - Changing **Search tasks** beyond the refactors in §6.2.
 - Tasks outside the task folder.
@@ -741,6 +879,17 @@ The view; cards with heading lines; search and chips; live sync; cursor and sele
 ## 13. Implementation sequence
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
+
+### 13.1 Version 0.2
+
+1. **Chip keys.** The `'none'` modifier in `filterbar.ts`; digits and no Mod/Alt digits in `keys.ts`; drop the capture listener from `header.ts`. *Deliverable:* criteria 32–33. Done first, since it gives the app's keys back.
+2. **Paging.** Page positions in `list.ts`, →/← and PageDown/PageUp in `keys.ts`. *Deliverable:* criteria 34–35.
+3. **Deleting.** `deletetasks.ts` on top of `takeTasks`, the `#` key, the bar's **Delete** button, the undo action. *Deliverable:* criteria 45–47.
+4. **Tag modal.** `nextTagState` and `applyTagChanges` in `tagedits.ts` with tests, then `tagmodal.ts` rebuilt with checkboxes and the footer. *Deliverable:* criteria 20–22, 41–44.
+5. **Heading filter.** `headingsAbove` and `headingChoices` in `cards.ts` with tests, `headingmodal.ts`, the heading chip and view state in `header.ts`, clicks on heading lines in `render.ts`. *Deliverable:* criteria 36–40.
+6. **Documentation.** The overview in `manager/index.ts`, the keys table in `view.ts`, the TestVault's `testvault-handleiding.md`.
+
+### 13.2 Version 0.1 (done)
 
 1. **Refactor, no behaviour change.** Add `taskfilter.ts` and `taskorder.ts` with tests, and have `search.ts` use them. Add the start-line variant to `listblocks.ts` and extract the section rule from `headingmove.ts`, with tests. *Deliverable:* identical **Search tasks** and move commands; compare the command list before and after.
 2. **Read-only view.** `index.ts`, `view.ts`, `store.ts`, `cards.ts`, `render.ts`: the command, ribbon icon, cards with heading lines, search and chips, live sync, view state. *Deliverable:* criteria 1–10.
