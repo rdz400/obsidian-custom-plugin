@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.3 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4) |
+| Version | 0.4 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed on 2026-12-06, not implemented yet: clearing today with `c` and `b` (§2.13, §3.10) |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -25,7 +25,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ### 1.3 Main concept
 
 - It looks like **Search tasks**: the same search field, the same chips and the same cards in the same order. Inside each card the note's headings are shown as lines too.
-- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, `#` deletes, Enter edits.
+- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, `#` deletes, Enter edits. `c` and `b` clear today: to overview, or to the Later section of today (0.4).
 - The Markdown is the only data. The view keeps no state of its own about tasks. It reads the notes, shows them, writes changes back to the lines, and redraws when a note changes, whoever changed it.
 
 ### 1.4 Principles
@@ -52,7 +52,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ### 2.2 Layout
 
 ```
-┌─ Tasks ───────────────────────────────────────── ↶ ┐   tab header; ↶ = undo action
+┌─ Tasks ───────────────────────────────────── ☼ ⤓ ↶ ┐   tab header; actions: to overview, to Later, undo
 │ Search tasks…                                      │   search field
 ├────────────────────────────────────────────────────┤
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, 1…9
@@ -73,7 +73,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ ╰────────────────────────────────────────────────╯ │
 │ …                                                  │
 ├────────────────────────────────────────────────────┤
-│ 1 selected   x select · v move · t tag · # delete  │   hint line (desktop only)
+│ 1 selected  x select · v move · t tag · # delete ·…│   hint line (desktop only; cut off when narrow)
 └────────────────────────────────────────────────────┘
 ```
 
@@ -124,6 +124,8 @@ The keys work while the list has focus. The view binds no Mod+digit or Alt+digit
 | `t` | Opens the tag modal (§2.8). |
 | `#` | Deletes the targets, without asking (§2.11). |
 | `h` | Opens the heading filter (§2.10). |
+| `c` | Moves tasks in today to overview: the selected ones, or all of today you can see (§2.13). |
+| `b` | Moves tasks in today to its Later section: the selected ones, or all of today you can see (§2.13). |
 | Enter | Edits the cursor task's text (§2.9). |
 | Mod+L | Ticks the targets off, or back on (§3.7). |
 | `o` | Opens the cursor task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
@@ -157,6 +159,7 @@ In the search field, ↓, Enter and Escape move focus to the list. Every other k
 
   The count, then **Move** (`v`), **Tag** (`t`), **Edit** (only shown when exactly one task is selected; it edits that task, wherever the cursor is), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Move, Tag and Edit have icons with a short label. Done, Delete and Clear have icons only, with `aria-label`s ("Done", "Delete", "Clear selection"), and sit at the right end of the bar.
 - **Undo** is the `undo-2` action in the view header. It is visible on every platform and enabled only while there is something to undo.
+- **Clearing today** (0.4) is two more actions in the view header, next to undo: `sunset` for `c` and `arrow-down-to-line` for `b` (§2.13). They are in the header rather than the floating bar, because they also work with nothing selected, when the bar is hidden, and the bar has no room for two more buttons. They are never behind a menu.
 - The hint line is hidden on mobile. The bar replaces it.
 
 ### 2.7 Move modal (`v`)
@@ -276,6 +279,24 @@ obsidian://ronald-task-manager?query=bel&tags=prio,vandaag&notes=today,inbox&hea
 - On a view that is already open, the new filters redraw the list, clear the ticked-off tasks kept visible (§3.1) and are saved with the view state (§2.1). The selection survives, as it survives any filter change (§2.4).
 - The README lists the URI with the plugin's other `obsidian://` actions.
 
+### 2.13 Clearing today (`c`, `b`) (0.4)
+
+Today is cleared task by task: you decide what leaves and what stays. **Move open tasks to overview** stays as it is, for clearing all of today at once from its editor.
+
+| | With a selection | Without a selection |
+|---|---|---|
+| `c` | The selected tasks in today go to the end of overview, under `## Uit vandaag [[<daily note>]]`, without the today tag, as the command does. | Every visible open task in today outside Later goes there. |
+| `b` | The selected tasks in today go to the end of today's **Later** section. | Every visible open task in today outside Later goes there. |
+
+- **Without a selection, "all of today" is what you can see.** The keys act as if every visible open task in today's card were selected, Later excluded. So the filters choose what is cleared: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, `c` and `b` never fall back on the cursor task alone.
+- **Only tasks in today.** Selected tasks in other notes are left alone and stay selected; the notice counts them.
+- **Later** is the heading "Later" in today (§3.10). It is a parking place: tasks you keep in today. `c` without a selection leaves it alone; a Later task you select does go with `c`. When today has no Later, `b` adds one at the end of today.
+- **Finished tasks.** `c` leaves a task whose whole subtree is finished for **Move finished tasks to klaar**, as the command does. `b` moves a selected finished task like any other. Without a selection, only open tasks count, as only those are listed.
+- A task goes with its whole subtree, as in a move (§3.4). The selection is cleared, the cursor goes to the task that followed the first moved one, and Mod+Z puts it all back.
+- **Notices:** "Moved 3 tasks to overview", "Moved 2 tasks to Later". Problems follow as in a move: "; 2 not in today, left alone", "; 1 finished, left for klaar", "; 1 not found (changed meanwhile)". When there is nothing to do: "No selected tasks in today", "No open tasks in today", or "Already in Later".
+- **Header actions** do the same on every platform (§2.6): `sunset`, "Move today to overview (c)", and `arrow-down-to-line`, "Move today to Later (b)".
+- **Hint line:** `x select · v move · t tag · # delete · c clear · b later`.
+
 ---
 
 ## 3. Functional requirements
@@ -306,6 +327,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 - **Targets** = the selection, or the cursor task when the selection is empty.
 - With no cursor task and an empty selection (an empty list), `v`, `t`, `#`, Enter and Mod+L do nothing.
+- `c` and `b` have targets of their own: without a selection, the visible open tasks in today outside Later (§3.10).
 
 ### 3.4 Moving
 
@@ -380,6 +402,33 @@ The chip counts follow the same "what happens if I press this" rule as the modal
   - The notes are put back in the reverse order of the action's writes, so the sources of a move get their tasks back before the target loses them. Should a note change in the moment between the check and its write, the undo stops there, before the target loses anything. The notes already put back are set to their "after" text again, and the action stays on the stack: "Can't undo: inbox changed since". Only if one of those changed too does it stay undone; the action is then popped and the notice says "Undid moved 3 tasks to overview only in today: inbox changed since". After a move that leaves tasks in two notes, never in none.
 - Redo isn't part of the first version.
 - A view write to a note open in an editor goes through that editor (§5.5), so the editor's own undo works there too. If you undo in the editor first, the view's undo then sees the note changed and refuses. That is safe.
+
+### 3.10 Clearing today (0.4)
+
+**Targets.**
+
+- **With a selection:** the selected tasks in today. Those in other notes are left out and counted.
+- **Without a selection:** every task listed in today's card (it passes the query, the chips and the heading filter) that is open and isn't in Later. Exactly what Mod+A followed by the key would take, minus Later.
+- After that, the rules of a move apply (§3.4): each target with its subtree, once when an ancestor is a target too, a subtask without its parent outdented, tasks in a quote or callout left alone.
+- `c` drops a target whose task line and every checkbox in its subtree are finished, as `takeLeftovers` does for the command, and counts it ("left for klaar").
+
+**Later.**
+
+- The first heading in today whose text, trimmed and with case ignored, is "Later", at any level. "Later vandaag" isn't it.
+- **Its section** runs to the next heading of the same or a higher level, so its subheadings belong to it. A task is "in Later" when it sits in that section.
+- **Where `b` puts tasks:** after the last line with text before Later's next heading of any level, so right under Later and above its first subheading. When that part is empty, below the heading after a blank line, the rule of §3.4.
+- **When there is no Later:** `b` adds it at the end of today, at today's highest heading level (`##` when today has no headings), after a blank line, with a blank line and then the tasks below it. Without a Later, `c` excludes nothing.
+- Later is always looked up in today's text as it is when writing (§5.4), never taken from the snapshot. A Later deleted since the last redraw is created again; that is never a reason to stop.
+- Targets already in Later stay where they are under `b`, and aren't counted as moved. When every target is, nothing is written: "Already in Later".
+
+**Where `c` puts tasks.** At the end of overview under `## Uit vandaag [[<daily note>]]` (`underHeading` and `todayLink` in `tasks/dayheading.ts`): the heading is added after a blank line unless overview's last `##` heading is that one already. The **Tag for today** is removed from every moved line (`removeTag`), subtasks included. An empty **Tag for today** removes nothing.
+
+**Writes.** As for a move (§3.4), one action on the undo stack:
+
+- `c`: overview is written first, then today, each guarded. A failed guard on today gives "Copied to overview but left in today too: today changed".
+- `b`: one guarded write to today: insert under Later (adding it when needed), then take the tasks out, as a move within one note does (§3.4, step 5).
+
+**Errors.** When **Note for today** or **Note for overview** isn't set or the note doesn't exist, nothing is written and a notice says which: "Set **Note for today** in settings", "overview is gone".
 
 ---
 
@@ -559,6 +608,30 @@ function deleteTasks(text: string, cache: SectionCache, tasks: readonly TaskItem
 - The "after the last line with text in the section" rule is `sectionInsertAfter`, and the insert with the blank line below a heading (§3.4) is `placeAfter`, both in `headingmove.ts` and used by `moveUnderHeading` too, so **Move line(s) to heading** follows the same rule.
 - A delete is `takeTasks` alone: `deleteTasks` gives the note's text without `taken.lines`.
 
+**Clearing today (0.4)** adds two targets and a change to the moved lines:
+
+```ts
+type MoveTarget =
+    | { kind: 'note' }
+    | { kind: 'heading'; level: number; text: string; line: number }
+    | { kind: 'dayHeading'; heading: string }   // c: `## Uit vandaag [[…]]` at the end (underHeading)
+    | { kind: 'later' };                         // b: today's Later, added when missing
+
+/** Today's Later: its heading line and level, the end of its section, and the line tasks go after. */
+interface Later { line: number; level: number; end: number; insertAfter: number }
+
+/** The first "Later" heading in a note, from its headings; undefined when it has none. */
+function findLater(headings: readonly NoteHeading[], lineCount: number, text: string): Later | undefined;
+
+/** Whether `line` sits in Later's section. False when there is no Later. */
+function inLater(later: Later | undefined, line: number): boolean;
+```
+
+- `findLater` works on the snapshot's headings (to leave Later out of the targets) and on the cache read for the write (to place the tasks), so both use one rule.
+- `insertTasks` with `{ kind: 'later' }` never returns undefined: without a Later it appends the heading and the tasks.
+- `c` passes the blocks through `removeTag(line, todayTag)` before inserting them.
+- "Finished for klaar" is the test of `takeByDestination`: the task line and every checkbox in its subtree are finished.
+
 ### 5.7 Tag changes (pure)
 
 ```ts
@@ -622,7 +695,7 @@ src/tasks/manager/
   list.ts         TaskList: the list element, rows by key, scroll anchoring, paging
   keys.ts         the view's Scope with the list keys, digits for the tag chips,
                   letters for the GTD chips
-  commands.ts     v, t, # and Mod+L on the targets, with the modal each opens
+  commands.ts     v, t, #, Mod+L, c and b on the targets, with the modal each opens
   opennote.ts     openNoteAt: the tab used last other than the view's own
   store.ts        TaskNoteStore: full load, incremental update, events, snapshots,
                   cacheFor (the cache of a note's text now, for a write)
@@ -644,6 +717,9 @@ src/tasks/manager/
   undo.ts         UndoStack
   urihandler.ts   obsidian://ronald-task-manager; linkState reads its
                   parameters (0.3)                                         [tested]
+  later.ts        findLater, inLater: today's Later section (0.4)          [tested]
+  clearing.ts     c and b: the targets, the finished check, the notice;
+                  writes through movetasks.ts (0.4)
 ```
 
 About 250 lines a file is a guideline (AGENTS.md), not a rule: a file is split when it holds more than one responsibility, not to get under a count. `view.ts` (about 375 lines) holds layout and wiring only, and stays whole.
@@ -666,6 +742,8 @@ Changes outside the folder:
 | `docs/taskmanager.md` | The user guide. |
 | `README.md` (0.3) | Lists `obsidian://ronald-task-manager` with the plugin's other URIs. |
 | `AGENTS.md` (0.3) | Lists `ronald-task-manager` among the URI actions that must not be renamed. |
+| `tasks/dayheading.ts`, `tasks/taglines.ts` (0.4) | Used as they are: `underHeading`, `todayLink` and `removeTag` for `c`. No change. |
+| `tasks/cleartoday.ts` (0.4) | No change: **Move open tasks to overview** keeps clearing all of today, Later included. |
 
 **Dependency rules.** `manager/` imports from `tasks/` (its parent feature) and `shared/`, never from another feature. Nothing in `tasks/` outside `manager/` imports from `manager/`, except `index.ts`, which registers it. No `FEATURES` change in `eslint.config.mts` is needed.
 
@@ -693,7 +771,7 @@ export class TaskManagerView extends ItemView {
 - **State:** `setState` before `onOpen` has loaded the store keeps the state until it has; on an open view it sets the header and redraws, which the URI needs (§2.12). `openTaskManager` in `index.ts` gives a new view its state through `setViewState`, and an open one through `setState`.
 - **Paging:** →/← and PageDown/PageUp are list keys. `TaskList.page` takes the task line nearest one page (the visible height less a row) below or above the cursor's, and scrolls the list by as much as the cursor moved, so the cursor keeps its place on screen. The cursor always moves a whole page, also where the list can scroll less than that.
 - **Focus:** the list container has `tabindex="0"`. The cursor is drawn by the view (a class plus `aria-activedescendant`), not by moving DOM focus row by row.
-- **Header action:** `this.addAction('undo-2', 'Undo', …)`, marked disabled (`is-disabled`, `aria-disabled`) while the stack is empty.
+- **Header actions:** `this.addAction('undo-2', 'Undo', …)`, marked disabled (`is-disabled`, `aria-disabled`) while the stack is empty. 0.4 adds `sunset` ("Move today to overview (c)") and `arrow-down-to-line` ("Move today to Later (b)"), always enabled: with nothing to move, the notice says so.
 
 ### 6.4 Shared filter
 
@@ -736,7 +814,7 @@ The header, the cards and the hint line keep to a centred column of at most 800p
 
 ### 7.3 Responsive behaviour
 
-- **Narrow** (sidebar or phone, under 400px of view width, a container query): the chip rows scroll sideways instead of wrapping, without a scrollbar. The pills stay on the task's line, so a task is one line.
+- **Narrow** (sidebar or phone, under 400px of view width, a container query): the chip rows scroll sideways instead of wrapping, without a scrollbar. The pills stay on the task's line, so a task is one line. The hint line stays on one line and is cut off with an ellipsis (0.4, when `c` and `b` make it longer).
 - **Mobile:** compact, following the compact-UI preference. Rows have no minimum touch height (5px padding, about 27px high at 390px), and the group titles and headings have little padding. Headings are a size up (`--font-ui-medium`). The floating bar sits 12px above whatever covers the bottom of the view: the home indicator, and Obsidian's own toolbar where it floats over the view (on iOS). That is Obsidian's `--view-bottom-spacing` with the floating navigation bar (as Bases uses it), or `--native-toolbar-clearance` with the native iOS toolbar, kept in `--ronald-bottom-clearance`. The list gets bottom padding as tall as the bar plus that clearance, so the last task can scroll out from under both.
 
 ### 7.4 Theme
@@ -747,7 +825,7 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 
 - The list is `role="listbox"` with `aria-multiselectable="true"`. A task line is `role="option"` with `aria-selected`. A heading line is `role="presentation"`, and the card title is `role="heading"`.
 - The cursor is announced through `aria-activedescendant`.
-- Floating bar buttons, the heading chip's ✕ and the undo action have `aria-label`s.
+- Floating bar buttons, the heading chip's ✕, the undo action and the two clearing actions have `aria-label`s.
 - A tag modal row has `aria-checked` `true`, `false` or `mixed`.
 - The selection doesn't rely on colour alone: the bar on the left is a shape too.
 
@@ -783,6 +861,19 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 | Plugin unload | Events, DOM listeners and the scope go with the view (`registerEvent`, `registerDomEvent`). The view type and the URI handler (`registerObsidianProtocolHandler`) are unregistered by Obsidian on unload. |
 | A link names a tag or GTD note without a chip | That value is ignored; the other filters of the link still apply (§2.12). |
 | A big change burst (Sync pulling many notes) | Debounced to one render. Each note is rebuilt once per `changed`. |
+| `b` and today has no Later | Later is added at the end of today, at today's highest heading level (`##` without headings), after a blank line, with the tasks under it (§3.10). |
+| `c` without a selection and today has no Later | Nothing is excluded: every visible open task in today goes. |
+| Later is deleted while the view is open | The next `b` creates it again: Later is looked up in the note as it is when writing. |
+| Later is empty | The tasks go below it, after a blank line (§3.4). |
+| More than one Later | The first counts; the others are ordinary headings. |
+| Later deeper in the note (`### Later` under `## Werk`) | It counts. Its section runs to the next heading of the same or a higher level. |
+| Later has subheadings | `b` puts the tasks right under Later, above its first subheading. The subheadings are part of the section `c` leaves alone. |
+| Every target of `b` is in Later already | Nothing is written. Notice: "Already in Later". |
+| Undo after `b` added Later | The heading goes too: undo restores the note's whole text. |
+| `c` or `b` with selected tasks outside today | They are left alone and stay selected; the notice counts them. With none in today: "No selected tasks in today". |
+| `c` or `b` without a selection, nothing visible in today | Nothing is written. Notice: "No open tasks in today". |
+| **Note for today** or **Note for overview** not set or gone | Nothing is written. The notice says which (§3.10). |
+| **Tag for today** is empty | `c` removes no tag. |
 
 ---
 
@@ -793,10 +884,12 @@ No new settings. The view uses existing ones, read when needed:
 | Setting | Used for |
 |---|---|
 | **Task notes folder** | Which notes are listed and offered as move targets. |
-| **Note for today / someday / overview / inbox** | The GTD roles, the card order, the GTD chips, Alt+A/S/D/F in the move modal. |
+| **Note for today / someday / overview / inbox** | The GTD roles, the card order, the GTD chips, Alt+A/S/D/F in the move modal. Today and overview for `c` and `b` (0.4). |
 | **Task filter tags** | The tag chips, and the first tag candidates. |
 | **Tags to insert at end of line** | Tag candidates. |
-| **Tag for today** (and the others) | Tag candidates. |
+| **Tag for today** (and the others) | Tag candidates. **Tag for today** is also the tag `c` removes (0.4). |
+
+0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code.
 
 ---
 
@@ -804,9 +897,10 @@ No new settings. The view uses existing ones, read when needed:
 
 - **Performance.** Opening the view reads only the task notes (no vault scan). With 30 notes and 500 tasks: open to first render under 200 ms, a render after a change under 50 ms. No work at plugin load beyond `registerView`, the command, the ribbon icon and the URI handler.
 - **Reliability.** No action leaves a task in neither note. Every write is guarded by the text it was computed from.
+- **Robustness of Later (0.4).** A missing, deleted, empty, duplicated or nested Later never makes `c` or `b` fail, stop or write somewhere unexpected: `b` creates it, `c` then excludes nothing (§3.10, §8). Tests cover each of these cases in `later.ts`.
 - **Data integrity.** Only the lines an action targets change, plus the blank-line tidying `withoutLines` already does on a move. Indentation style (tabs or spaces) of lines that don't move is never touched.
 - **Privacy.** Everything stays local. No network calls.
-- **Maintainability.** Pure logic (`cards`, `selection`, `moves`, `tagedits`, `taskfilter`, and `linkState` in `urihandler`) imports no values from `obsidian` and has `node:test` tests next to it. Lint count doesn't go up.
+- **Maintainability.** Pure logic (`cards`, `selection`, `moves`, `tagedits`, `taskfilter`, `later`, and `linkState` in `urihandler`) imports no values from `obsidian` and has `node:test` tests next to it. Lint count doesn't go up.
 - **Compatibility.** Desktop and mobile. All APIs used exist in `minAppVersion` 1.13.0.
 
 ---
@@ -915,6 +1009,19 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 51. `v` to a heading whose section is empty puts the tasks below it after a blank line. `v` to the end of a note that ends with a heading does the same.
 52. `v` on the only tasks right below their own heading, to that heading, changes nothing.
 
+**0.4: clearing today**
+
+53. With two tasks in today selected, `c` moves them with their subtasks to the end of overview under `## Uit vandaag [[<today's daily note>]]`, without `#vandaag`. A second `c` the same day adds to that heading instead of a new one.
+54. With no selection and no filter, `c` moves every open task in today except those in Later. Finished hierarchies stay.
+55. With no selection and the heading filter "Werk", `c` moves only today's Werk section; overview's Werk tasks don't move.
+56. With two tasks selected, `b` moves them to the end of Later's own part, above a subheading of Later if it has one.
+57. In a today without Later, `b` adds `## Later` at the end with the tasks under it. Mod+Z takes the heading and the tasks out again.
+58. A selection with tasks in today and inbox: `c` moves only today's; the inbox tasks stay selected and the notice says "2 not in today, left alone".
+59. `b` on tasks already in Later writes nothing and says "Already in Later".
+60. The header actions do what `c` and `b` do, on desktop and on the phone, with and without a selection.
+61. The hint line shows `c clear · b later`. **Move open tasks to overview** still moves all of today, Later included.
+62. `npm test` covers `findLater`: no Later, an empty Later, two Laters, `### Later` under another heading, Later with subheadings, "Later vandaag", and casing.
+
 ---
 
 ## 12. Scope
@@ -931,6 +1038,10 @@ Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading fil
 
 `obsidian://ronald-task-manager`, which opens the view filtered: `query`, `tags`, `notes` and `heading` set the search field, the chips and the heading filter. A link with any of them sets all four; the bare URI keeps the view's filters, as the command does (§2.12). A move under a heading leaves a blank line below it, as **Move line(s) to heading** does (§3.4).
 
+### 0.4
+
+Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later section, on the selection or on all of today you can see; two header actions for them on every platform; `c` and `b` in the hint line (§2.13, §3.10).
+
 ### Future
 
 - Redo.
@@ -940,6 +1051,7 @@ Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading fil
 - Reordering within a card (Alt+↑/↓) and drag and drop.
 - Estimates as their own cell, and a total per card.
 - Several heading filters at once.
+- **Move open tasks to overview** leaving Later alone, so that Later keeps tasks for tomorrow. Kept out of 0.4 on purpose: the command stays as it is.
 
 ### Out of scope
 
@@ -955,7 +1067,15 @@ Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading fil
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 
-### 13.1 Version 0.2 (done)
+### 13.1 Version 0.4
+
+1. **Later, pure.** `later.ts` with `findLater` and `inLater`, and its tests, including every case in §8. *Deliverable:* criterion 62.
+2. **Targets.** `clearing.ts`: the targets with and without a selection (visible, open, in today, outside Later), the finished check for `c`, the counts for the notice. Pure where it can be, with tests.
+3. **Moving.** The `dayHeading` and `later` targets in `insertTasks` (`moves.ts`), the line change for the today tag, and `movetasks.ts` taking them, with tests in `moves.test.ts`. *Deliverable:* criteria 53–59.
+4. **Keys and UI.** `c` and `b` in `keys.ts` and `commands.ts`, the two header actions in `view.ts`, the hint line in `render.ts` with its ellipsis in `styles.css`. *Deliverable:* criteria 60–61, on the phone too.
+5. **Documentation.** The overview in `manager/index.ts`, the user guide `docs/taskmanager.md`, and the TestVault's `testvault-handleiding.md` with a today note with and without Later.
+
+### 13.2 Version 0.2 (done)
 
 1. **Chip keys.** The `'none'` modifier in `filterbar.ts`; digits and no Mod/Alt digits in `keys.ts`; drop the capture listener from `header.ts`. *Deliverable:* criteria 32–33. Done first, since it gives the app's keys back.
 2. **Paging.** Page positions in `list.ts`, →/← and PageDown/PageUp in `keys.ts`. *Deliverable:* criteria 34–35.
@@ -964,7 +1084,7 @@ Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 5. **Heading filter.** `headingsAbove` and `headingChoices` in `cards.ts` with tests, `headingmodal.ts`, the heading chip and view state in `header.ts`, clicks on heading lines in `render.ts`. *Deliverable:* criteria 36–40.
 6. **Documentation.** The overview in `manager/index.ts`, the keys in that overview, the TestVault's `testvault-handleiding.md`.
 
-### 13.2 Version 0.1 (done)
+### 13.3 Version 0.1 (done)
 
 1. **Refactor, no behaviour change.** Add `taskfilter.ts` and `taskorder.ts` with tests, and have `search.ts` use them. Add the start-line variant to `listblocks.ts` and extract the section rule from `headingmove.ts`, with tests. *Deliverable:* identical **Search tasks** and move commands; compare the command list before and after.
 2. **Read-only view.** `index.ts`, `view.ts`, `store.ts`, `cards.ts`, `render.ts`: the command, ribbon icon, cards with heading lines, search and chips, live sync, view state. *Deliverable:* criteria 1–10.
