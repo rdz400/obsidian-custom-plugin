@@ -1,5 +1,5 @@
 import type { Card, TaskKey } from './cards';
-import { type OpenNote, paintRows, renderCards, renderEmpty } from './render';
+import { type HeadingClick, type HeadingLine, type OpenNote, paintRows, renderCards, renderEmpty } from './render';
 import type { Selection } from './selection';
 
 /**
@@ -11,6 +11,7 @@ export class TaskList {
     readonly el: HTMLElement;
     private rows = new Map<TaskKey, HTMLElement>();
     private keys = new WeakMap<HTMLElement, TaskKey>();
+    private headings = new WeakMap<HTMLElement, HeadingLine>();
 
     constructor(parent: HTMLElement) {
         this.el = parent.createDiv({
@@ -28,6 +29,11 @@ export class TaskList {
         return this.keys.get(row);
     }
 
+    /** The note and heading of a heading line. */
+    headingOf(row: HTMLElement): HeadingLine | undefined {
+        return this.headings.get(row);
+    }
+
     /**
      * Draw `cards`, or `empty` when there are none, then let `layout` place
      * the cursor; when it stays on the same task, so does its row on screen.
@@ -37,6 +43,7 @@ export class TaskList {
         cards: readonly Card[],
         empty: Parameters<typeof renderEmpty>[1],
         open: OpenNote,
+        onHeading: HeadingClick,
         selection: Selection,
         layout: () => void,
     ): void {
@@ -45,7 +52,7 @@ export class TaskList {
         const offset = anchor ? anchor.offsetTop - this.el.scrollTop : undefined;
 
         if (cards.length > 0) {
-            ({ rows: this.rows, keys: this.keys } = renderCards(this.el, cards, open));
+            ({ rows: this.rows, keys: this.keys, headings: this.headings } = renderCards(this.el, cards, open, onHeading));
         } else {
             this.rows = new Map();
             renderEmpty(this.el, empty);
@@ -70,6 +77,27 @@ export class TaskList {
     /** Scroll just enough to show the row of `key`. */
     reveal(key: TaskKey | undefined): void {
         this.row(key)?.scrollIntoView({ block: 'nearest' });
+    }
+
+    /**
+     * The task line a page below (`direction` 1) or above (-1) the cursor's,
+     * scrolling the list along by as much, so the cursor keeps its place on
+     * screen wherever the list can scroll that far. A page is the list's
+     * visible height less one row. Past either end, the last or first task.
+     */
+    page(cursor: TaskKey | undefined, direction: 1 | -1): TaskKey | undefined {
+        const rows = [...this.rows];
+        if (rows.length === 0) return undefined;
+        const current = this.row(cursor);
+        if (!current) return rows[0]![0];
+        const step = this.el.clientHeight - current.offsetHeight;
+        const target = current.offsetTop + direction * step;
+        let best = rows[0]!;
+        for (const row of rows) {
+            if (Math.abs(row[1].offsetTop - target) < Math.abs(best[1].offsetTop - target)) best = row;
+        }
+        this.el.scrollTop += best[1].offsetTop - current.offsetTop;
+        return best[0];
     }
 
     /** The row of `from` now stands for `to`, a task that is finished or not. */

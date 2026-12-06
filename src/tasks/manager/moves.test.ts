@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { listLines } from '../../shared/taskline';
 import { cacheOf, testFile } from '../../shared/testcache';
 import { noteTaskItems } from '../taskitems';
-import { insertTasks, type MoveTarget, takeTasks } from './moves';
+import { deleteTasks, insertTasks, type MoveTarget, takeTasks } from './moves';
 
 const inbox = [
     '# Inbox', //                0
@@ -120,4 +120,26 @@ test('insertTasks moves to the end of the same note', () => {
         insertTasks(inbox, cache, { kind: 'note' }, taken.text, taken.lines),
         ['# Inbox', '- [ ] Een', '\t- [ ] Een sub', '\t\t- Notitie', '', '- [ ] Drie', '- [ ] Twee', '\t- [ ] Twee sub', ''].join('\n'),
     );
+});
+
+test('deleteTasks takes a task out with its subtree, and counts the subtasks', () => {
+    const deleted = deleteTasks(inbox, cacheOf(inbox), pick(inbox, 'Een'));
+    assert.equal(deleted.text, ['# Inbox', '', '- [ ] Twee', '\t- [ ] Twee sub', '- [ ] Drie', ''].join('\n'));
+    assert.equal(deleted.found, 1);
+    assert.equal(deleted.subtasks, 1);
+});
+
+test('deleteTasks deletes a task and its selected subtask once', () => {
+    const deleted = deleteTasks(inbox, cacheOf(inbox), pick(inbox, 'Twee', 'Twee sub'));
+    assert.equal(deleted.text, ['# Inbox', '- [ ] Een', '\t- [ ] Een sub', '\t\t- Notitie', '', '- [ ] Drie', ''].join('\n'));
+    assert.equal(deleted.found, 2);
+    assert.equal(deleted.subtasks, 0);
+});
+
+test('deleteTasks leaves a task alone that changed meanwhile', () => {
+    const [een] = pick(inbox, 'Een');
+    const deleted = deleteTasks(inbox, cacheOf(inbox), [{ ...een!, raw: '- [ ] Een, anders' }]);
+    assert.equal(deleted.text, inbox);
+    assert.equal(deleted.found, 0);
+    assert.equal(deleted.taken.missing.length, 1);
 });

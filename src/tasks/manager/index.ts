@@ -5,22 +5,29 @@
  * A view that stays open in a tab, listing the tasks of the task notes in
  * cards, one per note, as "Search tasks" does, with the note's headings as
  * lines in its card. From the keyboard you move tasks to another note or
- * heading, tag them, edit their text and tick them off, across all task notes
- * at once. The notes are the only data: the view reads them, writes changes
+ * heading, tag them, edit their text, tick them off and delete them, across
+ * all task notes at once. The notes are the only data: the view reads them, writes changes
  * back to the lines, and draws again whenever a task note changes, whoever
  * changed it.
  *
  * How to use it
  * -------------
+ * docs/taskmanager.md is the user guide; docs/specs/taskmanager.md the spec.
+ *
  * - "Open task manager" (also a ribbon icon) opens the view in a new tab, or
  *   shows the one that is open. It can be dragged to a sidebar.
- * - The search field and the chips filter as in "Search tasks": Mod+1…9 for
- *   the tags in "Task filter tags". The GTD note chips go by a, s, d, f
- *   (today, someday, overview, inbox) while the list has the focus, as in
- *   "Switch to GTD note"; Alt+1…4 works too unless a hotkey of the app has
- *   it, which inside a view comes first. The query and the chips are kept
- *   with the view when Obsidian restarts.
- * - ↓/↑ or j/k move the cursor over the tasks. x selects or deselects the
+ * - The search field and the chips filter as in "Search tasks". While the
+ *   list has the focus, 1…9 toggle the tags in "Task filter tags" and a, s,
+ *   d, f the GTD notes (today, someday, overview, inbox), as in "Switch to
+ *   GTD note". No Mod or Alt chord is the view's, so Mod+1…9 goes to a tab
+ *   here as everywhere.
+ * - h filters on a heading name, in every task note at once, subheadings
+ *   included; a chip under the chips clears it. A click on a heading line
+ *   filters on it too, or clears it; Mod+click opens the note there. The
+ *   query, the chips and the heading are kept with the view when Obsidian
+ *   restarts.
+ * - ↓/↑ or j/k move the cursor over the tasks, →/← (or PageDown/PageUp) a
+ *   page at a time. x selects or deselects the
  *   cursor task, Mod+A selects every visible task, Escape clears the
  *   selection. A selected task stays selected when the filter hides it.
  * - A command acts on the selection, or on the cursor task when nothing is
@@ -28,19 +35,23 @@
  *   - v asks where to move the tasks, with their subtasks: the end of a task
  *     note or of a heading's section. Alt+A/S/D/F picks today, someday,
  *     overview or inbox straight away.
- *   - t asks for a tag and toggles it: off when every task has it on its own
- *     line, otherwise on for those that lack it. A tag inherited from a parent
- *     is shown faint; it can't be taken off here.
+ *   - t shows the tags with a checkbox each: ticked when every task has it
+ *     on its own line, mixed when some do. Space toggles, Enter applies every
+ *     change at once. A tag inherited from a parent is shown faint; it can't
+ *     be taken off here.
+ *   - # deletes the tasks with their subtasks, without asking; Mod+Z puts
+ *     them back.
  *   - Mod+L ticks the tasks off, or reopens them when all are finished.
  * - Enter edits the cursor task's text after its checkbox; Enter saves,
  *   Escape cancels.
  * - o opens the cursor task's note at its line, Mod+Enter in a new tab; / goes
- *   to the search field. A click on a card title or heading opens the note.
+ *   to the search field. A click on a card title opens the note.
  * - Mod+Z, or the undo action in the view's header, undoes the view's last
  *   change, but only while every note it changed is still as it left it.
  * - On the phone a tap selects or deselects a task, and a long press opens its
- *   note at its line. While tasks are selected, a bar at the bottom moves,
- *   tags, edits or ticks them off.
+ *   note at its line (on a heading line: at that heading). While tasks are
+ *   selected, a bar at the bottom moves, tags, edits, ticks off or deletes
+ *   them.
  *
  * No settings of its own: the task folder, the GTD notes and the tag lists of
  * the task settings. The chips are read when the view opens.
@@ -49,21 +60,25 @@
  * -----------------
  * - view.ts        the view: layout, drawing, cursor and selection, wiring
  * - header.ts      the search field and chips, and what is kept of them on restart
- * - list.ts        the list element and its rows by task key
+ * - list.ts        the list element, its rows by task key, and paging
  * - keys.ts        the keys
- * - commands.ts    v, t and Mod+L on the selection or cursor task
+ * - commands.ts    v, t, # and Mod+L on the selection or cursor task
  * - store.ts       the task notes as last read, kept in step with the metadata cache
- * - cards.ts       snapshots of the notes, task keys, and the cards and rows to draw
+ * - cards.ts       snapshots of the notes, task keys, the cards and rows to draw,
+ *                  and the heading filter
  * - selection.ts   the cursor and the selection by task key
  * - render.ts      the DOM of the cards, rows and hint line
  * - touch.ts       long press and the floating bar on the phone
  * - editrow.ts     the field that edits a task in its row
  * - opennote.ts    opening a task's note in the tab used last, not the view's own
  * - movemodal.ts   where to move tasks to
- * - tagmodal.ts    which tag to toggle
- * - moves.ts       taking tasks out of a note and putting them in elsewhere, as text
+ * - tagmodal.ts    which tags to add or remove, a checkbox each
+ * - headingmodal.ts which heading to filter on
+ * - moves.ts       taking tasks out of a note and putting them in elsewhere, or
+ *                  deleting them, as text
  * - movetasks.ts   a move across notes: target first, then the sources, guarded
- * - tagedits.ts    tag states, toggling and the tags to offer
+ * - deletetasks.ts a delete across notes, one guarded write each
+ * - tagedits.ts    tag states, the checkbox cycle, the changes, the tags to offer
  * - actions.ts     ticking off, tagging, editing and undoing
  * - writer.ts      reading a note as it is now, and the guarded write
  * - undo.ts        the undo stack

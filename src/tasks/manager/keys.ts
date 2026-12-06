@@ -5,11 +5,16 @@ import { GTD_NOTES, type GtdNote } from '../gtdlist';
 /** What the task manager's keys do; see the table in view.ts. */
 export interface KeyCommands {
     moveCursor(delta: number): void;
+    /** Move the cursor a page down (1) or up (-1). */
+    page(direction: 1 | -1): void;
     toggleSelected(): void;
     selectAll(): void;
     clearSelection(): void;
     move(): void;
     tag(): void;
+    remove(): void;
+    /** Ask which heading to filter on. */
+    heading(): void;
     edit(): void;
     tick(): void;
     open(newTab: boolean): void;
@@ -18,7 +23,7 @@ export interface KeyCommands {
     focusList(): void;
     /** Toggle the chip of a GTD note. */
     toggleNote(note: GtdNote['id']): void;
-    /** Toggle the chip a Mod+digit press is for; true when there is one. */
+    /** Toggle the tag chip a digit press is for; true when there is one. */
     chip(event: KeyboardEvent): boolean;
 }
 
@@ -61,26 +66,35 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'j', () => run.moveCursor(1));
     bind([], 'ArrowUp', () => run.moveCursor(-1));
     bind([], 'k', () => run.moveCursor(-1));
+    bind([], 'ArrowRight', () => run.page(1));
+    bind([], 'PageDown', () => run.page(1));
+    bind([], 'ArrowLeft', () => run.page(-1));
+    bind([], 'PageUp', () => run.page(-1));
     bind([], 'x', () => run.toggleSelected());
     bind(['Mod'], 'a', () => run.selectAll());
     leaving([], 'Escape', () => run.clearSelection());
     bind([], 'v', () => run.move());
     bind([], 't', () => run.tag());
+    bind([], 'h', () => run.heading());
+    // `#` by the character typed: Shift+3 on most layouts, so with any
+    // modifiers but Mod, Ctrl and Meta, which leave the app its chords.
+    scope.register(null, '#', (event) => {
+        if (inTextField() || event.metaKey || event.ctrlKey) return true;
+        run.remove();
+        return false;
+    });
     leaving([], 'Enter', () => run.edit());
     bind(['Mod'], 'l', () => run.tick());
     bind([], 'o', () => run.open(false));
     bind(['Mod'], 'Enter', () => run.open(true));
     bind([], '/', () => run.focusSearch());
     bind(['Mod'], 'z', () => run.undo());
-    // The GTD note chips by their home row letters, as in "Switch to GTD
-    // note". Alt+1…4 works too, as in "Search tasks", but only where no
-    // hotkey of the app claims it first.
+    // The chips by plain keys in the list: the GTD notes by their home row
+    // letters, as in "Switch to GTD note", the tags by their place in the row.
+    // No Mod or Alt chord, so the app's own (Mod+1…9 goes to a tab) work here.
     for (const note of GTD_NOTES) bind([], note.letter, () => run.toggleNote(note.id));
-    // The chips work in the search field too. Bound here as well as listened
-    // for on the view, since the app's own Mod+digit (go to tab) is a hotkey
-    // of the scope this one inherits, which may see the press first.
     for (let digit = 1; digit <= 9; digit++) {
-        scope.register(['Mod'], String(digit), (event) => !run.chip(event));
+        scope.register([], String(digit), (event) => (inTextField() ? true : !run.chip(event)));
     }
     return scope;
 }

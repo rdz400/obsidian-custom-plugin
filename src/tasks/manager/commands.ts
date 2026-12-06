@@ -3,6 +3,7 @@ import type { TaskSettings } from '../settings';
 import type { TaskItem } from '../taskitems';
 import { type ActionHost, tagTasks, tickTasks } from './actions';
 import type { KeyedTask, TaskKey } from './cards';
+import { deleteTasks } from './deletetasks';
 import { MoveModal } from './movemodal';
 import { moveTasks } from './movetasks';
 import type { Selection } from './selection';
@@ -11,7 +12,7 @@ import { TagModal } from './tagmodal';
 
 /**
  * The task manager's commands on its targets (the selection, or the cursor
- * task): v, t and Mod+L, with the modal each asks through.
+ * task): v, t, # and Mod+L, with the modal each asks through.
  */
 
 /** What a command needs from the view. */
@@ -63,7 +64,7 @@ export function openMove(view: CommandView): void {
     }).open();
 }
 
-/** Ask which tag to toggle on the targets, and toggle it. The selection stays. */
+/** Ask which tags to add to or remove from the targets, and change them. The selection stays. */
 export function openTag(view: CommandView): void {
     const targets = view.targets();
     if (targets.length === 0) return;
@@ -77,9 +78,26 @@ export function openTag(view: CommandView): void {
         host.store.snapshots().flatMap((note) => note.tasks.map((task) => task.raw)),
     );
     const lines = targets.map(({ task }) => task.raw);
-    new TagModal(host.app, candidates, lines, targets.length, (tag) => {
-        void tagTasks(host, targets, tag).then(() => view.paint());
+    new TagModal(host.app, candidates, lines, targets.length, (changes) => {
+        void tagTasks(host, targets, changes).then(() => view.paint());
     }).open();
+}
+
+/**
+ * Delete the targets with their subtasks, without asking. Afterwards the
+ * selection is cleared and the cursor is on the task that followed the
+ * first deleted one.
+ */
+export async function remove(view: CommandView): Promise<void> {
+    const targets = view.targets();
+    if (targets.length === 0) return;
+    const visible = new Set(view.visible());
+    const hidden = targets.filter(({ key }) => !visible.has(key)).length;
+    const next = view.selection.after(withSubtasks(view, targets));
+    if (!(await deleteTasks(view.host, targets, hidden))) return;
+    view.selection.clear();
+    if (next !== undefined) view.selection.setCursor(next);
+    view.paint();
 }
 
 /** Tick the targets off, or reopen them. */

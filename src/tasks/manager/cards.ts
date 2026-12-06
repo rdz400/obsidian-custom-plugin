@@ -79,9 +79,9 @@ export function snapshotOf(
     };
 }
 
-/** A line of a card: a task, or a heading of the note. */
+/** A line of a card: a task, or a heading of the note; `active` when it is the heading filtered on. */
 export type Row =
-    | { kind: 'heading'; line: number; level: number; text: string; indent: number }
+    | { kind: 'heading'; line: number; level: number; text: string; indent: number; active: boolean }
     | { kind: 'task'; key: TaskKey; task: TaskItem; ownTags: string[]; inheritedTags: string[] };
 
 /** One task note's card. */
@@ -120,36 +120,117 @@ function taskRow({ key, task }: KeyedTask): Row {
     return { kind: 'task', key, task, ownTags, inheritedTags };
 }
 
+/** A heading's name as the heading filter compares it: trimmed, case ignored. */
+export function headingName(text: string): string {
+    return text.trim().toLowerCase();
+}
+
+/**
+ * The headings `line` of `note` sits under: its nearest heading above it,
+ * then every heading above that at a higher level, nearest first.
+ */
+export function headingsAbove(note: NoteSnapshot, line: number): NoteHeading[] {
+    const above: NoteHeading[] = [];
+    let level = Infinity;
+    for (let i = note.headings.length - 1; i >= 0; i--) {
+        const heading = note.headings[i]!;
+        if (heading.line >= line || heading.level >= level) continue;
+        above.push(heading);
+        level = heading.level;
+    }
+    return above;
+}
+
+/**
+ * The listed tasks of `note` (see `listedTasks`) under a heading called
+ * `heading`, or all of them when no heading is filtered on.
+ */
+export function listedUnder(
+    note: NoteSnapshot,
+    heading: string | undefined,
+    keepVisible: ReadonlySet<TaskKey>,
+): KeyedTask[] {
+    const listed = listedTasks(note, keepVisible);
+    if (heading === undefined) return listed;
+    const name = headingName(heading);
+    return listed.filter(({ task }) => headingsAbove(note, task.line).some((h) => headingName(h.text) === name));
+}
+
+/** A heading name the heading filter offers, as first written, with how many tasks it would show. */
+export interface HeadingChoice {
+    text: string;
+    count: number;
+}
+
+/**
+ * The heading names to offer in the heading filter, each once, in the order
+ * they first come up in the cards, with how many of the tasks that pass
+ * `filter` sit under one. Names that would show none are left out.
+ */
+export function headingChoices(
+    notes: readonly NoteSnapshot[],
+    filter: TaskFilter,
+    keepVisible: ReadonlySet<TaskKey>,
+): HeadingChoice[] {
+    const choices = new Map<string, HeadingChoice>();
+    const tasks = new Map<string, Set<TaskKey>>();
+    for (const note of inCardOrder(notes)) {
+        for (const heading of note.headings) {
+            const name = headingName(heading.text);
+            if (!choices.has(name)) choices.set(name, { text: heading.text.trim(), count: 0 });
+        }
+        for (const { key, task } of listedTasks(note, keepVisible)) {
+            if (!matchesFilter(task, filter)) continue;
+            for (const heading of headingsAbove(note, task.line)) {
+                const name = headingName(heading.text);
+                const under = tasks.get(name) ?? new Set<TaskKey>();
+                under.add(key);
+                tasks.set(name, under);
+            }
+        }
+    }
+    return [...choices].flatMap(([name, choice]) => {
+        const count = tasks.get(name)?.size ?? 0;
+        return count > 0 ? [{ ...choice, count }] : [];
+    });
+}
+
 /**
  * The headings of `note` to show above `visible`, its visible tasks: those
  * whose section holds one. A section runs to the next heading of the same or
  * a higher level, so a heading shows when its tasks all sit under a deeper
  * one. Each is indented a step per level below the note's highest.
  */
-function visibleHeadings(note: NoteSnapshot, visible: readonly KeyedTask[]): Row[] {
+function visibleHeadings(note: NoteSnapshot, visible: readonly KeyedTask[], active: string | undefined): Row[] {
     const top = Math.min(...note.headings.map((h) => h.level));
     return note.headings.flatMap((heading, i): Row[] => {
         const next = note.headings.slice(i + 1).find((h) => h.level <= heading.level);
         const end = next?.line ?? Infinity;
         const holds = visible.some(({ task }) => task.line > heading.line && task.line < end);
-        return holds ? [{ kind: 'heading', ...heading, indent: heading.level - top }] : [];
+        const isActive = active !== undefined && headingName(heading.text) === active;
+        return holds ? [{ kind: 'heading', ...heading, indent: heading.level - top, active: isActive }] : [];
     });
 }
 
-/** The cards to draw: the tasks that pass `filter`, with their headings, in card and note order. */
+/**
+ * The cards to draw: the tasks that pass `filter` and sit under `heading`
+ * (when one is filtered on), with their headings, in card and note order.
+ */
 export function buildCards(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,
+    heading: string | undefined,
     keepVisible: ReadonlySet<TaskKey>,
 ): Card[] {
     const cards: Card[] = [];
+    const active = heading === undefined ? undefined : headingName(heading);
     for (const note of inCardOrder(notes)) {
-        const visible = listedTasks(note, keepVisible).filter(({ task }) =>
+        const visible = listedUnder(note, heading, keepVisible).filter(({ task }) =>
             matchesFilter(task, filter),
         );
         if (visible.length === 0) continue;
 
-        const rows = [...visibleHeadings(note, visible), ...visible.map(taskRow)];
+        const rows = [...visibleHeadings(note, visible, active), ...visible.map(taskRow)];
         const lineOf = (row: Row) => (row.kind === 'heading' ? row.line : row.task.line);
         rows.sort((a, b) => lineOf(a) - lineOf(b));
         cards.push({ file: note.file, gtd: note.gtd, rows });

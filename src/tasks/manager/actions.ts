@@ -11,7 +11,7 @@ import {
 } from '../taskitems';
 import { type KeyedTask, occurrenceOf, type TaskKey, taskKey } from './cards';
 import type { TaskNoteStore } from './store';
-import { tagToggle } from './tagedits';
+import { applyTagChanges, type TagChanges } from './tagedits';
 import type { NoteChange, UndoStack } from './undo';
 import { readText, stillThere, writeNote } from './writer';
 
@@ -143,17 +143,15 @@ export async function tickTasks(host: ActionHost, tasks: readonly KeyedTask[]): 
 }
 
 /**
- * Toggle `#tag` on the lines of `tasks`: taken off all of them when every one
- * has it on its own line, else added to those that lack it.
+ * Apply the tag modal's `changes` to the lines of `tasks`, as one action:
+ * the tags to remove come off, the tags to add go on where they are missing.
  */
-export async function tagTasks(host: ActionHost, tasks: readonly KeyedTask[], tag: string): Promise<void> {
-    const { adding, change } = tagToggle(tasks.map(({ task }) => task.raw), tag);
-    const result = await changeLines(host, tasks, change);
-    const label = adding
-        ? `added #${tag} to ${tasksCount(result.changed)}`
-        : `removed #${tag} from ${tasksCount(result.changed)}`;
+export async function tagTasks(host: ActionHost, tasks: readonly KeyedTask[], changes: TagChanges): Promise<void> {
+    const result = await changeLines(host, tasks, (line) => applyTagChanges(line, changes));
+    const summary = [...changes].map(([tag, change]) => `${change === 'add' ? '+' : '−'}#${tag}`).join(' ');
+    const label = `tagged ${tasksCount(result.changed)}: ${summary}`;
     host.undo.push({ label, changes: result.changes });
-    new Notice(withMissing(`${label[0]!.toUpperCase()}${label.slice(1)}`, result.missing));
+    new Notice(withMissing(`T${label.slice(1)}`, result.missing));
 }
 
 /**
@@ -163,7 +161,7 @@ export async function tagTasks(host: ActionHost, tasks: readonly KeyedTask[], ta
  */
 export async function editTask(host: ActionHost, target: KeyedTask, body: string): Promise<void> {
     if (body.trim().length === 0) {
-        new Notice('A task needs text; use the note to delete it');
+        new Notice('A task needs text; delete it instead');
         return;
     }
     const { file } = target.task;

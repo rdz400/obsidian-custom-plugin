@@ -3,8 +3,9 @@ import { addTag, hasOwnTag, normaliseTag, removeTag } from '../taglines';
 
 /**
  * Tagging tasks in the task manager, as text: which tags to offer, whether
- * the targets have one, and what toggling it does to their lines. Only a
- * task's own line counts; a tag it inherits can't be taken off it there.
+ * the targets have one, how a tag's checkbox cycles, and what the changes do
+ * to their lines. Only a task's own line counts; a tag it inherits can't be
+ * taken off it there.
  */
 
 /** Whether every target has a tag on its own line, some do, or none. */
@@ -17,19 +18,39 @@ export function tagState(lines: readonly string[], tag: string): TagState {
     return having > 0 ? 'some' : 'none';
 }
 
+/** What the tag modal asks for: each changed tag, added or removed, in its order. */
+export type TagChanges = ReadonlyMap<string, 'add' | 'remove'>;
+
 /**
- * What toggling `tag` on `lines` does: when every line has it, it is removed
- * from all of them; otherwise it is added to those that lack it.
+ * A tag's checkbox after a toggle, given the state it started in: ticked and
+ * empty flip, and a tag that started mixed cycles mixed → ticked → empty →
+ * mixed, as Gmail's label menu does. Back at mixed means leave it alone.
  */
-export function tagToggle(
-    lines: readonly string[],
-    tag: string,
-): { adding: boolean; change: (line: string) => string } {
-    const adding = tagState(lines, tag) !== 'all';
-    return {
-        adding,
-        change: (line) => (adding ? addTag(line, tag) : removeTag(line, tag)),
-    };
+export function nextTagState(start: TagState, now: TagState): TagState {
+    if (start === 'some') return now === 'some' ? 'all' : now === 'all' ? 'none' : 'some';
+    return now === 'all' ? 'none' : 'all';
+}
+
+/**
+ * The changes the checkboxes stand for: a tag ticked where it didn't start
+ * ticked is added, one emptied is removed. `states` gives each tag's start
+ * and current state, in the modal's order.
+ */
+export function tagChanges(states: Iterable<[string, { start: TagState; now: TagState }]>): Map<string, 'add' | 'remove'> {
+    const changes = new Map<string, 'add' | 'remove'>();
+    for (const [tag, { start, now }] of states) {
+        if (now === start || now === 'some') continue;
+        changes.set(tag, now === 'all' ? 'add' : 'remove');
+    }
+    return changes;
+}
+
+/** `line` with `changes` applied: the tags to remove first, then those to add, in order. */
+export function applyTagChanges(line: string, changes: TagChanges): string {
+    let next = line;
+    for (const [tag, change] of changes) if (change === 'remove') next = removeTag(next, tag);
+    for (const [tag, change] of changes) if (change === 'add') next = addTag(next, tag);
+    return next;
 }
 
 /**

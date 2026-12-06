@@ -12,14 +12,18 @@ import { Platform } from 'obsidian';
  * On Windows and Linux "cmd" would be the Windows/Super key, which the desktop
  * reserves; there it resolves to Ctrl instead, making "cmd" and "mod" the same
  * request off macOS.
+ *
+ * "none" is the plain digit, for a host that only hands the bar presses where
+ * a digit can't be typing (the task manager's list), and leaves every
+ * modifier chord to the app.
  */
-export type ShortcutModifier = 'mod' | 'cmd' | 'ctrl' | 'alt';
+export type ShortcutModifier = 'mod' | 'cmd' | 'ctrl' | 'alt' | 'none';
 
 /** How many chips can be reached by a shortcut: Mod+1 … Mod+9. */
 const MAX_SHORTCUTS = 9;
 
 /** The concrete key a `ShortcutModifier` stands for on this platform. */
-type ResolvedModifier = 'meta' | 'ctrl' | 'alt';
+type ResolvedModifier = 'meta' | 'ctrl' | 'alt' | 'none';
 
 /**
  * Which physical key `modifier` asks for here.
@@ -28,14 +32,23 @@ type ResolvedModifier = 'meta' | 'ctrl' | 'alt';
  * to Ctrl elsewhere.
  */
 function resolveModifier(modifier: ShortcutModifier): ResolvedModifier {
+    if (modifier === 'none') return 'none';
     if (modifier === 'alt') return 'alt';
     if (modifier === 'ctrl') return 'ctrl';
     return Platform.isMacOS ? 'meta' : 'ctrl';
 }
 
-/** What the modifier is called on this platform, for hints and tooltips. */
+/** What a chip's shortcut is called on this platform, for hints and tooltips: "Cmd+1", "1". */
+function shortcutLabel(modifier: ShortcutModifier, digit: number): string {
+    const label = modifierLabel(modifier);
+    return label ? `${label}+${digit}` : String(digit);
+}
+
+/** What the modifier is called on this platform; empty for none. */
 function modifierLabel(modifier: ShortcutModifier): string {
     switch (resolveModifier(modifier)) {
+        case 'none':
+            return '';
         case 'meta':
             return 'Cmd';
         case 'alt':
@@ -90,7 +103,8 @@ export interface FilterBarOptions {
     onChange: (active: ReadonlySet<string>) => void;
     /**
      * Modifier the chip shortcuts are held with: "mod" (the default, Cmd on
-     * macOS and Ctrl elsewhere), or "cmd", "ctrl" or "alt" to name one outright.
+     * macOS and Ctrl elsewhere), or "cmd", "ctrl" or "alt" to name one outright,
+     * or "none" for the plain digit.
      */
     modifier?: ShortcutModifier;
 }
@@ -155,10 +169,10 @@ export class FilterBar {
         // chip: it lives in the tooltip and in the label read out instead.
         const shortcut = shortcutFor(index);
         if (shortcut !== undefined) {
-            const label = modifierLabel(this.modifier);
-            chip.setAttribute('aria-keyshortcuts', `${label}+${shortcut}`);
-            chip.setAttribute('aria-label', `${text} (${label}+${shortcut})`);
-            chip.setAttribute('title', `${label}+${shortcut}`);
+            const label = shortcutLabel(this.modifier, shortcut);
+            chip.setAttribute('aria-keyshortcuts', label);
+            chip.setAttribute('aria-label', `${text} (${label})`);
+            chip.setAttribute('title', label);
         }
 
         chip.addEventListener('click', () => this.toggle(value));
