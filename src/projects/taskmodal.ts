@@ -76,11 +76,14 @@ export async function collectProjectTasks(
 }
 
 /**
- * Search the tasks in the project notes, shown as they read in the note.
+ * Search the milestones in the project notes: the task hierarchies written
+ * there, which stand for a project's outcomes rather than small tasks. They
+ * are shown as they read in the note.
  *
- * Each project's tasks come under a heading with its name and status. The
- * status chips are on Mod+1…9 as in the project search, "open taken" on
- * Alt+1. Enter or a click opens the project at the task, Mod+Enter in a new
+ * Each project's milestones come under a heading with its name and status.
+ * The status chips are on Mod+1…9 as in the project search, "open" on Alt+1;
+ * "open" is on when the modal opens, so finished milestones stay out of sight
+ * until it is switched off. Enter or a click opens the project at the task, Mod+Enter in a new
  * tab; a click on a link in a task follows that link instead.
  */
 export class ProjectTasksModal extends SuggestModal<ProjectTask> {
@@ -102,8 +105,8 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         this.tasks = tasks;
         this.statuses = statuses;
         this.limit = MAX_RESULTS;
-        this.emptyStateText = 'No matching tasks';
-        this.setPlaceholder('Search tasks in projects…');
+        this.emptyStateText = 'No matching milestones';
+        this.setPlaceholder('Search project milestones…');
         this.modalEl.addClass('ronald-project-task-search');
         registerNewTabEnter(this);
 
@@ -118,6 +121,10 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
             modifier: 'alt',
         });
         this.mountFilters();
+
+        // On before the modal is on screen, so the first list already leaves
+        // out the finished milestones.
+        this.taskBar.toggle(OPEN_TASKS);
         this.setCounts('');
     }
 
@@ -161,7 +168,7 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         return this.taskBar.activeValues.has(OPEN_TASKS);
     }
 
-    /** The markdown shown for a task: without its finished tasks while "open taken" is on. */
+    /** The markdown shown for a task: without its finished tasks while "open" is on. */
     private markdownOf(task: ProjectTask): string {
         return this.hidesDone ? task.openMarkdown : task.markdown;
     }
@@ -284,14 +291,14 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
     }
 }
 
-/** Show the tasks in the project notes. */
+/** Show the milestones in the project notes. */
 export async function searchProjectTasks(
     app: App,
     statuses: readonly ProjectStatus[],
 ): Promise<void> {
     const tasks = await collectProjectTasks(app, statuses);
     if (tasks.length === 0) {
-        new Notice('No tasks in project notes');
+        new Notice('No milestones in project notes');
         return;
     }
     new ProjectTasksModal(app, tasks, statuses).open();

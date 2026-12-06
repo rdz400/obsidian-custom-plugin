@@ -1,4 +1,4 @@
-import { App, Editor, MarkdownView, Notice, TFile, WorkspaceLeaf } from 'obsidian';
+import { App, MarkdownView, Notice, TFile, WorkspaceLeaf } from 'obsidian';
 
 import { formatDate } from '../shared/date';
 import { NoteSuggestModal, StringSuggestModal } from '../shared/ui/modals';
@@ -68,7 +68,7 @@ export async function moveProjectNotesToFolder(app: App): Promise<void> {
 /**
  * The notes of the projects that are still running: `type: project` with a
  * status that doesn't close them, leaving out the project template. These are
- * what the link pickers offer, here and in the tasks' "New task" modal.
+ * what "Add project to frontmatter" and the tasks' "New task" modal offer.
  */
 export function activeProjects(app: App, statuses: readonly ProjectStatus[]): TFile[] {
     const isTemplate = templateMatcher(app);
@@ -77,24 +77,6 @@ export function activeProjects(app: App, statuses: readonly ProjectStatus[]): TF
         const fm = app.metadataCache.getFileCache(file)?.frontmatter;
         return fm?.type === 'project' && isOpenStatus(statuses, fm.status);
     });
-}
-
-/** Insert an internal link to a chosen active project at the cursor via a fuzzy-search modal. */
-export function insertProjectLink(
-    app: App,
-    editor: Editor,
-    statuses: readonly ProjectStatus[],
-): void {
-    const projects = activeProjects(app, statuses);
-
-    new NoteSuggestModal(
-        app,
-        (file: TFile) => {
-            const link = app.fileManager.generateMarkdownLink(file, file.path);
-            editor.replaceSelection(link);
-        },
-        projects,
-    ).open();
 }
 
 /**

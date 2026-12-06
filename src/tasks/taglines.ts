@@ -9,6 +9,11 @@ import { TAG_RE } from '../shared/markdown';
  * letter or digit isn't a tag ("C#").
  */
 
+/** A tag as stored in settings: trimmed, lower case, without the `#`. */
+export function normaliseTag(value: string): string {
+    return value.trim().replace(/^#/, '').toLowerCase();
+}
+
 /** Where `#tag` stands on `line`: the offsets of each `#` and just past the name. */
 function tagRanges(line: string, tag: string): { from: number; to: number }[] {
     const wanted = tag.toLowerCase();

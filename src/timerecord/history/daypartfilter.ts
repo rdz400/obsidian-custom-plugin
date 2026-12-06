@@ -20,5 +20,10 @@ export const DAYPART_CHIPS: readonly FilterChip[] = [
  */
 export function matchesDayparts(entry: HistoryEntry, wanted: ReadonlySet<string>): boolean {
     if (wanted.size === 0) return true;
-    return wanted.has(entry.dayTime < NOON ? 'am' : 'pm');
+    return wanted.has(isAfternoon(entry) ? 'pm' : 'am');
+}
+
+/** True when `entry` starts from noon on, by the day's clock as above. */
+export function isAfternoon(entry: HistoryEntry): boolean {
+    return entry.dayTime >= NOON;
 }

@@ -136,6 +136,9 @@ function openBacklink(
  */
 export class BacklinkSearchModal extends SuggestModal<BacklinkItem> {
     private items: BacklinkItem[];
+    /** The first and last match, which open and close the card. */
+    private firstRow?: BacklinkItem;
+    private lastRow?: BacklinkItem;
     private readonly noteTypes: readonly NoteTypeSetting[];
     /** The type values with a chip of their own; the rest answer to "overige". */
     private readonly configured: ReadonlySet<string>;
@@ -154,7 +157,7 @@ export class BacklinkSearchModal extends SuggestModal<BacklinkItem> {
         this.configured = configuredTypes(noteTypes);
         this.typeChips = noteTypeFilters(noteTypes);
         this.setPlaceholder(`Search notes linking to ${target.basename}…`);
-        this.modalEl.addClass('ronald-backlink-search');
+        this.modalEl.addClass('ronald-note-backlinks');
         registerNewTabEnter(this);
 
         this.typeFilters = new FilterBar({
@@ -222,6 +225,8 @@ export class BacklinkSearchModal extends SuggestModal<BacklinkItem> {
         );
 
         this.typeFilters.setCounts(this.typeCounts(q));
+        this.firstRow = matches[0];
+        this.lastRow = matches[matches.length - 1];
         return matches;
     }
 
@@ -249,35 +254,40 @@ export class BacklinkSearchModal extends SuggestModal<BacklinkItem> {
         return counts;
     }
 
+    /**
+     * One row of the card, as a row of a table: icon, name, folder, link count
+     * and type, the same columns as "Search links in this note". Every cell
+     * but the type is created even when empty, so the cells after it stay in
+     * their columns.
+     */
     renderSuggestion(item: BacklinkItem, el: HTMLElement): void {
-        el.addClass('ronald-backlink-match');
+        el.addClass('ronald-note-backlink');
+        if (item === this.firstRow) el.addClass('is-first-of-note');
+        if (item === this.lastRow) el.addClass('is-last-of-note');
 
-        const title = el.createDiv({ cls: 'ronald-backlink-title' });
-        setIcon(title.createSpan({ cls: 'ronald-backlink-icon' }), 'file-text');
-        title.createSpan({ text: item.file.basename });
+        setIcon(el.createSpan({ cls: 'ronald-note-backlink-icon' }), 'file-text');
+        el.createSpan({ cls: 'ronald-note-backlink-name', text: item.file.basename });
 
-        // Only when the note sits somewhere: a note in the vault root has no
-        // parent path worth a second line.
+        // Two notes can share a name; the folder tells them apart. A note in
+        // the vault root leaves the cell empty.
         const folder = item.file.parent?.path ?? '';
-        if (folder && folder !== '/') {
-            el.createDiv({ cls: 'ronald-backlink-path', text: folder });
-        }
+        el.createSpan({
+            cls: 'ronald-note-backlink-path',
+            text: folder === '/' ? '' : folder,
+        });
 
-        // Before the type pill, so the pill keeps the right edge of the row to
-        // itself and lines up from row to row, as in the project search.
-        //
         // A single link is left blank: linking once is the ordinary case and
         // needs no number, so the count is reserved for the notes that stand
-        // out by linking repeatedly. The slot is created either way and holds
-        // its width, so the type pills stay aligned down the list.
-        const links = title.createSpan({ cls: 'ronald-backlink-count' });
+        // out by linking repeatedly.
+        const links = el.createSpan({ cls: 'ronald-note-backlink-count' });
         if (item.count > 1) {
             links.setAttr('aria-label', `${item.count} links to this note`);
             setIcon(links.createSpan(), 'link');
             links.createSpan({ text: String(item.count) });
         }
 
-        renderTypePill(title, item.type, this.noteTypes);
+        // The last column, so a note without a type can leave it out.
+        renderTypePill(el, item.type, this.noteTypes);
     }
 
     onChooseSuggestion(item: BacklinkItem, event: MouseEvent | KeyboardEvent): void {

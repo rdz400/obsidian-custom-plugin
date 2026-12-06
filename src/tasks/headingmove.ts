@@ -33,22 +33,48 @@ export function moveUnderHeading(
         new Set(indexes.flatMap((line, i) => (roots.has(line) ? [i] : []))),
     );
 
+    const after = sectionInsertAfter(lines, cache, heading, moved);
+    return placeAfter(lines, after, taken, moved).join('\n');
+}
+
+/**
+ * The line after which items go at the end of the section under the heading
+ * on line `heading`: its last line with text, so blank lines before the next
+ * heading stay where they are, or the heading itself when there is none. The
+ * section ends at the next heading of any level. Lines in `skip`, which are
+ * being moved away, don't count as text.
+ */
+export function sectionInsertAfter(
+    lines: readonly string[],
+    cache: SectionCache,
+    heading: number,
+    skip: ReadonlySet<number> = new Set(),
+): number {
     const next = (cache.headings ?? [])
         .map((h) => h.position.start.line)
         .filter((line) => line > heading);
     const end = next.length > 0 ? Math.min(...next) : lines.length;
-    let after = heading;
     for (let i = end - 1; i > heading; i--) {
-        if (!moved.has(i) && lines[i]!.trim() !== '') {
-            after = i;
-            break;
-        }
+        if (!skip.has(i) && lines[i]!.trim() !== '') return i;
     }
+    return heading;
+}
 
-    // Put the items in first, then take the originals out, so the removal can
-    // close up gaps the way a move to another note does. `after` is a line
-    // that stays, so the two never touch.
+/**
+ * `lines` with `taken` put in after line `after`, and the lines in `moved`
+ * taken out, closing up gaps as `withoutLines` does.
+ *
+ * The items go in first and the originals come out after, so the removal can
+ * close up gaps the way a move to another note does. `after` is a line that
+ * stays, so the two never touch.
+ */
+export function placeAfter(
+    lines: readonly string[],
+    after: number,
+    taken: readonly string[],
+    moved: ReadonlySet<number>,
+): string[] {
     const placed = [...lines.slice(0, after + 1), ...taken, ...lines.slice(after + 1)];
-    const shifted = new Set(indexes.map((i) => (i > after ? i + taken.length : i)));
-    return withoutLines(placed, shifted).join('\n');
+    const shifted = new Set([...moved].map((i) => (i > after ? i + taken.length : i)));
+    return withoutLines(placed, shifted);
 }

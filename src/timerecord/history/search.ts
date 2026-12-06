@@ -1,3 +1,4 @@
+import { isAfternoon } from './daypartfilter';
 import type { HistoryEntry } from './entries';
 import { placementWords, type PlacedDay } from './placedays';
 
@@ -47,10 +48,29 @@ export function recordSearch<T extends HistoryEntry>(entries: readonly T[]): (qu
     };
 }
 
-/**
- * The entries that open a day in `entries`, in which the entries of one day sit
- * together. In a filtered list that needn't be the day's first record.
- */
-export function firstOfEachDay<T extends HistoryEntry>(entries: readonly T[]): Set<T> {
-    return new Set(entries.filter((entry, index) => entry.day !== entries[index - 1]?.day));
+/** Where a list of entries, in which the entries of one day sit together, breaks into day cards. */
+export interface DayCards<T> {
+    /** The first entry of each day, under the day's heading. In a filtered list that needn't be the day's first record. */
+    firsts: Set<T>;
+    /** The last entry of each day, which closes its card. */
+    lasts: Set<T>;
+    /**
+     * The entries before noon right below one from noon on, in the same day:
+     * where the line that splits the card at noon goes. The latest come first,
+     * so the afternoon is above it.
+     */
+    noonBreaks: Set<T>;
+}
+
+/** Mark where the day cards in `entries` start, end and split at noon. */
+export function dayCards<T extends HistoryEntry>(entries: readonly T[]): DayCards<T> {
+    const cards: DayCards<T> = { firsts: new Set(), lasts: new Set(), noonBreaks: new Set() };
+    entries.forEach((entry, index) => {
+        const above = entries[index - 1];
+        const below = entries[index + 1];
+        if (entry.day !== above?.day) cards.firsts.add(entry);
+        else if (isAfternoon(above) && !isAfternoon(entry)) cards.noonBreaks.add(entry);
+        if (entry.day !== below?.day) cards.lasts.add(entry);
+    });
+    return cards;
 }

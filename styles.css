@@ -109,10 +109,6 @@
  */
 .ronald-task-search .prompt-results {
     font-stretch: 75%;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
 }
 
 .ronald-task-filters {
@@ -339,19 +335,15 @@
     color: var(--color-orange);
 }
 
-.ronald-task-search .suggestion-item.ronald-task-match {
+/*
+ * The tasks of one note make up one card, under a title with its GTD role
+ * ("today") or its name; the cards share their rules with the bullets search
+ * below ("Bullets linking to this note").
+ */
+.ronald-task-group-icon {
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    background: var(--background-secondary);
-    /* Square on the left, so the GTD stripe there runs straight. */
-    border-radius: 0 6px 6px 0;
-    padding: 6px 10px;
-    font-size: var(--font-small);
-}
-
-.ronald-task-search .suggestion-item.ronald-task-match.is-selected {
-    background: var(--background-modifier-hover);
+    align-items: center;
+    --icon-size: 14px;
 }
 
 /*
@@ -367,50 +359,14 @@
 /*
  * A finished task: a faint green tint is the one cue, with the text stepped
  * back to muted. The tint is a translucent layer over the row's own shade, so
- * a selected done row still reads as selected.
+ * a selected done row still reads as selected. `.prompt-results` makes it
+ * outrank the card's `background` for a selected row, which would reset it.
  */
-.ronald-task-search .suggestion-item.ronald-task-match.is-done {
+.ronald-task-search .prompt-results .suggestion-item.ronald-task-match.is-done {
     background-image: linear-gradient(
         rgba(var(--color-green-rgb), 0.14),
         rgba(var(--color-green-rgb), 0.14)
     );
-}
-
-/*
- * Which GTD note a task is in, as a stripe down the row's left edge. The
- * colours run from warm to cool as urgency drops: today red, inbox amber
- * (still to be triaged), overview green (ready to do), someday lavender.
- * A task in any other task note has no stripe.
- *
- * An inset shadow rather than a border, so the rows without one keep the
- * same text alignment. The row's left corners are square, so the stripe is
- * a straight bar.
- */
-.ronald-task-search {
-    --ronald-gtd-today: #e8412c;
-    --ronald-gtd-inbox: #f5b316;
-    --ronald-gtd-overview: #2e8b57;
-    --ronald-gtd-someday: #9b8ac4;
-}
-
-.ronald-task-match[data-gtd] {
-    box-shadow: inset 3px 0 0 var(--ronald-gtd-color);
-}
-
-.ronald-task-match[data-gtd='today'] {
-    --ronald-gtd-color: var(--ronald-gtd-today);
-}
-
-.ronald-task-match[data-gtd='inbox'] {
-    --ronald-gtd-color: var(--ronald-gtd-inbox);
-}
-
-.ronald-task-match[data-gtd='overview'] {
-    --ronald-gtd-color: var(--ronald-gtd-overview);
-}
-
-.ronald-task-match[data-gtd='someday'] {
-    --ronald-gtd-color: var(--ronald-gtd-someday);
 }
 
 /*
@@ -547,7 +503,12 @@
     flex: 0 1 8em;
 }
 
-/* Backlink search modal ("Search notes linking to this note" command). */
+/*
+ * Rows that float on their own, each a small card: "Show recently created
+ * notes", "Switch to open tab", "Show outline of this note" and "Move line(s) to
+ * heading". They started as the backlink search's rows, hence the name; that
+ * search now has the table below ("Search notes linking to this note").
+ */
 
 .ronald-backlink-search .prompt-results {
     padding: 10px;
@@ -591,29 +552,6 @@
     margin-left: 24px;
     font-size: var(--font-smallest);
     color: var(--text-faint);
-}
-
-/*
- * Link count, sitting between the note name and the type pill and carrying the
- * `margin-left: auto` that pushes both to the right edge. Rendered on every
- * row, single-link ones included, and given a fixed width so the pills beside
- * them line up; see the project search for the same reasoning.
- */
-.ronald-backlink-count {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    width: 3em;
-    font-size: var(--font-smallest);
-    font-weight: var(--font-medium);
-    color: var(--text-muted);
-}
-
-.ronald-backlink-count .svg-icon {
-    width: 12px;
-    height: 12px;
 }
 
 .ronald-backlink-type {
@@ -675,21 +613,27 @@
  * Bullets linking to this note ("Search bullets linking to this note"). Each
  * note is a card holding its bullets, under a title line with the note's name
  * that stays in view while its bullets scroll under it, as the days do in the
- * time record search. The tasks in the project notes ("Search tasks in
- * projects") borrow these cards, one per project, and the project search
- * ("Search projects") one per status. The links in this note ("Search links
- * in this note") are one card without a title.
- * AGENTS.md ("Search results as cards") describes the layout.
+ * time record search. The tasks in the project notes ("Search project
+ * milestones") borrow these cards, one per project, the project search
+ * ("Search projects") one per status and the task search ("Search tasks")
+ * one per task note. The links in this note ("Search links
+ * in this note") and the notes linking to it ("Search notes linking to this
+ * note") are one card without a title.
+ * docs/searchcards.md describes the layout.
  */
 .ronald-bullet-backlinks .prompt-results,
 .ronald-project-search .prompt-results,
-.ronald-project-task-search .prompt-results {
+.ronald-project-task-search .prompt-results,
+.ronald-task-search .prompt-results,
+.ronald-time-history .prompt-results {
     padding: 0 10px 10px;
 }
 
 .ronald-bullet-backlinks-note,
 .ronald-project-group,
-.ronald-project-task-heading {
+.ronald-project-task-heading,
+.ronald-task-group,
+.ronald-time-history-day {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -704,19 +648,24 @@
 
 .ronald-bullet-backlinks-note:first-child,
 .ronald-project-group:first-child,
-.ronald-project-task-heading:first-child {
+.ronald-project-task-heading:first-child,
+.ronald-task-group:first-child,
+.ronald-time-history-day:first-child {
     padding-top: 8px;
 }
 
 .is-mobile .ronald-bullet-backlinks-note,
 .is-mobile .ronald-project-group,
-.is-mobile .ronald-project-task-heading {
+.is-mobile .ronald-project-task-heading,
+.is-mobile .ronald-task-group,
+.is-mobile .ronald-time-history-day {
     background: var(--prompt-background);
 }
 
 /* The note's name heads its card, so it is the strongest text above it. */
 .ronald-bullet-backlinks-name,
-.ronald-project-task-name {
+.ronald-project-task-name,
+.ronald-task-group-name {
     overflow: hidden;
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
@@ -738,7 +687,10 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink,
 .ronald-project-search .suggestion-item.ronald-project-match,
 .ronald-project-task-search .suggestion-item.ronald-project-task,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match,
+.ronald-task-search .suggestion-item.ronald-task-match,
+.ronald-time-history .suggestion-item.ronald-time-history-record {
     margin: 0;
     padding: 4px 12px;
     border: 1px solid var(--background-modifier-border);
@@ -752,7 +704,10 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note,
 .ronald-project-search .suggestion-item.ronald-project-match.is-first-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note {
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink.is-first-of-note,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note,
+.ronald-task-search .suggestion-item.ronald-task-match.is-first-of-note,
+.ronald-time-history .suggestion-item.ronald-time-history-record.is-first-of-note {
     padding-top: 6px;
     border-top: 1px solid var(--background-modifier-border);
     border-start-start-radius: var(--radius-m);
@@ -762,7 +717,10 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note,
 .ronald-project-search .suggestion-item.ronald-project-match.is-last-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note {
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink.is-last-of-note,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note,
+.ronald-task-search .suggestion-item.ronald-task-match.is-last-of-note,
+.ronald-time-history .suggestion-item.ronald-time-history-record.is-last-of-note {
     padding-bottom: 6px;
     border-bottom: 1px solid var(--background-modifier-border);
     border-end-start-radius: var(--radius-m);
@@ -773,7 +731,10 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
 .ronald-project-search .suggestion-item.ronald-project-match.is-selected,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-selected,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected {
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink.is-selected,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected,
+.ronald-task-search .suggestion-item.ronald-task-match.is-selected,
+.ronald-time-history .suggestion-item.ronald-time-history-record.is-selected {
     background: var(--background-modifier-hover);
 }
 
@@ -781,7 +742,10 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
 .ronald-project-search .suggestion-item.ronald-project-match:not(.is-first-of-note)::before,
 .ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
-.ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before {
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink:not(.is-first-of-note)::before,
+.ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before,
+.ronald-task-search .suggestion-item.ronald-task-match:not(.is-first-of-note)::before,
+.ronald-time-history .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
     content: '';
     display: block;
     margin: -4px 0 4px;
@@ -817,15 +781,16 @@
 }
 
 /*
- * Outgoing link search ("Search links in this note"): one of the bullets
- * search's cards above, without a title, whose rows form a table: icon, name,
- * folder or address, link count and type. The columns are set on the list and
- * every row takes them over as a subgrid, so a cell sits at the same spot in
- * each row.
+ * Link searches ("Search links in this note", "Search notes linking to this
+ * note"): one of the bullets search's cards above, without a title, whose
+ * rows form a table: icon, name, folder or address, link count and type. The
+ * columns are set on the list and every row takes them over as a subgrid, so a
+ * cell sits at the same spot in each row.
  *
  * The name column is as wide as the longest name, up to a cap, so the folders
  * start in one line right of the names; the folder column takes what is left.
  */
+.ronald-note-backlinks .prompt-results,
 .ronald-outgoing-search .prompt-results {
     display: grid;
     padding: 10px;
@@ -833,11 +798,14 @@
     align-content: start;
 }
 
+.ronald-note-backlinks .prompt-results > *,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink::before,
 .ronald-outgoing-search .prompt-results > *,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match::before {
     grid-column: 1 / -1;
 }
 
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
     display: grid;
     grid-template-columns: subgrid;
@@ -845,11 +813,13 @@
     column-gap: 8px;
 }
 
+.ronald-note-backlink-icon,
 .ronald-outgoing-icon {
     display: flex;
     color: var(--text-muted);
 }
 
+.ronald-note-backlink-icon .svg-icon,
 .ronald-outgoing-icon .svg-icon {
     width: 14px;
     height: 14px;
@@ -859,6 +829,7 @@
  * A URL is far longer than a note name, so the name is cut off at its cap
  * instead of pushing the other columns off the right edge.
  */
+.ronald-note-backlink-name,
 .ronald-outgoing-name {
     min-width: 0;
     max-width: 24em;
@@ -868,9 +839,14 @@
     white-space: nowrap;
 }
 
-/* The folder, or the address of a website, right of the name. */
+/*
+ * The folder, or the address of a website, right of the name. The margin adds
+ * to the column gap, so the longest name doesn't run into its folder.
+ */
+.ronald-note-backlink-path,
 .ronald-outgoing-path {
     min-width: 0;
+    margin-left: 16px;
     overflow: hidden;
     font-size: var(--font-smallest);
     color: var(--text-faint);
@@ -878,6 +854,7 @@
     white-space: nowrap;
 }
 
+.ronald-note-backlink-count,
 .ronald-outgoing-count {
     display: flex;
     align-items: center;
@@ -889,6 +866,7 @@
     font-variant-numeric: tabular-nums;
 }
 
+.ronald-note-backlink-count .svg-icon,
 .ronald-outgoing-count .svg-icon {
     width: 12px;
     height: 12px;
@@ -899,6 +877,7 @@
  * column starts but is only as wide as its text: a grid cell would otherwise
  * stretch it to the widest pill in the list.
  */
+.ronald-note-backlinks .ronald-backlink-type,
 .ronald-outgoing-search .ronald-backlink-type {
     justify-self: start;
     padding-block: 1px;
@@ -923,7 +902,7 @@
  * The creation date, sitting between the note name and the type pill and
  * carrying the `margin-left: auto` that pushes both to the right edge. Given a
  * fixed width so the pills beside them line up down the list, the way the
- * backlink search's link count is.
+ * project search's open-task count is.
  */
 .ronald-recent-date {
     margin-left: auto;
@@ -1023,6 +1002,308 @@
     flex-shrink: 0;
     font-size: var(--font-smallest);
     color: var(--text-faint);
+}
+
+/*
+ * Task manager ("Open task manager"): a view, not a modal. The search field
+ * and chips stay at the top while the list scrolls under them, and the cards
+ * look as in the searches (docs/searchcards.md). A view isn't bound to a
+ * suggestion list, so a card is an element of its own here rather than drawn
+ * by its rows.
+ */
+.ronald-task-manager.view-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+.ronald-task-manager-header {
+    flex-shrink: 0;
+    padding: 10px 10px 0;
+}
+
+.ronald-task-manager-header .ronald-task-filters {
+    padding: 8px 2px;
+}
+
+.ronald-task-manager-header .ronald-task-filters:has(+ .ronald-task-filters) {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.ronald-task-manager-list {
+    position: relative;
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 10px 10px;
+    font-stretch: 75%;
+    outline: none;
+}
+
+.ronald-task-manager-group {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 2px 6px;
+    background: var(--background-primary);
+    font-size: var(--font-smallest);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.ronald-task-manager-group:first-child {
+    padding-top: 8px;
+}
+
+.ronald-task-manager-card {
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    background: var(--background-secondary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+}
+
+/* Within a card, a faint rule between one line and the next. */
+.ronald-task-manager-card > :not(:first-child) {
+    border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
+}
+
+.ronald-task-manager-task {
+    display: flex;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: var(--font-small);
+    scroll-margin-top: 3em;
+    scroll-margin-bottom: 1em;
+}
+
+/*
+ * A heading of the note: structure, not something to select. In the text
+ * colour and bold, on a band set off from the task lines (and from the
+ * cursor's hover colour), so it reads as a heading over the tasks under it.
+ */
+.ronald-task-manager-heading {
+    padding: 6px 12px 6px calc(12px + var(--ronald-heading-indent, 0) * 12px);
+    background-color: color-mix(in srgb, var(--text-normal) 9%, var(--background-secondary));
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-bold);
+    color: var(--text-normal);
+}
+
+.ronald-task-manager-heading-text {
+    cursor: pointer;
+}
+
+.ronald-task-manager-task.is-done {
+    background-image: linear-gradient(
+        rgba(var(--color-green-rgb), 0.14),
+        rgba(var(--color-green-rgb), 0.14)
+    );
+}
+
+/*
+ * The cursor and the selection each have a mark of their own, drawn inside
+ * the row so nothing shifts, and both show on a row that is both. Selected:
+ * a bar on the left in the accent colour, and a tint. The cursor: a ring in
+ * the text colour, not the accent, so it stands out on a selected row too;
+ * the bar is drawn over it, and it is stronger while the list has the focus.
+ */
+.ronald-task-manager-task {
+    --ronald-task-ring: 0 0 transparent;
+    --ronald-task-bar: 0 0 transparent;
+    box-shadow: var(--ronald-task-bar), var(--ronald-task-ring);
+}
+
+.ronald-task-manager-task.is-selected {
+    --ronald-task-bar: inset 3px 0 0 var(--interactive-accent);
+    background-color: rgba(var(--interactive-accent-rgb), 0.1);
+}
+
+.ronald-task-manager-task.is-cursor {
+    --ronald-task-ring: inset 0 0 0 1px var(--text-muted);
+}
+
+.ronald-task-manager-task.is-cursor:not(.is-selected) {
+    background-color: var(--background-modifier-hover);
+}
+
+.ronald-task-manager-list:focus .ronald-task-manager-task.is-cursor {
+    --ronald-task-ring: inset 0 0 0 2px color-mix(in srgb, var(--text-normal) 70%, transparent);
+}
+
+/* A tag the task inherits from a parent: shown, but `t` can't take it off. */
+.ronald-task-tag.is-inherited,
+.theme-dark .ronald-task-tag.is-inherited {
+    background: transparent;
+    color: var(--text-faint);
+}
+
+.ronald-task-manager-edit {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--font-small);
+}
+
+.ronald-task-manager-empty {
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.ronald-task-manager-hint {
+    flex-shrink: 0;
+    display: flex;
+    gap: 12px;
+    padding: 4px 12px;
+    border-top: 1px solid var(--background-modifier-border);
+    font-size: var(--font-smallest);
+    color: var(--text-faint);
+}
+
+.ronald-task-manager-count {
+    font-weight: var(--font-medium);
+    color: var(--text-accent);
+}
+
+/* Left, after the count: the status bar floats over the right of the bottom edge. */
+.ronald-task-manager-keys {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/*
+ * What covers the bottom of the view on the phone, which the floating bar
+ * and the end of the list keep clear of: the home indicator, and Obsidian's
+ * own toolbar where it floats over the view. With the floating navigation
+ * bar, Obsidian's --view-bottom-spacing holds both (Bases uses it too); with
+ * the native iOS toolbar, --native-toolbar-clearance, as Obsidian's own tab
+ * switcher and sidebars use it.
+ */
+.is-mobile .ronald-task-manager {
+    --ronald-bottom-clearance: max(var(--safe-area-inset-bottom, 0px), var(--view-bottom-spacing, 0px));
+}
+
+body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-android) .ronald-task-manager {
+    --ronald-bottom-clearance: max(var(--safe-area-inset-bottom, 0px), var(--view-bottom-spacing, 0px), var(--native-toolbar-clearance, 76px));
+}
+
+/* The bar that floats over the list on the phone while tasks are selected. */
+.ronald-task-manager-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--ronald-bottom-clearance, 0px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-l);
+    background: var(--background-primary);
+    box-shadow: var(--shadow-s);
+}
+
+.ronald-task-manager-bar-count {
+    min-width: 2em;
+    text-align: center;
+    font-weight: var(--font-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.ronald-task-manager-bar-button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--font-ui-smaller);
+}
+
+.ronald-task-manager-bar-icon {
+    display: flex;
+    --icon-size: 16px;
+}
+
+/* Done and Clear go to the right edge. */
+.ronald-task-manager-bar-button:nth-last-child(2) {
+    margin-left: auto;
+}
+
+/*
+ * The phone: as compact as "Search tasks" there, one line per task, so the
+ * list gets the room. Room under the last task for the bar. A long press
+ * selects, so the phone must not answer it with text selection.
+ */
+/* Room below the last task for the bar, so it can scroll out from under it. */
+.is-mobile .ronald-task-manager-list {
+    padding-bottom: calc(72px + var(--ronald-bottom-clearance, 0px));
+}
+
+.is-mobile .ronald-task-manager-header {
+    padding-top: 6px;
+}
+
+.is-mobile .ronald-task-manager-group {
+    padding: 8px 2px 4px;
+}
+
+.is-mobile .ronald-task-manager-task {
+    padding: 5px 12px;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* A step up from the tasks' small text, so a heading reads as one. */
+.is-mobile .ronald-task-manager-heading {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    font-size: var(--font-ui-medium);
+}
+
+/* A sidebar or a phone: the chips scroll sideways, without a scrollbar. */
+@container (max-width: 400px) {
+    .ronald-task-manager-header .ronald-task-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .ronald-task-manager-header .ronald-task-filters::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ronald-task-manager-header .ronald-task-filter {
+        flex-shrink: 0;
+    }
+}
+
+/* The move and tag modals of the task manager. */
+.ronald-task-manager-target,
+.ronald-task-manager-tag-choice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ronald-task-manager-target.is-heading {
+    padding-left: calc(var(--size-4-3) + var(--ronald-heading-indent, 1) * 14px);
+    color: var(--text-muted);
+}
+
+.ronald-task-manager-target-name {
+    font-weight: var(--font-semibold);
+}
+
+.ronald-task-manager-tag-state {
+    margin-left: auto;
+    color: var(--text-accent);
 }
 
 /* The rename plan in the naming convention confirmation modal. */
@@ -1219,14 +1500,12 @@
  * cut of the interface font fits more of a record on one line; a font without
  * one just stays at its normal width.
  */
+/*
+ * Each day is one of the cards of the bullets search ("Bullets linking to this
+ * note"), under its date. Only what differs is here.
+ */
 .ronald-time-history .prompt-results {
-    padding: 0 0 var(--size-4-2);
     font-stretch: 75%;
-}
-
-/* The chips line up with the rows below them. */
-.ronald-time-history .ronald-task-filters {
-    padding-inline: 6px;
 }
 
 /*
@@ -1242,61 +1521,61 @@
     white-space: nowrap;
 }
 
-/*
- * The date heading stays in view while its records scroll under it. Rows keep
- * their distance from the top edge, so keyboard selection can't land behind it.
- */
+/* The date, and the mark when a day is out of order. */
 .ronald-time-history-day {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
     gap: 4px;
-    padding: 6px 6px 4px;
-    background: var(--modal-background);
+    font-weight: var(--font-medium);
+}
+
+/* Tighter than the other cards: a day can hold many records. */
+.ronald-time-history .suggestion-item.ronald-time-history-record {
+    padding-block: 2px;
+    padding-left: 6px;
+    line-height: 1.2;
+}
+
+.ronald-time-history .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
+    margin: -2px 0 2px;
+}
+
+/*
+ * Noon: a band across the card, in an offset colour, between the afternoon and
+ * the morning, which it heads like a small date heading. It takes the place of
+ * the line above the first row after it. Its text starts where the times do.
+ */
+.ronald-time-history-noon {
+    padding: 4px 6px;
+    border-inline: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
     font-size: var(--font-smallest);
     font-weight: var(--font-medium);
-    color: var(--text-muted);
+    line-height: 1.2;
+    color: var(--text-faint);
 }
 
-/* On a phone the prompt has a background of its own, not the modal's. */
-.is-mobile .ronald-time-history-day {
-    background: var(--prompt-background);
+/* Specific enough to beat the shared rule that draws the line. */
+.ronald-time-history .ronald-time-history-noon + .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
+    display: none;
 }
 
-.ronald-time-history .suggestion-item.ronald-time-history-record {
+.ronald-time-history-line {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin: 0;
-    padding: 2px 6px;
-    /* Square, or the corners of a selected row bend the line between rows. */
-    border-radius: 0;
-    font-size: var(--font-small);
-    line-height: 1.2;
-    scroll-margin-top: 2.5em;
 }
 
-/* Only within a day: between days the heading already separates them. */
-.ronald-time-history .suggestion-item.ronald-time-history-record + .ronald-time-history-record {
-    border-top: var(--border-width) dotted var(--background-modifier-border);
-}
-
-/* Outside a note there is no inline code styling to build on. */
-.ronald-time-history-record code.ronald-time-heat {
+/*
+ * The time as plain text, not the note's inline code: a box on every row would
+ * outweigh the text. It keeps the hour's heat as its colour, from muted in the
+ * morning towards the heat colour at 19:00, the same steps as in the note.
+ */
+.ronald-time-history-time {
     flex-shrink: 0;
     /* Room for hh:mm:ss, so a time without seconds keeps the text aligned. */
-    box-sizing: content-box;
     min-width: 7ch;
-    padding: 0 4px;
-    border: var(--code-border-width) solid var(--code-border-color);
-    border-radius: var(--code-radius);
-    background: var(--code-background);
-    /* Not monospace, which is wide; the heat class keeps the digits aligned. */
-    font-family: var(--font-interface);
     font-size: var(--font-smallest);
-    color: var(--code-normal);
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--ronald-time-heat-color) var(--ronald-time-heat-step), var(--text-muted));
 }
 
 .ronald-time-history-text {

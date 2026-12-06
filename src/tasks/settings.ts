@@ -5,6 +5,7 @@ import { editableList, shortcutName, type SettingSectionContext } from '../setti
 import { isTaskNote } from '../shared/tasknotes';
 import type { FilterChip } from '../shared/ui/filterbar';
 import { GTD_NOTES } from './gtdnotes';
+import { normaliseTag } from './taglines';
 
 export interface TaskSettings {
     /**
@@ -72,11 +73,6 @@ export const DEFAULT_TASK_SETTINGS: TaskSettings = {
     overviewTag: '',
     inboxTag: '',
 };
-
-/** A tag as stored in settings: trimmed, lower case, without the `#`. */
-export function normaliseTag(value: string): string {
-    return value.trim().replace(/^#/, '').toLowerCase();
-}
 
 /**
  * A value from a declarative control as it is stored: a GTD note's tag the

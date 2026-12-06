@@ -38,8 +38,9 @@
  *   second row has a chip for each tag in **Settings → Tags to add to a time
  *   record**, or Alt+1…9, showing the records with any of those tags (or a tag
  *   nested under one). Tags in a record show as tags.
- *   A row shows how long the record took, if it has an explicit end, and the
- *   time to the next record of that day. Once a query or a chip narrows the
+ *   Each day is a card under its date. When it has records on both sides of
+ *   noon, a shaded band saying "ochtend" heads the morning part. A row shows how long the record took, if it has an
+ *   explicit end, and the time to the next record of that day. Once a query or a chip narrows the
  *   list, the end of the chips shows the total time of all it found (more than
  *   the 300 rows shown, if there are), counting each record's explicit end, or
  *   else the time to the next record; the last record of a day counts nothing.

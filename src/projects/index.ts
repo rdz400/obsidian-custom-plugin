@@ -18,25 +18,25 @@
  *   whether a project has open tasks; a status set to hidden only shows while
  *   its chip is on. Enter opens the project, Mod+Enter in a new tab, and
  *   Alt+Enter copies a link to it and inserts it at the cursor.
- * - "Search tasks in projects" shows the tasks written in the project notes
- *   themselves, each with its subtasks, rendered as they read there, under
- *   a heading per project with its name and status. Projects come in the
- *   order of the project search. The status chips (Mod+1…Mod+9) filter on
- *   the project's status as in the project search; "open taken" (Alt+1)
- *   hides finished tasks, and finished subtasks under an open task. Typing
- *   narrows on the project's name and the task's text. Enter opens the
- *   project at the task, Mod+Enter in a new tab; a click on a link in a task
- *   follows it.
+ * - "Search project milestones" shows the milestones written in the project
+ *   notes themselves: the tasks there, which stand for a project's outcomes
+ *   rather than small tasks, each with its subtasks, rendered as they read
+ *   there, under a heading per project with its name and status. Projects
+ *   come in the order of the project search. The status chips (Mod+1…Mod+9)
+ *   filter on the project's status as in the project search; "open" (Alt+1),
+ *   on when the search opens, hides finished milestones, and finished
+ *   subtasks under an open one. Typing narrows on the project's name and the
+ *   milestone's text. Enter opens the project at the milestone, Mod+Enter in
+ *   a new tab; a click on a link in a milestone follows it.
  * - obsidian://ronald-projects?query=tuin&status=actief,wachten&tasks=met
  *   opens the same search from a link; tasks=zonder shows projects without
  *   open tasks. Every parameter is optional.
  * - "Open projecten" (also a ribbon icon) opens the projects base,
  *   0-werkruimte/bases/projecten.base.
- * - "Insert link to active project" inserts a link to an open project at the
- *   cursor; "Add project to frontmatter" adds one to the note's `project` list.
- *   Neither offers the project template. `activeProjects` lists those open
- *   projects; main.ts hands it to the tasks
- *   feature, whose "New task" links a task to one.
+ * - "Add project to frontmatter" adds a link to an open project to the note's
+ *   `project` list; it doesn't offer the project template. `activeProjects`
+ *   lists those open projects; main.ts hands it to the tasks feature, whose
+ *   "New task" links a task to one.
  * - "Set project status in frontmatter" sets `status` to one from the
  *   settings; a status that closes the project also sets `eind` to today, and
  *   another status clears it.
@@ -56,7 +56,7 @@
  * Where the code is
  * -----------------
  * - search.ts        the project search and its task counts
- * - taskmodal.ts     the search through the tasks in the project notes
+ * - taskmodal.ts     the search through the milestones in the project notes
  * - projecttasks.ts  finding those tasks in a note, and leaving out finished ones
  * - commands.ts      the other project commands, and `activeProjects`
  * - statuses.ts      the statuses and which ones close a project or are hidden
@@ -64,13 +64,12 @@
  * - urihandler.ts    obsidian://ronald-projects
  */
 
-import type { Editor, TFile } from 'obsidian';
+import type { TFile } from 'obsidian';
 
 import type RonaldPlugin from '../main';
 import {
     activeProjects,
     addProjectToFrontmatter,
-    insertProjectLink,
     moveProjectNotesToFolder,
     openProjects,
     setStatusInFrontmatter,
@@ -106,14 +105,6 @@ export function registerProjectFeatures(plugin: RonaldPlugin): void {
     });
 
     plugin.addCommand({
-        id: 'insert-project-link',
-        name: 'Insert link to active project',
-        icon: 'link',
-        editorCallback: (editor: Editor) =>
-            insertProjectLink(plugin.app, editor, plugin.settings.projectStatuses),
-    });
-
-    plugin.addCommand({
         id: 'add-project-to-frontmatter',
         name: 'Add project to frontmatter',
         icon: 'folder-plus',
@@ -140,8 +131,8 @@ export function registerProjectFeatures(plugin: RonaldPlugin): void {
     plugin.addRibbonIcon('search', 'Search projects', () => void search());
 
     plugin.addCommand({
-        id: 'search-project-tasks',
-        name: 'Search tasks in projects',
+        id: 'search-project-milestones',
+        name: 'Search project milestones',
         icon: 'list-checks',
         callback: () => void searchProjectTasks(plugin.app, plugin.settings.projectStatuses),
     });

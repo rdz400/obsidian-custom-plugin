@@ -13,7 +13,7 @@ import { DAYPART_CHIPS, matchesDayparts } from './daypartfilter';
 import { formatDuration } from './durations';
 import { readableText, textParts, totalSeconds } from './entries';
 import { placementLabel } from './placedays';
-import { firstOfEachDay, recordSearch } from './search';
+import { dayCards, type DayCards, recordSearch } from './search';
 import { matchesTags, tagChips } from './tagfilter';
 import { matchesWeekdays, WEEKDAY_CHIPS } from './weekdayfilter';
 
@@ -53,8 +53,8 @@ export class TimeHistoryModal extends SuggestModal<NoteEntry> {
     private readonly tagBar: FilterBar | null;
     private readonly totalEl: HTMLElement;
     private readonly initialQuery: string;
-    /** The records in the current list that get their day's heading above them. */
-    private dayOpeners: ReadonlySet<NoteEntry> = new Set();
+    /** Where the current list's day cards start, end and split at noon. */
+    private cards: DayCards<NoteEntry> = dayCards([]);
 
     constructor(
         app: App,
@@ -155,7 +155,7 @@ export class TimeHistoryModal extends SuggestModal<NoteEntry> {
         this.showTotal(matches, query.trim().length > 0 || active.size > 0 || tags.size > 0);
 
         const results = matches.slice(0, MAX_RESULTS);
-        this.dayOpeners = firstOfEachDay(results);
+        this.cards = dayCards(results);
         return results;
     }
 
@@ -174,14 +174,22 @@ export class TimeHistoryModal extends SuggestModal<NoteEntry> {
     }
 
     renderSuggestion(entry: NoteEntry, el: HTMLElement): void {
-        if (this.dayOpeners.has(entry)) renderDayHeading(entry, el);
-
+        // Each day is a card (docs/searchcards.md), with a line across it at noon.
         el.addClass('ronald-time-history-record');
+        if (this.cards.firsts.has(entry)) {
+            el.addClass('is-first-of-note');
+            renderDayHeading(entry, el);
+        }
+        if (this.cards.lasts.has(entry)) el.addClass('is-last-of-note');
+        if (this.cards.noonBreaks.has(entry)) renderNoonBand(el);
+
+        // The cells go in a line of their own: the row's `::before` is the rule above it.
+        const line = el.createDiv({ cls: 'ronald-time-history-line' });
         const { time, start, text } = entry.record;
-        el.createEl('code', { cls: heatClasses(Math.floor(start / 3600)), text: time });
-        renderText(readableText(text), el);
-        if (entry.outOfOrder) renderOutOfOrder(el, 'Earlier than the record above it in the note');
-        else renderDurations(entry, el);
+        line.createSpan({ cls: `ronald-time-history-time ${heatClasses(Math.floor(start / 3600))}`, text: time });
+        renderText(readableText(text), line);
+        if (entry.outOfOrder) renderOutOfOrder(line, 'Earlier than the record above it in the note');
+        else renderDurations(entry, line);
     }
 
     /**
@@ -223,6 +231,15 @@ function renderDayHeading(entry: NoteEntry, row: HTMLElement): void {
     row.insertAdjacentElement('beforebegin', heading);
 }
 
+/**
+ * Split a day's card at noon with a band across it, in front of the first row
+ * before noon, that heads the morning below it as the date heads the day. Like
+ * the day heading it is no row, so it can't be selected.
+ */
+function renderNoonBand(row: HTMLElement): void {
+    row.insertAdjacentElement('beforebegin', createDiv({ cls: 'ronald-time-history-noon', text: 'ochtend' }));
+}
+
 /** A record's text, with its tags shown as tags. */
 function renderText(text: string, row: HTMLElement): void {
     const el = row.createSpan({ cls: 'ronald-time-history-text' });
@@ -250,20 +267,19 @@ function renderDurations({ took, untilNext }: NoteEntry, row: HTMLElement): void
         renderDuration(durations, 'timer', took, 'Took', 'ronald-time-history-took');
     }
     if (untilNext !== null) {
-        // Up, because the list runs from the latest back: the next record is above.
-        renderDuration(durations, 'arrow-up', untilNext, 'Next record after', 'ronald-time-history-gap');
+        renderDuration(durations, null, untilNext, 'Next record after', 'ronald-time-history-gap');
     }
 }
 
 function renderDuration(
     parent: HTMLElement,
-    icon: string,
+    icon: string | null,
     seconds: number,
     label: string,
     cls: string,
 ): void {
     const text = formatDuration(seconds);
     const duration = parent.createSpan({ cls, attr: { 'aria-label': `${label} ${text}` } });
-    setIcon(duration.createSpan(), icon);
+    if (icon !== null) setIcon(duration.createSpan(), icon);
     duration.createSpan({ text });
 }

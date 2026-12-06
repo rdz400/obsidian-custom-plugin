@@ -10,12 +10,12 @@ export interface TaskHierarchy extends LineRange {
     done: boolean;
 }
 
-/** Chip value of the chip that hides finished tasks. */
+/** Chip value of the chip that hides finished milestones; on by default. */
 export const OPEN_TASKS = 'open';
 
 /** The chip row under the status chips: Alt+1. */
 export const TASK_CHIPS: readonly FilterChip[] = [
-    { value: OPEN_TASKS, type: 'tasks', label: 'open taken' },
+    { value: OPEN_TASKS, type: 'tasks', label: 'open' },
 ];
 
 /**

@@ -1,0 +1,332 @@
+import { ItemView, Platform, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+
+import type RonaldPlugin from '../../main';
+import type { TabRecency } from '../../shared/tabrecency';
+import { wantsNewTab } from '../../shared/ui/openfile';
+import { type TaskItem, taskBody } from '../taskitems';
+import { type ActionHost, editTask, undoLast } from './actions';
+import { buildCards, type KeyedTask, listedTasks, type TaskKey } from './cards';
+import { type CommandView, openMove, openTag, tick } from './commands';
+import { editRow } from './editrow';
+import { FilterHeader, type ManagerState, managerState } from './header';
+import { managerScope } from './keys';
+import { TaskList } from './list';
+import { openNoteAt } from './opennote';
+import { renderHint } from './render';
+import { Selection } from './selection';
+import { TaskNoteStore } from './store';
+import { FloatingBar, wireClicks, wireLongPress } from './touch';
+import { UndoStack } from './undo';
+
+export const TASK_MANAGER_VIEW = 'ronald-task-manager';
+
+/** How long after the last change the list is drawn, so a burst draws once. */
+const RENDER_DELAY_MS = 50;
+
+/**
+ * The task manager: the tasks of the task notes in cards, kept in step with
+ * the notes, with keys to select, move, tag, edit and tick them off. The view
+ * holds layout and wiring; see index.ts for what each file does.
+ */
+export class TaskManagerView extends ItemView {
+    navigation = false;
+    private readonly store: TaskNoteStore;
+    private readonly selection = new Selection();
+    private readonly undo = new UndoStack();
+    /** Tasks ticked off here, shown until the filter changes. */
+    private readonly keepVisible = new Set<TaskKey>();
+    /** Tasks the view changed, under their new key, until the store reads them. */
+    private readonly changed = new Map<TaskKey, TaskItem>();
+    private readonly host: ActionHost;
+    private readonly commands: CommandView;
+    private header!: FilterHeader;
+    private list!: TaskList;
+    private hintEl: HTMLElement | undefined;
+    private bar: FloatingBar | undefined;
+    private undoEl!: HTMLElement;
+    /** Every listed task's place in card order, filtered out or not. */
+    private order = new Map<TaskKey, number>();
+    private renderTimer: number | undefined;
+    private reloadPending = false;
+    private editing = false;
+    private ready = false;
+    private pendingState: ManagerState | undefined;
+
+    constructor(
+        leaf: WorkspaceLeaf,
+        private readonly plugin: RonaldPlugin,
+        private readonly recency: TabRecency,
+    ) {
+        super(leaf);
+        this.store = new TaskNoteStore(this.app, () => this.plugin.settings, (reload) => this.schedule(reload));
+        this.host = {
+            app: this.app,
+            store: this.store,
+            undo: this.undo,
+            rekey: (from, to, task, keep) => this.rekey(from, to, task, keep),
+        };
+        this.commands = {
+            host: this.host,
+            selection: this.selection,
+            get settings() {
+                return plugin.settings;
+            },
+            targets: () => this.targets(),
+            taskOf: (key) => this.taskOf(key),
+            visible: () => this.list.visible(),
+            paint: () => this.paint(),
+        };
+    }
+
+    getViewType(): string {
+        return TASK_MANAGER_VIEW;
+    }
+
+    getDisplayText(): string {
+        return 'Tasks';
+    }
+
+    getIcon(): string {
+        return 'clipboard-list';
+    }
+
+    async onOpen(): Promise<void> {
+        const { contentEl } = this;
+        contentEl.empty();
+        contentEl.addClass('ronald-task-manager');
+        this.header = new FilterHeader(contentEl, this.plugin.settings, () => this.filterChanged());
+        this.header.listen(this, this.containerEl);
+        this.list = new TaskList(contentEl);
+        if (Platform.isMobile) {
+            this.bar = new FloatingBar(contentEl, {
+                move: () => openMove(this.commands),
+                tag: () => openTag(this.commands),
+                edit: () => this.startEdit(),
+                done: () => void tick(this.commands),
+                clear: () => this.clearSelection(),
+            });
+            wireLongPress(this, this.list.el, (row) => this.longPress(row));
+        } else {
+            this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
+        }
+        this.undoEl = this.addAction('undo-2', 'Undo', () => void this.runUndo());
+        this.wireClicks();
+
+        this.scope = managerScope(this.app, this.header.search.inputEl, {
+            moveCursor: (delta) => this.moveCursor(delta),
+            toggleSelected: () => this.toggleSelected(this.selection.cursor),
+            selectAll: () => this.paintAfter(() => this.selection.selectAll()),
+            clearSelection: () => this.clearSelection(),
+            move: () => openMove(this.commands),
+            tag: () => openTag(this.commands),
+            edit: () => this.startEdit(),
+            tick: () => void tick(this.commands),
+            open: (newTab) => this.openCursorTask(newTab),
+            undo: () => void this.runUndo(),
+            focusSearch: () => this.header.search.inputEl.focus(),
+            focusList: () => this.list.el.focus(),
+            chip: (event) => this.header.chipKey(event),
+            toggleNote: (note) => this.header.toggleNote(note),
+        });
+
+        this.store.register(this);
+        await this.store.load();
+        this.ready = true;
+        if (this.pendingState) this.header.setState(this.pendingState);
+        this.pendingState = undefined;
+        this.render();
+        this.list.el.focus();
+    }
+
+    async onClose(): Promise<void> {
+        window.clearTimeout(this.renderTimer);
+        this.undo.clear();
+        this.ready = false;
+    }
+
+    getState(): Record<string, unknown> {
+        const state = this.ready ? this.header.state() : this.pendingState;
+        return { ...super.getState(), ...state };
+    }
+
+    async setState(state: unknown, result: ViewStateResult): Promise<void> {
+        if (this.ready) this.header.setState(managerState(state));
+        else this.pendingState = managerState(state);
+        await super.setState(state, result);
+    }
+
+    /** Put the list in focus, as the command does for a view already open. */
+    focusList(): void {
+        this.list?.el.focus();
+    }
+
+    private filterChanged(): void {
+        if (!this.ready) return;
+        this.keepVisible.clear();
+        this.app.workspace.requestSaveLayout();
+        this.render();
+    }
+
+    /** Draw again shortly, once a burst of changes is over; after a full reload when asked. */
+    private schedule(reload: boolean): void {
+        this.reloadPending ||= reload;
+        window.clearTimeout(this.renderTimer);
+        this.renderTimer = window.setTimeout(() => void this.redraw(), RENDER_DELAY_MS);
+    }
+
+    private async redraw(): Promise<void> {
+        if (this.reloadPending) {
+            this.reloadPending = false;
+            await this.store.load();
+            this.changed.clear();
+        }
+        this.render();
+    }
+
+    /** Draw the list from the snapshots. Held back while a task is being edited. */
+    private render(): void {
+        if (!this.ready || this.editing) return;
+        const notes = this.store.snapshots();
+        const listed = notes.flatMap((note) => listedTasks(note, this.keepVisible));
+        this.order = new Map(notes.flatMap((note) => note.keys).map((key, i) => [key, i]));
+        for (const key of this.changed.keys()) if (this.store.task(key)) this.changed.delete(key);
+
+        this.header.setCounts(listed.map(({ task }) => task));
+
+        const { taskFolder } = this.plugin.settings;
+        const empty =
+            taskFolder.length === 0 || !this.app.vault.getFolderByPath(taskFolder)
+                ? ['Set ', { strong: 'Task notes folder' }, ' in settings']
+                : [listed.length === 0 ? 'No open tasks' : 'No tasks match'];
+        this.list.draw(
+            buildCards(notes, this.header.filter(), this.keepVisible),
+            empty,
+            (file, line, event) => this.openAt(file, line, wantsNewTab(event)),
+            this.selection,
+            () => this.selection.layout(this.list.visible(), (key) => this.taskOf(key) !== undefined),
+        );
+        this.paint();
+    }
+
+    /** Mark the cursor and the selection, and bring the hint, bar and undo action up to date. */
+    private paint(): void {
+        this.list.paint(this.selection);
+        const count = this.selection.selected.size;
+        if (this.hintEl) renderHint(this.hintEl, count, this.selection.hiddenCount());
+        this.bar?.update(count);
+        this.undoEl.toggleClass('is-disabled', this.undo.size === 0);
+        this.undoEl.setAttribute('aria-disabled', String(this.undo.size === 0));
+    }
+
+    private paintAfter(change: () => void): void {
+        change();
+        this.paint();
+    }
+
+    private moveCursor(delta: number): void {
+        this.paintAfter(() => this.selection.move(delta));
+        this.list.reveal(this.selection.cursor);
+    }
+
+    private toggleSelected(key: TaskKey | undefined): void {
+        if (key !== undefined) this.paintAfter(() => this.selection.toggle(key));
+    }
+
+    private clearSelection(): void {
+        this.paintAfter(() => this.selection.clear());
+    }
+
+    /** The task with `key`: as the store read it, or as the view last changed it. */
+    private taskOf(key: TaskKey): TaskItem | undefined {
+        return this.store.task(key) ?? this.changed.get(key);
+    }
+
+    /** A line the view changed: the task goes by its new key from now on. */
+    private rekey(from: TaskKey, to: TaskKey, task: TaskItem, keep: boolean): void {
+        this.selection.rekey(from, to);
+        if (this.keepVisible.delete(from) || keep) this.keepVisible.add(to);
+        this.changed.set(to, task);
+        this.list.rekey(from, to, task.done);
+    }
+
+    /** What a command acts on: the selection in list order, or the cursor task. */
+    private targets(): KeyedTask[] {
+        const keys = this.selection.targets((key) => this.order.get(key) ?? Number.MAX_SAFE_INTEGER);
+        return keys.flatMap((key) => {
+            const task = this.taskOf(key);
+            return task ? [{ key, task }] : [];
+        });
+    }
+
+    private async runUndo(): Promise<void> {
+        await undoLast(this.host);
+        this.paint();
+    }
+
+    /** Edit the cursor task's text in its row; the list isn't redrawn meanwhile. */
+    private startEdit(): void {
+        const key = this.selection.selected.size === 1 && Platform.isMobile
+            ? [...this.selection.selected][0]!
+            : this.selection.cursor;
+        const task = key === undefined ? undefined : this.taskOf(key);
+        const row = this.list.row(key);
+        if (key === undefined || !task || !row || this.editing) return;
+        this.editing = true;
+        const body = taskBody(task.raw);
+        editRow(row, body, (text) => {
+            this.editing = false;
+            this.list.el.focus();
+            const save = text !== undefined && text !== body;
+            if (!save) return this.render();
+            void editTask(this.host, { key, task }, text).then(() => this.render());
+        });
+    }
+
+    /** Open `file` at `line`: in a new tab, or in the tab used last other than this one. */
+    private openAt(file: TFile, line: number | undefined, newTab: boolean): void {
+        openNoteAt(this.app, file, line, {
+            newTab,
+            except: this.leaf,
+            lastActive: (leaf) => this.recency.lastActive(leaf),
+        });
+    }
+
+    private openCursorTask(newTab: boolean): void {
+        const task = this.selection.cursor === undefined ? undefined : this.taskOf(this.selection.cursor);
+        if (task) this.openAt(task.file, task.line, newTab);
+    }
+
+    /**
+     * A click puts the cursor on a task, Mod+click selects it, a double click
+     * edits it. On the phone a tap selects or deselects the task; a long
+     * press opens it.
+     */
+    private wireClicks(): void {
+        wireClicks(this, this.list.el, {
+            keyOf: (row) => this.list.keyOf(row),
+            click: (key, event) => {
+                if (this.editing) return;
+                if (Platform.isMobile) {
+                    this.selection.setCursor(key);
+                    return this.toggleSelected(key);
+                }
+                this.selection.setCursor(key);
+                if (event.metaKey || event.ctrlKey) this.selection.toggle(key);
+                this.list.el.focus();
+                this.paint();
+            },
+            doubleClick: (_key, event) => {
+                if (Platform.isMobile) return;
+                event.preventDefault();
+                this.startEdit();
+            },
+        });
+    }
+
+    /** A long press on the phone opens the task's note at its line. */
+    private longPress(row: HTMLElement): void {
+        const key = this.list.keyOf(row);
+        const task = key === undefined ? undefined : this.taskOf(key);
+        if (task) this.openAt(task.file, task.line, false);
+    }
+}
