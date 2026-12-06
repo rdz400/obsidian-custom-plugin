@@ -1,9 +1,14 @@
-import { GTD_NOTES } from '../gtdlist';
+import { Notice, TFile } from 'obsidian';
+
+import { todayLink } from '../dayheading';
+import { GTD_NOTES, type GtdNote } from '../gtdlist';
 import type { TaskSettings } from '../settings';
 import type { TaskItem } from '../taskitems';
 import { type ActionHost, tagTasks, tickTasks } from './actions';
 import type { KeyedTask, TaskKey } from './cards';
+import { clearTargets, type ClearTo } from './clearing';
 import { deleteTasks } from './deletetasks';
+import { findLater } from './later';
 import { MoveModal } from './movemodal';
 import { moveTasks } from './movetasks';
 import type { Selection } from './selection';
@@ -12,7 +17,8 @@ import { TagModal } from './tagmodal';
 
 /**
  * The task manager's commands on its targets (the selection, or the cursor
- * task): v, t, # and Mod+L, with the modal each asks through.
+ * task): v, t, # and Mod+L, with the modal each asks through; and c and b,
+ * which clear today, on targets of their own (clearing.ts).
  */
 
 /** What a command needs from the view. */
@@ -105,5 +111,75 @@ export async function tick(view: CommandView): Promise<void> {
     const targets = view.targets();
     if (targets.length === 0) return;
     await tickTasks(view.host, targets);
+    view.paint();
+}
+
+/**
+ * The GTD note `note` is set to, or undefined after a notice saying it isn't
+ * set ("Set **Note for today** in settings") or is gone.
+ */
+function gtdFile(view: CommandView, note: GtdNote['id'], setting: string): TFile | undefined {
+    const gtd = GTD_NOTES.find((g) => g.id === note)!;
+    const path = view.settings[gtd.key];
+    const file = path.length > 0 ? view.host.app.vault.getFileByPath(path) : null;
+    if (file) return file;
+    new Notice(
+        path.length > 0
+            ? `${gtd.name} is gone`
+            : createFragment((f) => {
+                  f.appendText('Set ');
+                  f.createEl('strong', { text: setting });
+                  f.appendText(' in settings');
+              }),
+    );
+    return undefined;
+}
+
+/**
+ * Clear today: move its tasks to the end of overview under the day's
+ * heading, without the today tag (`c`), or to today's Later section (`b`).
+ * They act on the selected tasks in today, or without a selection on every
+ * open task in today the list shows, outside Later. Afterwards those tasks
+ * are deselected, selected tasks in other notes stay selected, and the
+ * cursor is on the task that followed the first moved one.
+ */
+export async function clear(view: CommandView, to: ClearTo): Promise<void> {
+    const { host, settings } = view;
+    const today = gtdFile(view, 'today', 'Note for today');
+    const overview = to === 'overview' ? gtdFile(view, 'overview', 'Note for overview') : undefined;
+    if (!today || (to === 'overview' && !overview)) return;
+
+    const snapshot = host.store.snapshots().find((note) => note.file === today);
+    const selected = view.selection.selected.size > 0 ? view.targets() : [];
+    const visible = view.visible().flatMap((key) => {
+        const task = view.taskOf(key);
+        return task ? [{ key, task }] : [];
+    });
+    const { targets, elsewhere } = clearTargets(
+        selected,
+        visible,
+        today.path,
+        snapshot && findLater(snapshot.headings),
+    );
+    if (targets.length === 0) {
+        new Notice(selected.length > 0 ? 'No selected tasks in today' : 'No open tasks in today');
+        return;
+    }
+
+    const next = view.selection.after(withSubtasks(view, targets));
+    const problems = elsewhere > 0 ? [`${elsewhere} not in today, left alone`] : [];
+    const moved = overview
+        ? await moveTasks(
+              host,
+              targets,
+              overview,
+              { kind: 'dayHeading', heading: `## Uit vandaag ${todayLink(host.app)}`, untag: settings.todayTag },
+              'overview',
+              problems,
+          )
+        : await moveTasks(host, targets, today, { kind: 'later' }, 'Later', problems);
+    if (!moved) return;
+    for (const { key } of targets) view.selection.selected.delete(key);
+    if (next !== undefined) view.selection.setCursor(next);
     view.paint();
 }

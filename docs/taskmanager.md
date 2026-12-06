@@ -29,7 +29,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 ## What you see
 
 ```
-┌─ Tasks ─────────────────────────────────────── ↶ ┐   ↶ = undo
+┌─ Tasks ─────────────────────────────────── ☼ ⤓ ↶ ┐   to overview, to Later, undo
 │ Search tasks…                                    │
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)      │   tag chips
 │ [today 6] [someday 9] [overview 14] [inbox 5]    │   GTD note chips
@@ -43,7 +43,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 │ │▌Offerte sturen                  werk vandaag │ │   selected
 │ ╰──────────────────────────────────────────────╯ │
 ├──────────────────────────────────────────────────┤
-│ 1 selected   x select · v move · t tag · …       │   hint line (desktop)
+│ 1 selected   x select · v move · t tag · # del…  │   hint line (desktop)
 └──────────────────────────────────────────────────┘
 ```
 
@@ -177,6 +177,29 @@ Press `#` (Shift+3 on most keyboards) to delete the tasks. There is no confirmat
 - The notice says what went: "Deleted 2 tasks with 3 subtasks". If hidden selected tasks were deleted too, it says how many: "(1 hidden)".
 - Afterwards the cursor goes to the next task.
 
+### Clear today (`c`, `b`)
+
+At the end of the day, or whenever today gets too full, clear it task by task: you decide what leaves and what stays.
+
+- **`c`** moves tasks in today to the end of overview, under a heading for the day: `## Uit vandaag [[20261206]]`, linking today's daily note. The **Tag for today** (`#vandaag`) is taken off. Press `c` again later the same day and the tasks join that heading instead of getting a new one.
+- **`b`** moves tasks in today to its **Later** section: tasks you keep in today, but not for now. They go to the end of Later's own part, above any subheading under it.
+
+What they act on:
+
+- **With a selection:** the selected tasks in today. Selected tasks in other notes are left alone and stay selected; the notice counts them ("2 not in today, left alone").
+- **Without a selection:** every open task in today that you can see, except those in Later. So the filters choose what goes: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, they never act on just the cursor task.
+
+**Later** is the first heading in today called "Later", at any level and in any case (`## Later`, `### later`). "Later vandaag" isn't it. Its section runs to the next heading of the same or a higher level, so its subheadings belong to it. When today has no Later, `b` adds `## Later` at the end of today.
+
+- A task goes with its subtasks, as in a move.
+- `c` leaves a task alone when it and all its subtasks are finished: that's for **Move finished tasks to klaar**. `b` moves a selected finished task like any other.
+- `b` leaves tasks that are already in Later where they are. If they all are, it says "Already in Later".
+- Mod+Z puts everything back, a Later heading that `b` added included.
+
+On every platform, the two buttons at the top right of the tab do the same: the sunset (☼) is `c`, the arrow down to a line (⤓) is `b`.
+
+**Move open tasks to overview**, the command you run in today's editor, stays as it was: it moves all of today at once, Later included.
+
 ### Open a task's note
 
 | Key | Does |
@@ -191,7 +214,7 @@ The task manager's own tab stays where it is, so you can switch back to it.
 
 ## Undo (Mod+Z)
 
-Mod+Z, or the ↶ button at the top right of the tab, undoes the last change the task manager made: a move, tag, edit, tick or delete. Press it again to undo the one before, up to 20 changes back.
+Mod+Z, or the ↶ button at the top right of the tab, undoes the last change the task manager made: a move, tag, edit, tick or delete, or clearing today. Press it again to undo the one before, up to 20 changes back.
 
 Undo is all-or-nothing. If a note it would change was edited since (by you, in another tab, or by Sync), it refuses and says which note changed, rather than undoing half a move. The undo history lasts while the tab is open.
 
@@ -205,7 +228,7 @@ On a phone the task manager works by touch, and it's laid out compactly:
 - **Long press** a task to open its note at its line.
 - **Tap** a heading line to filter on it; **long press** it to open the note at that heading.
 - While tasks are selected, a bar floats at the bottom with the count and the buttons **Move**, **Tag**, **Edit** (only with exactly one task selected), **Done** (✓), **Delete** (trash can) and **Clear** (✕).
-- Undo is the ↶ button at the top of the tab.
+- Undo is the ↶ button at the top of the tab. Next to it are the buttons that clear today: ☼ to overview (`c`) and ⤓ to Later (`b`). They work with or without a selection.
 
 ## Keys at a glance
 
@@ -221,6 +244,8 @@ These keys work while the list has the focus. In the search field and the edit f
 | `v` | Move |
 | `t` | Tag |
 | `#` | Delete |
+| `c` | Move tasks in today to overview |
+| `b` | Move tasks in today to its Later section |
 | Enter | Edit the cursor task's text |
 | Mod+L | Tick off, or reopen |
 | `o` | Open the task's note |

@@ -4,7 +4,7 @@
 |---|---|
 | Project | Plugin van Ronald: task manager view |
 | Version | 0.4 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed on 2026-12-06, not implemented yet: clearing today with `c` and `b` (§2.13, §3.10) |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60) |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -293,7 +293,7 @@ Today is cleared task by task: you decide what leaves and what stays. **Move ope
 - **Later** is the heading "Later" in today (§3.10). It is a parking place: tasks you keep in today. `c` without a selection leaves it alone; a Later task you select does go with `c`. When today has no Later, `b` adds one at the end of today.
 - **Finished tasks.** `c` leaves a task whose whole subtree is finished for **Move finished tasks to klaar**, as the command does. `b` moves a selected finished task like any other. Without a selection, only open tasks count, as only those are listed.
 - A task goes with its whole subtree, as in a move (§3.4). The selection is cleared, the cursor goes to the task that followed the first moved one, and Mod+Z puts it all back.
-- **Notices:** "Moved 3 tasks to overview", "Moved 2 tasks to Later". Problems follow as in a move: "; 2 not in today, left alone", "; 1 finished, left for klaar", "; 1 not found (changed meanwhile)". When there is nothing to do: "No selected tasks in today", "No open tasks in today", or "Already in Later".
+- **Notices:** "Moved 3 tasks to overview", "Moved 2 tasks to Later". Problems follow as in a move: "; 2 not in today, left alone", "; 1 finished, left for klaar", "; 1 already in Later", "; 1 not found (changed meanwhile)". When there is nothing to do: "No selected tasks in today", "No open tasks in today", or "Already in Later".
 - **Header actions** do the same on every platform (§2.6): `sunset`, "Move today to overview (c)", and `arrow-down-to-line`, "Move today to Later (b)".
 - **Hint line:** `x select · v move · t tag · # delete · c clear · b later`.
 
@@ -617,19 +617,26 @@ type MoveTarget =
     | { kind: 'dayHeading'; heading: string }   // c: `## Uit vandaag [[…]]` at the end (underHeading)
     | { kind: 'later' };                         // b: today's Later, added when missing
 
-/** Today's Later: its heading line and level, the end of its section, and the line tasks go after. */
-interface Later { line: number; level: number; end: number; insertAfter: number }
+/** Today's Later: its heading line and level, and the line its section ends before (Infinity at the note's end). */
+interface Later { line: number; level: number; end: number }
 
 /** The first "Later" heading in a note, from its headings; undefined when it has none. */
-function findLater(headings: readonly NoteHeading[], lineCount: number, text: string): Later | undefined;
+function findLater(headings: readonly NoteHeading[]): Later | undefined;
 
 /** Whether `line` sits in Later's section. False when there is no Later. */
 function inLater(later: Later | undefined, line: number): boolean;
+
+/** Why a found task stays where it is: finished, for klaar (`c`), or in Later already (`b`). */
+type Stay = 'finished' | 'later';
+
+/** The rule of `target` for a source note whose cache is `cache`; `own` when it is the target's note. */
+function staysFor(target: MoveTarget, cache: SectionCache, own: boolean): ((line: number) => Stay | undefined) | undefined;
 ```
 
-- `findLater` works on the snapshot's headings (to leave Later out of the targets) and on the cache read for the write (to place the tasks), so both use one rule.
+- `findLater` works on the snapshot's headings (to leave Later out of the targets) and on the cache read for the write (to place the tasks), so both use one rule. Where `b` puts tasks is `sectionInsertAfter` from Later's heading, the rule of §3.4.
+- `takeTasks` takes the `staysFor` rule as a fourth argument and reports the tasks that stay in `Taken.stayed`, unless they go along with a parent that moves. `movetasks.ts` counts them in the notice.
 - `insertTasks` with `{ kind: 'later' }` never returns undefined: without a Later it appends the heading and the tasks.
-- `c` passes the blocks through `removeTag(line, todayTag)` before inserting them.
+- The `dayHeading` target carries the tag to take off (`untag`, the **Tag for today**): `insertTasks` passes every block line through `removeTag` before inserting it.
 - "Finished for klaar" is the test of `takeByDestination`: the task line and every checkbox in its subtree are finished.
 
 ### 5.7 Tag changes (pure)
@@ -718,8 +725,9 @@ src/tasks/manager/
   urihandler.ts   obsidian://ronald-task-manager; linkState reads its
                   parameters (0.3)                                         [tested]
   later.ts        findLater, inLater: today's Later section (0.4)          [tested]
-  clearing.ts     c and b: the targets, the finished check, the notice;
-                  writes through movetasks.ts (0.4)
+  clearing.ts     c and b: the targets with and without a selection (0.4) [tested];
+                  commands.ts reads the settings and moves them through
+                  movetasks.ts, moves.ts leaves finished and Later tasks
 ```
 
 About 250 lines a file is a guideline (AGENTS.md), not a rule: a file is split when it holds more than one responsibility, not to get under a count. `view.ts` (about 375 lines) holds layout and wiring only, and stays whole.
@@ -1038,7 +1046,7 @@ Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading fil
 
 `obsidian://ronald-task-manager`, which opens the view filtered: `query`, `tags`, `notes` and `heading` set the search field, the chips and the heading filter. A link with any of them sets all four; the bare URI keeps the view's filters, as the command does (§2.12). A move under a heading leaves a blank line below it, as **Move line(s) to heading** does (§3.4).
 
-### 0.4
+### 0.4 (implemented)
 
 Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later section, on the selection or on all of today you can see; two header actions for them on every platform; `c` and `b` in the hint line (§2.13, §3.10).
 
@@ -1067,7 +1075,7 @@ Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later sectio
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 
-### 13.1 Version 0.4
+### 13.1 Version 0.4 (done)
 
 1. **Later, pure.** `later.ts` with `findLater` and `inLater`, and its tests, including every case in §8. *Deliverable:* criterion 62.
 2. **Targets.** `clearing.ts`: the targets with and without a selection (visible, open, in today, outside Later), the finished check for `c`, the counts for the notice. Pure where it can be, with tests.

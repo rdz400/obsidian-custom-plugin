@@ -1,15 +1,31 @@
-import { placeAfter, sectionInsertAfter, type SectionCache } from '../headingmove';
-import { listItemsFrom, outdent, withoutLines } from '../listblocks';
+import type { ListItemCache } from 'obsidian';
+
 import { textToAppend } from '../../shared/markdown';
 import { taskMarker } from '../../shared/taskline';
+import { underHeading } from '../dayheading';
+import { placeAfter, sectionInsertAfter, type SectionCache } from '../headingmove';
+import { listItemsFrom, outdent, withoutLines } from '../listblocks';
+import { removeTag } from '../taglines';
 import { findTaskLine, type TaskItem } from '../taskitems';
+import { headingsOf } from './cards';
+import { findLater, inLater } from './later';
 
 /**
  * Moving and deleting tasks with the task manager, as text: taking them out
  * of a note with their subtrees, and putting them in at the end of a note or
- * of a heading's section. movetasks.ts and deletetasks.ts read and write the
+ * of a heading's section, under today's heading in overview (`c`) or in
+ * today's Later (`b`). movetasks.ts and deletetasks.ts read and write the
  * notes.
  */
+
+/** Why a task found in its note stays where it is: finished, for klaar (`c`), or in Later already (`b`). */
+export type Stay = 'finished' | 'later';
+
+/** A task that was found but stays, and why. */
+export interface Stayed {
+    task: TaskItem;
+    why: Stay;
+}
 
 /** The blocks to take out of one note. */
 export interface Taken {
@@ -21,6 +37,8 @@ export interface Taken {
     missing: TaskItem[];
     /** Tasks in a callout or block quote, which aren't taken out of it. */
     quoted: TaskItem[];
+    /** Tasks that stay by the rule of the move's target, unless they go along with a parent. */
+    stayed: Stayed[];
 }
 
 /**
@@ -28,17 +46,26 @@ export interface Taken {
  * subtasks, plain sub-bullets and their continuation lines. A task under
  * another one that moves goes along with it, once. A subtask that moves
  * without its parent is outdented to the top level, as "Move line(s) to …"
- * does.
+ * does. `stays` tells, from a task's line, whether it stays where it is
+ * (see `staysFor`).
  */
-export function takeTasks(text: string, cache: SectionCache, tasks: readonly TaskItem[]): Taken {
+export function takeTasks(
+    text: string,
+    cache: SectionCache,
+    tasks: readonly TaskItem[],
+    stays?: (line: number) => Stay | undefined,
+): Taken {
     const lines = text.split('\n');
     const missing: TaskItem[] = [];
     const quoted: TaskItem[] = [];
     const starts = new Map<number, TaskItem>();
+    const staying = new Map<number, Stayed>();
     for (const task of tasks) {
         const index = findTaskLine(lines, task);
+        const why = index === undefined ? undefined : stays?.(index);
         if (index === undefined) missing.push(task);
         else if (/^\s*>/.test(lines[index]!)) quoted.push(task);
+        else if (why) staying.set(index, { task, why });
         else starts.set(index, task);
     }
 
@@ -53,13 +80,58 @@ export function takeTasks(text: string, cache: SectionCache, tasks: readonly Tas
         indexes.map((i) => lines[i]!),
         new Set(indexes.flatMap((line, i) => (roots.has(line) ? [i] : []))),
     );
-    return { lines: moved, text: taken, missing, quoted };
+    // One that goes along with a parent that moves doesn't stay.
+    const stayed = [...staying].flatMap(([index, stay]) => (moved.has(index) ? [] : [stay]));
+    return { lines: moved, text: taken, missing, quoted, stayed };
 }
 
-/** Where tasks go: the end of a note, or the end of a heading's section in it. */
+/** A task's checkbox that counts as finished for klaar: `[x]`, not `[-]`. */
+const isFinished = (item: ListItemCache) => item.task === 'x' || item.task === 'X';
+
+/**
+ * Whether the task on `line` and every checkbox in its subtree are finished,
+ * as "Move finished tasks to klaar" takes them.
+ */
+function finishedFrom(items: readonly ListItemCache[], line: number): boolean {
+    const { lines } = listItemsFrom([...items], new Set([line]));
+    return items.every(
+        (item) => !lines.has(item.position.start.line) || item.task === undefined || isFinished(item),
+    );
+}
+
+/**
+ * Which tasks a move to `target` leaves where they are, from their line in a
+ * source note whose cache is `cache`; `own` when that note is the target's.
+ * `c` leaves finished hierarchies for klaar, `b` leaves tasks in Later.
+ * Undefined when every task goes.
+ */
+export function staysFor(
+    target: MoveTarget,
+    cache: SectionCache,
+    own: boolean,
+): ((line: number) => Stay | undefined) | undefined {
+    if (target.kind === 'dayHeading') {
+        const items = cache.listItems ?? [];
+        return (line) => (finishedFrom(items, line) ? 'finished' : undefined);
+    }
+    if (target.kind === 'later' && own) {
+        const later = findLater(headingsOf(cache));
+        return (line) => (inLater(later, line) ? 'later' : undefined);
+    }
+    return undefined;
+}
+
+/**
+ * Where tasks go: the end of a note, or the end of a heading's section in it;
+ * for `c`, the end of overview under `heading` (`## Uit vandaag [[…]]`) with
+ * the tag `untag` taken off every line; for `b`, today's Later, added when it
+ * isn't there.
+ */
 export type MoveTarget =
     | { kind: 'note' }
-    | { kind: 'heading'; level: number; text: string; line: number };
+    | { kind: 'heading'; level: number; text: string; line: number }
+    | { kind: 'dayHeading'; heading: string; untag: string }
+    | { kind: 'later' };
 
 /**
  * The line of `target`'s heading in a note whose cache is `cache`: the heading
@@ -92,6 +164,12 @@ export function findHeading(
  * the heading, after a blank line, when the section is empty. That is the
  * rule of "Move line(s) to heading". A heading that ends the note gets a
  * blank line below it too.
+ *
+ * A day heading goes at the end of the note after a blank line, unless the
+ * note's last `##` heading is that one already (`underHeading`). Later is
+ * filled like a heading's section, so tasks go above its first subheading;
+ * a note without Later gets one at its end, at the note's highest heading
+ * level (`##` when it has none).
  */
 export function insertTasks(
     text: string,
@@ -101,9 +179,23 @@ export function insertTasks(
     remove: ReadonlySet<number> = new Set(),
 ): string | undefined {
     const lines = text.split('\n');
+    const kept = () => withoutLines(lines, new Set(remove)).join('\n');
     if (target.kind === 'note') {
-        const kept = withoutLines(lines, new Set(remove)).join('\n');
-        return kept + textToAppend(kept, blocks.join('\n'));
+        const rest = kept();
+        return rest + textToAppend(rest, blocks.join('\n'));
+    }
+    if (target.kind === 'dayHeading') {
+        const rest = kept();
+        const untagged = target.untag.length === 0 ? blocks : blocks.map((line) => removeTag(line, target.untag));
+        return rest + underHeading(rest, target.heading, untagged.join('\n'));
+    }
+    if (target.kind === 'later') {
+        const later = findLater(headingsOf(cache));
+        if (later) return placeAfter(lines, sectionInsertAfter(lines, cache, later.line, remove), blocks, remove).join('\n');
+        const rest = kept();
+        const levels = (cache.headings ?? []).map((heading) => heading.level);
+        const level = levels.length > 0 ? Math.min(...levels) : 2;
+        return rest + underHeading(rest, `${'#'.repeat(level)} Later`, blocks.join('\n'));
     }
     const heading = findHeading(cache, target);
     if (heading === undefined) return undefined;

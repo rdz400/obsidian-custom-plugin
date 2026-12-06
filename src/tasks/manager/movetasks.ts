@@ -3,7 +3,7 @@ import { Notice, TFile } from 'obsidian';
 import { withoutLines } from '../listblocks';
 import { type ActionHost, byNote, tasksCount } from './actions';
 import type { KeyedTask } from './cards';
-import { insertTasks, type MoveTarget, takeTasks, type Taken } from './moves';
+import { insertTasks, type MoveTarget, type Stay, staysFor, takeTasks, type Taken } from './moves';
 import type { NoteChange } from './undo';
 import { type NoteText, readNote, stillThere, writeNote } from './writer';
 
@@ -15,9 +15,40 @@ interface Source {
     found: number;
 }
 
+/** How the notice names the tasks that stay by the target's rule. */
+const STAYED: Record<Stay, string> = {
+    finished: 'finished, left for klaar',
+    later: 'already in Later',
+};
+
+/**
+ * Why nothing moved: every task stays by the target's rule, or sits in a
+ * quote, or changed. `problems` are the caller's, `all` every problem.
+ */
+function nothingMoved(
+    problems: readonly string[],
+    all: readonly string[],
+    stayed: ReadonlyMap<Stay, number>,
+    quoted: boolean,
+    missing: boolean,
+): string {
+    if (!quoted && !missing && stayed.size === 1 && stayed.has('later')) {
+        return ['Already in Later', ...problems].join('; ');
+    }
+    if (stayed.size > 0) return ['Nothing moved', ...all].join('; ');
+    return quoted
+        ? 'Nothing moved: tasks in a quote or callout stay where they are'
+        : 'Nothing moved: the tasks changed; try again';
+}
+
 /**
  * Move `tasks`, with their subtrees, to `target` in `file`, called `name` in
- * notices ("overview › Werk"). True when something moved.
+ * notices ("overview › Werk"). True when something moved. `problems` go in
+ * the notice before those of the move ("2 not in today, left alone").
+ *
+ * Moving today's tasks to overview (`c`) leaves finished hierarchies for
+ * klaar, and moving them to Later (`b`) leaves those already there; both
+ * are told from the note as it is when writing.
  *
  * Nothing is ever in neither note: every source is read and its blocks worked
  * out first, then the target is written, then each source, guarded by the
@@ -31,6 +62,7 @@ export async function moveTasks(
     file: TFile,
     target: MoveTarget,
     name: string,
+    problems: readonly string[] = [],
 ): Promise<boolean> {
     const { app, store } = host;
     if (!stillThere(app, file)) {
@@ -42,6 +74,7 @@ export async function moveTasks(
     const busy: string[] = [];
     let missing = 0;
     let quoted = 0;
+    const stayed = new Map<Stay, number>();
     for (const [source, inNote] of byNote(tasks)) {
         if (!stillThere(app, source)) {
             missing += inNote.length;
@@ -52,22 +85,25 @@ export async function moveTasks(
             busy.push(source.basename);
             continue;
         }
-        const taken = takeTasks(note.text, note.cache, inNote.map(({ task }) => task));
+        const stays = staysFor(target, note.cache, source === file);
+        const taken = takeTasks(note.text, note.cache, inNote.map(({ task }) => task), stays);
         missing += taken.missing.length;
         quoted += taken.quoted.length;
-        const found = inNote.length - taken.missing.length - taken.quoted.length;
+        for (const { why } of taken.stayed) stayed.set(why, (stayed.get(why) ?? 0) + 1);
+        const found = inNote.length - taken.missing.length - taken.quoted.length - taken.stayed.length;
         if (found > 0) sources.push({ note, taken, found });
     }
     if (busy.length > 0) {
         new Notice(`${busy.join(', ')} is still being saved; try again`);
         return false;
     }
+    const all: string[] = [...problems];
+    for (const [why, count] of stayed) all.push(`${count} ${STAYED[why]}`);
+    if (missing > 0) all.push(`${missing} not found (changed meanwhile)`);
+    if (quoted > 0) all.push(`${quoted} in a quote or callout left alone`);
+
     if (sources.length === 0) {
-        new Notice(
-            quoted > 0
-                ? 'Nothing moved: tasks in a quote or callout stay where they are'
-                : 'Nothing moved: the tasks changed; try again',
-        );
+        new Notice(nothingMoved(problems, all, stayed, quoted > 0, missing > 0));
         return false;
     }
 
@@ -107,13 +143,10 @@ export async function moveTasks(
     const count = tasksCount(sources.reduce((sum, source) => sum + source.found, 0));
     host.undo.push({ label: `moved ${count} to ${name}`, changes });
 
-    const problems: string[] = [];
-    if (missing > 0) problems.push(`${missing} not found (changed meanwhile)`);
-    if (quoted > 0) problems.push(`${quoted} in a quote or callout left alone`);
     const message =
         leftIn.length > 0
             ? `Copied to ${name} but left in ${leftIn.join(', ')} too: ${leftIn.join(', ')} changed`
             : `Moved ${count} to ${name}`;
-    new Notice([message, ...problems].join('; '));
+    new Notice([message, ...all].join('; '));
     return true;
 }

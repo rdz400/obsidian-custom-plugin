@@ -6,7 +6,7 @@ import { wantsNewTab } from '../../shared/ui/openfile';
 import { type TaskItem, taskBody } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
 import { buildCards, headingChoices, headingName, type KeyedTask, listedTasks, listedUnder, type TaskKey } from './cards';
-import { type CommandView, openMove, openTag, remove, tick } from './commands';
+import { clear, type CommandView, openMove, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState } from './header';
 import { HeadingModal } from './headingmodal';
@@ -110,7 +110,10 @@ export class TaskManagerView extends ItemView {
         } else {
             this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
         }
+        // Each action goes before the ones added earlier: to overview, to Later, undo.
         this.undoEl = this.addAction('undo-2', 'Undo', () => void this.runUndo());
+        this.addAction('arrow-down-to-line', 'Move today to Later (b)', () => void clear(this.commands, 'later'));
+        this.addAction('sunset', 'Move today to overview (c)', () => void clear(this.commands, 'overview'));
         this.wireClicks();
 
         this.scope = managerScope(this.app, this.header.search.inputEl, {
@@ -122,6 +125,7 @@ export class TaskManagerView extends ItemView {
             move: () => openMove(this.commands),
             tag: () => openTag(this.commands),
             remove: () => void remove(this.commands),
+            clear: (to) => void clear(this.commands, to),
             heading: () => this.pickHeading(),
             edit: () => this.startEdit(),
             tick: () => void tick(this.commands),

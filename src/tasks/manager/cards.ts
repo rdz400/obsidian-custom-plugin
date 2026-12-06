@@ -71,12 +71,17 @@ export function snapshotOf(
         gtd,
         tasks,
         keys: tasks.map((task) => taskKey(file.path, task.raw, occurrence[task.line] ?? 0)),
-        headings: (cache.headings ?? []).map((h) => ({
-            line: h.position.start.line,
-            level: h.level,
-            text: h.heading,
-        })),
+        headings: headingsOf(cache),
     };
+}
+
+/** The headings in `cache`, in note order. */
+export function headingsOf(cache: SectionCache): NoteHeading[] {
+    return (cache.headings ?? []).map((h) => ({
+        line: h.position.start.line,
+        level: h.level,
+        text: h.heading,
+    }));
 }
 
 /** A line of a card: a task, or a heading of the note; `active` when it is the heading filtered on. */

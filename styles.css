@@ -1189,12 +1189,19 @@ body {
 }
 
 .ronald-task-manager-count {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-weight: var(--font-medium);
     color: var(--text-normal);
 }
 
-/* Left, after the count: the status bar floats over the right of the bottom edge. */
+/*
+ * Left, after the count: the status bar floats over the right of the bottom
+ * edge. One line, cut off with an ellipsis when the view is too narrow; the
+ * zero min-width lets it shrink below its text to do so.
+ */
 .ronald-task-manager-keys {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

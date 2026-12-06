@@ -168,6 +168,6 @@ export function renderHint(hint: HTMLElement, selected: number, hidden: number):
     }
     hint.createSpan({
         cls: 'ronald-task-manager-keys',
-        text: 'x select · v move · t tag · # delete · h heading · ↵ edit · mod+L done · o open',
+        text: 'x select · v move · t tag · # delete · c clear · b later · h heading · ↵ edit · mod+L done · o open',
     });
 }

@@ -1,6 +1,7 @@
 import { App, Modifier, Scope } from 'obsidian';
 
 import { GTD_NOTES, type GtdNote } from '../gtdlist';
+import type { ClearTo } from './clearing';
 
 /** What the task manager's keys do; index.ts lists them. */
 export interface KeyCommands {
@@ -13,6 +14,8 @@ export interface KeyCommands {
     move(): void;
     tag(): void;
     remove(): void;
+    /** Clear today: to overview (c) or to its Later section (b). */
+    clear(to: ClearTo): void;
     /** Ask which heading to filter on. */
     heading(): void;
     edit(): void;
@@ -76,6 +79,8 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'v', () => run.move());
     bind([], 't', () => run.tag());
     bind([], 'h', () => run.heading());
+    bind([], 'c', () => run.clear('overview'));
+    bind([], 'b', () => run.clear('later'));
     // `#` by the character typed: Shift+3 on most layouts, so with any
     // modifiers but Mod, Ctrl and Meta, which leave the app its chords.
     scope.register(null, '#', (event) => {

@@ -47,6 +47,15 @@
  *   - # deletes the tasks with their subtasks, without asking; Mod+Z puts
  *     them back.
  *   - Mod+L ticks the tasks off, or reopens them when all are finished.
+ * - c and b clear today, on the selected tasks in today, or without a
+ *   selection on every open task in today the list shows, outside Later
+ *   (never on the cursor task alone). c moves them to the end of overview
+ *   under "## Uit vandaag [[<daily note>]]", without the today tag, and leaves
+ *   finished hierarchies for klaar; b moves them to today's Later section
+ *   (the first heading "Later"), adding "## Later" when today has none. The
+ *   sunset and arrow-down-to-line actions in the view's header do the same,
+ *   also on the phone. "Move open tasks to overview" still clears all of
+ *   today, Later included.
  * - Enter edits the cursor task's text after its checkbox; Enter saves,
  *   Escape cancels.
  * - o opens the cursor task's note at its line, Mod+Enter in a new tab; / goes
@@ -67,7 +76,9 @@
  * - header.ts      the search field and chips, and what is kept of them on restart
  * - list.ts        the list element, its rows by task key, and paging
  * - keys.ts        the keys
- * - commands.ts    v, t, # and Mod+L on the selection or cursor task
+ * - commands.ts    v, t, # and Mod+L on the selection or cursor task; c and b
+ * - clearing.ts    which tasks c and b act on
+ * - later.ts       today's Later section
  * - store.ts       the task notes as last read, kept in step with the metadata cache
  * - cards.ts       snapshots of the notes, task keys, the cards and rows to draw,
  *                  and the heading filter
@@ -79,7 +90,8 @@
  * - movemodal.ts   where to move tasks to
  * - tagmodal.ts    which tags to add or remove, a checkbox each
  * - headingmodal.ts which heading to filter on
- * - moves.ts       taking tasks out of a note and putting them in elsewhere, or
+ * - moves.ts       taking tasks out of a note and putting them in elsewhere
+ *                  (a note, a heading, overview's day heading, Later), or
  *                  deleting them, as text
  * - movetasks.ts   a move across notes: target first, then the sources, guarded
  * - deletetasks.ts a delete across notes, one guarded write each
