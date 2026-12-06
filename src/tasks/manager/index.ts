@@ -112,8 +112,12 @@ async function openTaskManager(app: App, state?: ManagerState): Promise<void> {
     if (!leaf) {
         leaf = app.workspace.getLeaf('tab');
         await leaf.setViewState({ type: TASK_MANAGER_VIEW, active: true, state: state as Record<string, unknown> | undefined });
-    } else if (state && leaf.view instanceof TaskManagerView) {
-        await leaf.view.setState(state, { history: false });
+    } else if (state) {
+        // A tab that hasn't been shown since Obsidian started holds a
+        // placeholder until it is loaded, and loading it sets its saved
+        // state: the link's comes after that.
+        await leaf.loadIfDeferred();
+        if (leaf.view instanceof TaskManagerView) await leaf.view.setState(state, { history: false });
     }
     await app.workspace.revealLeaf(leaf);
     app.workspace.setActiveLeaf(leaf, { focus: true });

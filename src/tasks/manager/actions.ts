@@ -200,15 +200,29 @@ export async function undoLast(host: ActionHost): Promise<void> {
         }
     }
     // The sources of a move first: they get the tasks back before the
-    // target loses them.
-    const failed: string[] = [];
-    for (const { file, before, after } of [...action.changes].reverse()) {
-        if (!(await writeNote(host.app, file, after, before))) failed.push(file.basename);
+    // target loses them. A note can still change between the check above and
+    // its write; then the undo stops there, before the target loses anything,
+    // and the notes already put back are redone, so it stays all or nothing.
+    const undone: NoteChange[] = [];
+    for (const change of [...action.changes].reverse()) {
+        if (await writeNote(host.app, change.file, change.after, change.before)) {
+            undone.push(change);
+            continue;
+        }
+        const stuck: string[] = [];
+        for (const { file, before, after } of undone.reverse()) {
+            if (!(await writeNote(host.app, file, before, after))) stuck.push(file.basename);
+        }
+        if (stuck.length === 0) {
+            new Notice(`Can't undo: ${change.file.basename} changed since`);
+        } else {
+            // Those notes changed too, so they stay undone. After a move
+            // nothing is lost: their tasks are back, and still in the target.
+            host.undo.pop();
+            new Notice(`Undid ${action.label} only in ${stuck.join(', ')}: ${change.file.basename} changed since`);
+        }
+        return;
     }
     host.undo.pop();
-    new Notice(
-        failed.length === 0
-            ? `Undid: ${action.label}`
-            : `Undid ${action.label} except in ${failed.join(', ')}, which changed`,
-    );
+    new Notice(`Undid: ${action.label}`);
 }

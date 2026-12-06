@@ -1,27 +1,29 @@
 import { Notice } from 'obsidian';
 
 import { type ActionHost, byNote, tasksCount } from './actions';
-import type { KeyedTask } from './cards';
+import type { KeyedTask, TaskKey } from './cards';
 import { deleteTasks as deleteFrom } from './moves';
 import type { NoteChange } from './undo';
 import { readNote, stillThere, writeNote } from './writer';
 
 /**
  * Delete `tasks`, with their subtrees, from their notes: one guarded write
- * per note, all of them one action on the undo stack. `hidden` is how many of
- * them the filter hides, for the notice. True when something was deleted.
+ * per note, all of them one action on the undo stack. `hidden` holds the keys
+ * of those the filter hides, so the notice can count the hidden ones that
+ * went. True when something was deleted.
  *
  * There is no confirmation, as in Gmail: Mod+Z puts the tasks back.
  */
 export async function deleteTasks(
     host: ActionHost,
     tasks: readonly KeyedTask[],
-    hidden: number,
+    hidden: ReadonlySet<TaskKey>,
 ): Promise<boolean> {
     const { app, store } = host;
     const changes: NoteChange[] = [];
     const busy: string[] = [];
     let deleted = 0;
+    let hiddenDeleted = 0;
     let subtasks = 0;
     let missing = 0;
     let quoted = 0;
@@ -47,6 +49,8 @@ export async function deleteTasks(
         changes.push(written);
         deleted += result.found;
         subtasks += result.subtasks;
+        const left = new Set([...result.taken.missing, ...result.taken.quoted]);
+        hiddenDeleted += inNote.filter(({ key, task }) => hidden.has(key) && !left.has(task)).length;
     }
 
     const problems: string[] = [];
@@ -61,7 +65,7 @@ export async function deleteTasks(
     const count = tasksCount(deleted);
     host.undo.push({ label: `deleted ${count}`, changes });
     const along = subtasks === 0 ? '' : ` with ${subtasks} subtask${subtasks === 1 ? '' : 's'}`;
-    const shown = hidden === 0 ? '' : ` (${hidden} hidden)`;
+    const shown = hiddenDeleted === 0 ? '' : ` (${hiddenDeleted} hidden)`;
     new Notice([`Deleted ${count}${along}${shown}`, ...problems].join('; '));
     return true;
 }

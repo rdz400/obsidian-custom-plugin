@@ -92,7 +92,7 @@ export async function remove(view: CommandView): Promise<void> {
     const targets = view.targets();
     if (targets.length === 0) return;
     const visible = new Set(view.visible());
-    const hidden = targets.filter(({ key }) => !visible.has(key)).length;
+    const hidden = new Set(targets.filter(({ key }) => !visible.has(key)).map(({ key }) => key));
     const next = view.selection.after(withSubtasks(view, targets));
     if (!(await deleteTasks(view.host, targets, hidden))) return;
     view.selection.clear();

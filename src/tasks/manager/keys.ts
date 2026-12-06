@@ -2,7 +2,7 @@ import { App, Modifier, Scope } from 'obsidian';
 
 import { GTD_NOTES, type GtdNote } from '../gtdlist';
 
-/** What the task manager's keys do; see the table in view.ts. */
+/** What the task manager's keys do; index.ts lists them. */
 export interface KeyCommands {
     moveCursor(delta: number): void;
     /** Move the cursor a page down (1) or up (-1). */
