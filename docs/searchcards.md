@@ -1,6 +1,6 @@
 # Search results as cards
 
-How a search modal lays out its results: rows that together draw a card, a title line per group, and cells that line up from row to row. "Search projects" and "Search links in this note" are the two examples here. "Search tasks", "Search bullets linking to this note", "Search project milestones" and "Search time records" use the same cards.
+How a search modal lays out its results: rows that together draw a card, a title line per group, and cells that line up from row to row. "Search projects" and "Search links in this note" are the two examples here. "Search tasks", "Search bullets linking to this note", "Search project milestones", "Search time records" and "Search notes linking to this note" use the same cards.
 
 The rules are in `styles.css`, in the block that starts with "Bullets linking to this note".
 
@@ -71,7 +71,7 @@ Used when the results fall into groups: projects by status, tasks by task note, 
 
 ## Ungrouped results: one card
 
-Used when grouping adds nothing, as in "Search links in this note".
+Used when grouping adds nothing, as in "Search links in this note" and "Search notes linking to this note".
 
 - `getSuggestions` remembers the first and last match (`firstRow` and `lastRow`). `renderSuggestion` gives those two rows `is-first-of-note` and `is-last-of-note`. Everything else is the same card as above, without a title.
 - The list has 10px of padding all round.
@@ -80,7 +80,7 @@ Used when grouping adds nothing, as in "Search links in this note".
 
 A row lays out its cells in one of two ways. Which one depends on whether the cells should line up in columns across the rows.
 
-### Columns: CSS grid with subgrid ("Search links in this note")
+### Columns: CSS grid with subgrid ("Search links in this note", "Search notes linking to this note")
 
 The rows form a table: icon, name, folder or address, link count, type.
 
@@ -97,7 +97,7 @@ The rows form a table: icon, name, folder or address, link count, type.
 - The `::before` line spans all the columns too, or it would take up the first cell.
 - **Always create every cell**, even an empty one (a link count of 1 is left blank). A missing cell would shift the cells after it into the wrong column.
 - **Name column**: as wide as the longest name, capped at `max-width: 24em` with an ellipsis, so a long URL can't push the other columns off the edge. The folders then start in one line to the right of the names.
-- **Folder column**: takes what is left (`1fr`), faint (`--text-faint`, `--font-smallest`), cut off with an ellipsis.
+- **Folder column**: takes what is left (`1fr`), faint (`--text-faint`, `--font-smallest`), cut off with an ellipsis. `margin-left: 16px` on top of the column gap keeps it clear of the longest name.
 - **Count**: right-aligned, tabular figures, an icon before the number.
 - **Type pill**: `justify-self: start`, so it is only as wide as its text instead of stretching to the widest pill in the column. 1px of vertical padding, so it doesn't make the row taller.
 - `min-width: 0` on the cells that can be cut off. Without it a grid cell won't shrink below its content.

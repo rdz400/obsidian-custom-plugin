@@ -503,7 +503,12 @@
     flex: 0 1 8em;
 }
 
-/* Backlink search modal ("Search notes linking to this note" command). */
+/*
+ * Rows that float on their own, each a small card: "Show recently created
+ * notes", "Switch to open tab", "Show outline of this note" and "Move line(s) to
+ * heading". They started as the backlink search's rows, hence the name; that
+ * search now has the table below ("Search notes linking to this note").
+ */
 
 .ronald-backlink-search .prompt-results {
     padding: 10px;
@@ -547,29 +552,6 @@
     margin-left: 24px;
     font-size: var(--font-smallest);
     color: var(--text-faint);
-}
-
-/*
- * Link count, sitting between the note name and the type pill and carrying the
- * `margin-left: auto` that pushes both to the right edge. Rendered on every
- * row, single-link ones included, and given a fixed width so the pills beside
- * them line up; see the project search for the same reasoning.
- */
-.ronald-backlink-count {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px;
-    width: 3em;
-    font-size: var(--font-smallest);
-    font-weight: var(--font-medium);
-    color: var(--text-muted);
-}
-
-.ronald-backlink-count .svg-icon {
-    width: 12px;
-    height: 12px;
 }
 
 .ronald-backlink-type {
@@ -635,7 +617,8 @@
  * milestones") borrow these cards, one per project, the project search
  * ("Search projects") one per status and the task search ("Search tasks")
  * one per task note. The links in this note ("Search links
- * in this note") are one card without a title.
+ * in this note") and the notes linking to it ("Search notes linking to this
+ * note") are one card without a title.
  * docs/searchcards.md describes the layout.
  */
 .ronald-bullet-backlinks .prompt-results,
@@ -704,6 +687,7 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink,
 .ronald-project-search .suggestion-item.ronald-project-match,
 .ronald-project-task-search .suggestion-item.ronald-project-task,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match,
 .ronald-task-search .suggestion-item.ronald-task-match,
 .ronald-time-history .suggestion-item.ronald-time-history-record {
@@ -720,6 +704,7 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-first-of-note,
 .ronald-project-search .suggestion-item.ronald-project-match.is-first-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-first-of-note,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink.is-first-of-note,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-first-of-note,
 .ronald-task-search .suggestion-item.ronald-task-match.is-first-of-note,
 .ronald-time-history .suggestion-item.ronald-time-history-record.is-first-of-note {
@@ -732,6 +717,7 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-last-of-note,
 .ronald-project-search .suggestion-item.ronald-project-match.is-last-of-note,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-last-of-note,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink.is-last-of-note,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-last-of-note,
 .ronald-task-search .suggestion-item.ronald-task-match.is-last-of-note,
 .ronald-time-history .suggestion-item.ronald-time-history-record.is-last-of-note {
@@ -745,6 +731,7 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink.is-selected,
 .ronald-project-search .suggestion-item.ronald-project-match.is-selected,
 .ronald-project-task-search .suggestion-item.ronald-project-task.is-selected,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink.is-selected,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match.is-selected,
 .ronald-task-search .suggestion-item.ronald-task-match.is-selected,
 .ronald-time-history .suggestion-item.ronald-time-history-record.is-selected {
@@ -755,6 +742,7 @@
 .ronald-bullet-backlinks .suggestion-item.ronald-bullet-backlink:not(.is-first-of-note)::before,
 .ronald-project-search .suggestion-item.ronald-project-match:not(.is-first-of-note)::before,
 .ronald-project-task-search .suggestion-item.ronald-project-task:not(.is-first-of-note)::before,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink:not(.is-first-of-note)::before,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match:not(.is-first-of-note)::before,
 .ronald-task-search .suggestion-item.ronald-task-match:not(.is-first-of-note)::before,
 .ronald-time-history .suggestion-item.ronald-time-history-record:not(.is-first-of-note)::before {
@@ -793,15 +781,16 @@
 }
 
 /*
- * Outgoing link search ("Search links in this note"): one of the bullets
- * search's cards above, without a title, whose rows form a table: icon, name,
- * folder or address, link count and type. The columns are set on the list and
- * every row takes them over as a subgrid, so a cell sits at the same spot in
- * each row.
+ * Link searches ("Search links in this note", "Search notes linking to this
+ * note"): one of the bullets search's cards above, without a title, whose
+ * rows form a table: icon, name, folder or address, link count and type. The
+ * columns are set on the list and every row takes them over as a subgrid, so a
+ * cell sits at the same spot in each row.
  *
  * The name column is as wide as the longest name, up to a cap, so the folders
  * start in one line right of the names; the folder column takes what is left.
  */
+.ronald-note-backlinks .prompt-results,
 .ronald-outgoing-search .prompt-results {
     display: grid;
     padding: 10px;
@@ -809,11 +798,14 @@
     align-content: start;
 }
 
+.ronald-note-backlinks .prompt-results > *,
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink::before,
 .ronald-outgoing-search .prompt-results > *,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match::before {
     grid-column: 1 / -1;
 }
 
+.ronald-note-backlinks .suggestion-item.ronald-note-backlink,
 .ronald-outgoing-search .suggestion-item.ronald-outgoing-match {
     display: grid;
     grid-template-columns: subgrid;
@@ -821,11 +813,13 @@
     column-gap: 8px;
 }
 
+.ronald-note-backlink-icon,
 .ronald-outgoing-icon {
     display: flex;
     color: var(--text-muted);
 }
 
+.ronald-note-backlink-icon .svg-icon,
 .ronald-outgoing-icon .svg-icon {
     width: 14px;
     height: 14px;
@@ -835,6 +829,7 @@
  * A URL is far longer than a note name, so the name is cut off at its cap
  * instead of pushing the other columns off the right edge.
  */
+.ronald-note-backlink-name,
 .ronald-outgoing-name {
     min-width: 0;
     max-width: 24em;
@@ -844,9 +839,14 @@
     white-space: nowrap;
 }
 
-/* The folder, or the address of a website, right of the name. */
+/*
+ * The folder, or the address of a website, right of the name. The margin adds
+ * to the column gap, so the longest name doesn't run into its folder.
+ */
+.ronald-note-backlink-path,
 .ronald-outgoing-path {
     min-width: 0;
+    margin-left: 16px;
     overflow: hidden;
     font-size: var(--font-smallest);
     color: var(--text-faint);
@@ -854,6 +854,7 @@
     white-space: nowrap;
 }
 
+.ronald-note-backlink-count,
 .ronald-outgoing-count {
     display: flex;
     align-items: center;
@@ -865,6 +866,7 @@
     font-variant-numeric: tabular-nums;
 }
 
+.ronald-note-backlink-count .svg-icon,
 .ronald-outgoing-count .svg-icon {
     width: 12px;
     height: 12px;
@@ -875,6 +877,7 @@
  * column starts but is only as wide as its text: a grid cell would otherwise
  * stretch it to the widest pill in the list.
  */
+.ronald-note-backlinks .ronald-backlink-type,
 .ronald-outgoing-search .ronald-backlink-type {
     justify-self: start;
     padding-block: 1px;
@@ -899,7 +902,7 @@
  * The creation date, sitting between the note name and the type pill and
  * carrying the `margin-left: auto` that pushes both to the right edge. Given a
  * fixed width so the pills beside them line up down the list, the way the
- * backlink search's link count is.
+ * project search's open-task count is.
  */
 .ronald-recent-date {
     margin-left: auto;
