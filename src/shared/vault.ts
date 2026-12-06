@@ -1,5 +1,7 @@
 import { App, TFile, normalizePath } from 'obsidian';
 
+import { textToAppend } from './markdown';
+
 /** Folder configured in the core "Templates" plugin, or null if unset/disabled. */
 function getTemplatesFolder(app: App): string | null {
     const instance = (app as any).internalPlugins?.getPluginById('templates')?.instance;
@@ -18,12 +20,6 @@ export function templateMatcher(app: App): (file: TFile) => boolean {
     const folder = getTemplatesFolder(app);
     if (folder === null) return () => false;
     return (file) => file.path === folder || file.path.startsWith(`${folder}/`);
-}
-
-/** What to add to `content` to end it with `text` on lines of its own. */
-export function textToAppend(content: string, text: string): string {
-    const separator = content.length > 0 && !content.endsWith('\n') ? '\n' : '';
-    return separator + text + '\n';
 }
 
 /**

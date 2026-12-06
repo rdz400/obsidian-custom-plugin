@@ -1,5 +1,6 @@
 import { placeAfter, sectionInsertAfter, type SectionCache } from '../headingmove';
 import { listItemsFrom, outdent, withoutLines } from '../listblocks';
+import { textToAppend } from '../../shared/markdown';
 import { taskMarker } from '../../shared/taskline';
 import { findTaskLine, type TaskItem } from '../taskitems';
 
@@ -80,12 +81,6 @@ export function findHeading(
     return best;
 }
 
-/** What to add to `content` to end it with `text` on lines of its own, as `textToAppend`. */
-function appended(content: string, text: string): string {
-    const separator = content.length > 0 && !content.endsWith('\n') ? '\n' : '';
-    return separator + text + '\n';
-}
-
 /**
  * `text` with `blocks` put in at `target`, and the lines in `remove` taken
  * out, for a note that is a source of the move too. Undefined when the
@@ -93,9 +88,10 @@ function appended(content: string, text: string): string {
  *
  * A note's end is after all its text. A heading's section ends at the next
  * heading of any level, and the blocks go right below its last line with
- * text, so blank lines before the next heading stay where they are; right
- * below the heading when the section is empty. That is the rule of "Move
- * line(s) to heading".
+ * text, so blank lines before the next heading stay where they are; below
+ * the heading, after a blank line, when the section is empty. That is the
+ * rule of "Move line(s) to heading". A heading that ends the note gets a
+ * blank line below it too.
  */
 export function insertTasks(
     text: string,
@@ -107,7 +103,7 @@ export function insertTasks(
     const lines = text.split('\n');
     if (target.kind === 'note') {
         const kept = withoutLines(lines, new Set(remove)).join('\n');
-        return kept + appended(kept, blocks.join('\n'));
+        return kept + textToAppend(kept, blocks.join('\n'));
     }
     const heading = findHeading(cache, target);
     if (heading === undefined) return undefined;

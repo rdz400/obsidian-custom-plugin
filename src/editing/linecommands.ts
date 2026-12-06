@@ -9,6 +9,7 @@ import {
     restoreCursor,
     selectedLineRange,
 } from '../shared/editor/lines';
+import { isHeading } from '../shared/markdown';
 import { NoteSuggestModal } from '../shared/ui/modals';
 import { appendToNote } from '../shared/vault';
 
@@ -194,6 +195,8 @@ export function moveLinesToEnd(editor: Editor): void {
     const endsEmpty = editor.getLine(lastLine).length === 0;
     const anchor = endsEmpty ? lastLine - 1 : lastLine;
     const anchorEnd = { line: anchor, ch: editor.getLine(anchor).length };
+    // A heading that ends the note gets a blank line between it and the text.
+    const gap = isHeading(editor.getLine(anchor)) ? '\n' : '';
 
     // Both changes are applied as one transaction so a single undo reverts the
     // whole move. Their positions are relative to the document as it is now,
@@ -201,7 +204,7 @@ export function moveLinesToEnd(editor: Editor): void {
     editor.transaction({
         changes: [
             removalChange(editor, from, to),
-            { from: anchorEnd, to: anchorEnd, text: '\n' + text },
+            { from: anchorEnd, to: anchorEnd, text: '\n' + gap + text },
         ],
     });
 

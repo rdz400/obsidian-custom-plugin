@@ -83,12 +83,18 @@ test('insertTasks adds the blocks after the last line with text of a section', (
     );
 });
 
-test('insertTasks puts the blocks right below a heading with an empty section', () => {
+test('insertTasks puts the blocks a blank line below a heading with an empty section', () => {
     const thuis: MoveTarget = { kind: 'heading', level: 2, text: 'Thuis', line: 6 };
     assert.equal(
         insertTasks(today, cacheOf(today), thuis, ['- [ ] Een']),
-        ['# Vandaag', '- [ ] Bel', '', '## Werk', '- [ ] Mail', '', '## Thuis', '- [ ] Een', ''].join('\n'),
+        ['# Vandaag', '- [ ] Bel', '', '## Werk', '- [ ] Mail', '', '## Thuis', '', '- [ ] Een', ''].join('\n'),
     );
+});
+
+test('insertTasks leaves a blank line below a heading that ends the note', () => {
+    for (const text of ['## Inbox', '## Inbox\n']) {
+        assert.equal(insertTasks(text, cacheOf(text), { kind: 'note' }, ['- [ ] Een']), '## Inbox\n\n- [ ] Een\n');
+    }
 });
 
 test('insertTasks finds a heading that moved, and gives up when it is gone', () => {

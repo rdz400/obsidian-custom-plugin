@@ -2,7 +2,7 @@ import { App, Editor, Notice, TFile } from 'obsidian';
 
 import { restoreCursor, selectedLineRange } from '../shared/editor/lines';
 import { freshCache } from '../shared/editor/freshcache';
-import { textToAppend } from '../shared/vault';
+import { textToAppend } from '../shared/markdown';
 import type RonaldPlugin from '../main';
 import { listItemLines, outdent, withoutLines } from './listblocks';
 import { GTD_NOTES } from './gtdlist';

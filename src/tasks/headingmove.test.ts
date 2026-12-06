@@ -65,11 +65,12 @@ test('moveUnderHeading stops a section at a deeper heading', () => {
     );
 });
 
-test('moveUnderHeading puts tasks right below a heading with nothing under it', () => {
+test('moveUnderHeading puts tasks a blank line below a heading with nothing under it', () => {
     assert.equal(
         move(note, 8, 8, 0),
         [
             '# Taken',
+            '',
             '- [ ] Ooit',
             '',
             '## Werk',
@@ -163,4 +164,14 @@ test('moveUnderHeading moves to the last heading in a note without a final newli
 
 test('moveUnderHeading moves nothing when no list item is selected', () => {
     assert.equal(move(note, 0, 1, 10), undefined);
+});
+
+test('moveUnderHeading leaves a blank line below a heading that ends the note', () => {
+    const text = ['## Werk', '- [ ] Mail', '', '## Thuis'].join('\n');
+    assert.equal(move(text, 1, 1, 3), ['## Werk', '', '## Thuis', '', '- [ ] Mail'].join('\n'));
+});
+
+test('moveUnderHeading leaves the only task right below its own heading where it is', () => {
+    const text = ['## Werk', '- [ ] Mail', '', '## Thuis', ''].join('\n');
+    assert.equal(move(text, 1, 1, 0), text);
 });

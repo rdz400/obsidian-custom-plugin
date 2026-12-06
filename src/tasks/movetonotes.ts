@@ -3,7 +3,7 @@ import { App, Editor, Notice, TFile } from 'obsidian';
 import { restoreCursor } from '../shared/editor/lines';
 import { freshCache } from '../shared/editor/freshcache';
 import type { TaskSettings } from './settings';
-import { textToAppend } from '../shared/vault';
+import { textToAppend } from '../shared/markdown';
 import { GTD_NOTES } from './gtdnotes';
 import { takeByDestination } from './reorder';
 import { Move } from './undomove';

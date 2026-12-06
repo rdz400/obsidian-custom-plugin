@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMissing, linksOnLine, tagsOnLine } from './markdown';
+import { addMissing, isHeading, linksOnLine, tagsOnLine, textToAppend } from './markdown';
 
 test('linksOnLine gives the target of each link', () => {
     assert.deepEqual(linksOnLine('- [ ] Bel [[jan]] over [[260901-tuin]]'), ['jan', '260901-tuin']);
@@ -25,4 +25,26 @@ test('tagsOnLine gives the tags lower case without #', () => {
 
 test('addMissing appends only what is new, keeping the order', () => {
     assert.deepEqual(addMissing(['a', 'b'], ['b', 'c', 'a', 'd']), ['a', 'b', 'c', 'd']);
+});
+
+test('isHeading tells ATX headings from other lines', () => {
+    assert.ok(isHeading('## Werk'));
+    assert.ok(isHeading('#'));
+    assert.ok(isHeading('###### Diep'));
+    assert.ok(!isHeading('#tag'));
+    assert.ok(!isHeading('####### Te diep'));
+    assert.ok(!isHeading('- [ ] ## Geen kop'));
+    assert.ok(!isHeading(''));
+});
+
+test('textToAppend puts text on lines of its own', () => {
+    assert.equal(textToAppend('', '- [ ] Een'), '- [ ] Een\n');
+    assert.equal(textToAppend('- [ ] Bel', '- [ ] Een'), '\n- [ ] Een\n');
+    assert.equal(textToAppend('- [ ] Bel\n', '- [ ] Een'), '- [ ] Een\n');
+});
+
+test('textToAppend leaves a blank line below a heading that ends the note', () => {
+    assert.equal(textToAppend('## Inbox', '- [ ] Een'), '\n\n- [ ] Een\n');
+    assert.equal(textToAppend('## Inbox\n', '- [ ] Een'), '\n- [ ] Een\n');
+    assert.equal(textToAppend('## Inbox\n\n', '- [ ] Een'), '- [ ] Een\n');
 });

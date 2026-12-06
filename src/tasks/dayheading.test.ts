@@ -26,3 +26,8 @@ test('underHeading adds the heading when another one came after it', () => {
     const content = `${heading}\n\n- [ ] Eerder\n\n## Later\n\n- [ ] Iets\n`;
     assert.equal(underHeading(content, heading, tasks), `\n${heading}\n\n${tasks}\n`);
 });
+
+test('underHeading leaves a blank line below the heading when the note ends with it', () => {
+    assert.equal(underHeading(`- [ ] Een\n\n${heading}\n`, heading, tasks), `\n${tasks}\n`);
+    assert.equal(underHeading(`- [ ] Een\n\n${heading}`, heading, tasks), `\n\n${tasks}\n`);
+});

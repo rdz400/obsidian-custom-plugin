@@ -4,7 +4,7 @@ import { EditorView } from '@codemirror/view';
 import { App, Editor, MarkdownView, Notice, TFile } from 'obsidian';
 
 import { changedRange, replaceChanged } from '../shared/editor/lines';
-import { textToAppend } from '../shared/vault';
+import { textToAppend } from '../shared/markdown';
 
 /**
  * Undo and redo for moving lines to other notes.

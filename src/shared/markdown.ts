@@ -24,3 +24,21 @@ export function tagsOnLine(raw: string): string[] {
 export function addMissing(into: string[], extra: string[]): string[] {
     return [...into, ...extra.filter((entry) => !into.includes(entry))];
 }
+
+/** Whether `line` is an ATX heading: `## Werk`, or a bare `##`. */
+export function isHeading(line: string): boolean {
+    return /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line);
+}
+
+/**
+ * What to add to `content` to end it with `text` on lines of its own. A
+ * heading that ends `content` gets a blank line between it and `text`, as
+ * Markdown is usually written, rather than `text` right below it.
+ */
+export function textToAppend(content: string, text: string): string {
+    const separator = content.length > 0 && !content.endsWith('\n') ? '\n' : '';
+    const lines = (content + separator).split('\n');
+    const last = lines[lines.length - 2];
+    const gap = last !== undefined && isHeading(last) ? '\n' : '';
+    return separator + gap + text + '\n';
+}

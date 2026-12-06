@@ -1,5 +1,6 @@
 import type { CachedMetadata } from 'obsidian';
 
+import { isHeading } from '../shared/markdown';
 import { listItemLines, outdent, withoutLines } from './listblocks';
 
 /** The parts of the metadata cache read here; it must describe exactly the text. */
@@ -13,7 +14,8 @@ export type SectionCache = Pick<CachedMetadata, 'listItems' | 'headings'>;
  * The section ends at the next heading of any level, so a move to "## Werk"
  * never lands under its "### Later". The items go right below the section's
  * last line with text, so blank lines before the next heading stay where they
- * are, and right below the heading when the section has none. Like a move to
+ * are, and below the heading after a blank line when the section has none,
+ * rather than right below it. Like a move to
  * another note, a subtask moved without its parent is outdented to the top.
  */
 export function moveUnderHeading(
@@ -62,13 +64,26 @@ export function sectionInsertAfter(
 
 /**
  * `lines` with `taken` put in after line `after`, and the lines in `moved`
- * taken out, closing up gaps as `withoutLines` does.
+ * taken out, closing up gaps as `withoutLines` does. When `after` is a
+ * heading, a blank line goes between it and `taken`, unless `taken` is right
+ * below it already: a move that leaves the lines where they are changes nothing.
  *
  * The items go in first and the originals come out after, so the removal can
  * close up gaps the way a move to another note does. `after` is a line that
  * stays, so the two never touch.
  */
 export function placeAfter(
+    lines: readonly string[],
+    after: number,
+    taken: readonly string[],
+    moved: ReadonlySet<number>,
+): string[] {
+    const plain = insertAfter(lines, after, taken, moved);
+    if (!isHeading(lines[after] ?? '') || plain.join('\n') === lines.join('\n')) return plain;
+    return insertAfter(lines, after, ['', ...taken], moved);
+}
+
+function insertAfter(
     lines: readonly string[],
     after: number,
     taken: readonly string[],
