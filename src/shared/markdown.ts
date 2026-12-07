@@ -20,6 +20,29 @@ export function tagsOnLine(raw: string): string[] {
     return Array.from(raw.matchAll(TAG_RE)).map((m) => (m[1] as string).toLowerCase());
 }
 
+/**
+ * A block id ending a line: whitespace, `^`, the id, then only whitespace.
+ * Obsidian itself allows no `_` in an id; reading one as an id anyway only
+ * keeps a little more text last, which is the safe side.
+ */
+const BLOCK_ID_RE = /\s+\^([\w-]+)\s*$/;
+
+/**
+ * The block id ending `line` (`^abc123`, which links point to), without the
+ * `^`, and where it starts: at the whitespace before it. Undefined when the
+ * line has none; `Bel ^abc morgen` has none.
+ */
+export function blockIdOf(line: string): { id: string; from: number } | undefined {
+    const match = BLOCK_ID_RE.exec(line);
+    return match ? { id: match[1]!, from: match.index } : undefined;
+}
+
+/** `line` without its block id and the whitespace before it. */
+export function withoutBlockId(line: string): string {
+    const block = blockIdOf(line);
+    return block ? line.slice(0, block.from) : line;
+}
+
 /** Append the entries of `extra` that `into` doesn't already have. */
 export function addMissing(into: string[], extra: string[]): string[] {
     return [...into, ...extra.filter((entry) => !into.includes(entry))];

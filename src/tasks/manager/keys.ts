@@ -28,6 +28,10 @@ export interface KeyCommands {
     toggleNote(note: GtdNote['id']): void;
     /** Toggle the tag chip a digit press is for; true when there is one. */
     chip(event: KeyboardEvent): boolean;
+    /** Show or hide the headings without visible tasks. */
+    toggleEmptyHeadings(): void;
+    /** Clear the query, every chip and the heading filter. */
+    clearFilters(): void;
 }
 
 /** Whether a text field has the focus, where keys type rather than act. */
@@ -93,6 +97,8 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'o', () => run.open(false));
     bind(['Mod'], 'Enter', () => run.open(true));
     bind([], '/', () => run.focusSearch());
+    bind([], 'e', () => run.toggleEmptyHeadings());
+    bind([], '0', () => run.clearFilters());
     bind(['Mod'], 'z', () => run.undo());
     // The chips by plain keys in the list: the GTD notes by their home row
     // letters, as in "Switch to GTD note", the tags by their place in the row.

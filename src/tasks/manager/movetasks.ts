@@ -2,6 +2,7 @@ import { Notice, TFile } from 'obsidian';
 
 import { withoutLines } from '../listblocks';
 import { type ActionHost, byNote, tasksCount } from './actions';
+import { blockIdsIn, blockLinks, linkedBlocks } from './blocklinks';
 import type { KeyedTask } from './cards';
 import { insertTasks, type MoveTarget, type Stay, staysFor, takeTasks, type Taken } from './moves';
 import type { NoteChange } from './undo';
@@ -132,12 +133,21 @@ export async function moveTasks(
     changes.push(written);
 
     const leftIn: string[] = [];
+    const unlinked: string[] = [];
     for (const { note, taken } of sources) {
         if (note.file === file) continue;
-        const rest = withoutLines(note.text.split('\n'), taken.lines).join('\n');
+        const lines = note.text.split('\n');
+        const rest = withoutLines(lines, taken.lines).join('\n');
         const out = await writeNote(app, note.file, note.text, rest);
-        if (out) changes.push(out);
-        else leftIn.push(note.file.basename);
+        if (!out) {
+            leftIn.push(note.file.basename);
+            continue;
+        }
+        changes.push(out);
+        // Links to a block that left its note point at a line that isn't there.
+        const ids = blockIdsIn([...taken.lines].map((line) => lines[line] ?? ''));
+        const linked = linkedBlocks(app, note.file, ids);
+        if (linked > 0) unlinked.push(`${blockLinks(linked)} still point to ${note.file.basename}`);
     }
 
     const count = tasksCount(sources.reduce((sum, source) => sum + source.found, 0));
@@ -147,6 +157,6 @@ export async function moveTasks(
         leftIn.length > 0
             ? `Copied to ${name} but left in ${leftIn.join(', ')} too: ${leftIn.join(', ')} changed`
             : `Moved ${count} to ${name}`;
-    new Notice([message, ...all].join('; '));
+    new Notice([message, ...all, ...unlinked].join('; '));
     return true;
 }

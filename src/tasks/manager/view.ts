@@ -1,14 +1,15 @@
-import { ItemView, Platform, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { ItemView, MarkdownView, Platform, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
+import { isTaskNote } from '../../shared/tasknotes';
 import { wantsNewTab } from '../../shared/ui/openfile';
-import { type TaskItem, taskBody } from '../taskitems';
+import { editableBody, type TaskItem } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
 import { buildCards, headingChoices, headingName, type KeyedTask, listedTasks, listedUnder, type TaskKey } from './cards';
 import { clear, type CommandView, openMove, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
-import { FilterHeader, type ManagerState, managerState } from './header';
+import { FilterHeader, type ManagerState, managerState, type ViewState } from './header';
 import { HeadingModal } from './headingmodal';
 import { managerScope } from './keys';
 import { TaskList } from './list';
@@ -34,8 +35,15 @@ export class TaskManagerView extends ItemView {
     private readonly store: TaskNoteStore;
     private readonly selection = new Selection();
     private readonly undo = new UndoStack();
-    /** Tasks ticked off here, shown until the filter changes. */
-    private readonly keepVisible = new Set<TaskKey>();
+    /**
+     * Tasks ticked off here, by note path, under the key they had while open:
+     * left out of the list until their note is read again (§3.7).
+     */
+    private readonly ticked = new Map<string, Set<TaskKey>>();
+    /** Whether every heading shows while the list is unfiltered. */
+    private emptyHeadings = true;
+    private pendingEmptyHeadings: boolean | undefined;
+    private catchingUp = false;
     /** Tasks the view changed, under their new key, until the store reads them. */
     private readonly changed = new Map<TaskKey, TaskItem>();
     private readonly host: ActionHost;
@@ -45,6 +53,7 @@ export class TaskManagerView extends ItemView {
     private hintEl: HTMLElement | undefined;
     private bar: FloatingBar | undefined;
     private undoEl!: HTMLElement;
+    private filtersEl!: HTMLElement;
     /** Every listed task's place in card order, filtered out or not. */
     private order = new Map<TaskKey, number>();
     private renderTimer: number | undefined;
@@ -59,12 +68,17 @@ export class TaskManagerView extends ItemView {
         private readonly recency: TabRecency,
     ) {
         super(leaf);
-        this.store = new TaskNoteStore(this.app, () => this.plugin.settings, (reload) => this.schedule(reload));
+        this.store = new TaskNoteStore(this.app, () => this.plugin.settings, (reload, path) => {
+            // The note is read again: from now on its parse decides.
+            if (path !== undefined) this.ticked.delete(path);
+            this.schedule(reload);
+        });
         this.host = {
             app: this.app,
             store: this.store,
             undo: this.undo,
-            rekey: (from, to, task, keep) => this.rekey(from, to, task, keep),
+            rekey: (from, to, task) => this.rekey(from, to, task),
+            hide: (file, keys) => this.hide(file, keys),
         };
         this.commands = {
             host: this.host,
@@ -110,11 +124,14 @@ export class TaskManagerView extends ItemView {
         } else {
             this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
         }
-        // Each action goes before the ones added earlier: to overview, to Later, undo.
+        // Each action goes before the ones added earlier: clear filters, to
+        // overview, to Later, undo.
         this.undoEl = this.addAction('undo-2', 'Undo', () => void this.runUndo());
         this.addAction('arrow-down-to-line', 'Move today to Later (b)', () => void clear(this.commands, 'later'));
         this.addAction('sunset', 'Move today to overview (c)', () => void clear(this.commands, 'overview'));
+        this.filtersEl = this.addAction('filter-x', 'Clear filters (0)', () => this.header.clearFilters());
         this.wireClicks();
+        this.wireCatchUp();
 
         this.scope = managerScope(this.app, this.header.search.inputEl, {
             moveCursor: (delta) => this.moveCursor(delta),
@@ -135,13 +152,17 @@ export class TaskManagerView extends ItemView {
             focusList: () => this.list.el.focus(),
             chip: (event) => this.header.chipKey(event),
             toggleNote: (note) => this.header.toggleNote(note),
+            toggleEmptyHeadings: () => this.toggleEmptyHeadings(),
+            clearFilters: () => this.header.clearFilters(),
         });
 
         this.store.register(this);
         await this.store.load();
         this.ready = true;
-        if (this.pendingState) this.header.setState(this.pendingState);
+        if (this.pendingEmptyHeadings !== undefined) this.emptyHeadings = this.pendingEmptyHeadings;
+        if (this.pendingState) this.header.setFilters(this.pendingState);
         this.pendingState = undefined;
+        this.pendingEmptyHeadings = undefined;
         this.render();
         this.list.el.focus();
     }
@@ -153,17 +174,26 @@ export class TaskManagerView extends ItemView {
     }
 
     getState(): Record<string, unknown> {
-        const state = this.ready ? this.header.state() : this.pendingState;
+        const filters = this.ready ? this.header.state() : this.pendingState;
+        const emptyHeadings = this.ready ? this.emptyHeadings : (this.pendingEmptyHeadings ?? this.emptyHeadings);
+        const state: Partial<ViewState> = { ...filters, emptyHeadings };
         return { ...super.getState(), ...state };
     }
 
+    /**
+     * The filters of `state`, all four, and empty headings when it has them:
+     * a link (§2.12) sets only the filters.
+     */
     async setState(state: unknown, result: ViewStateResult): Promise<void> {
+        const shown = (state as { emptyHeadings?: unknown } | null)?.emptyHeadings;
+        const emptyHeadings = typeof shown === 'boolean' ? shown : undefined;
         if (this.ready) {
-            this.header.setState(managerState(state));
-            // Setting the search field draws nothing by itself.
-            this.filterChanged();
+            if (emptyHeadings !== undefined) this.emptyHeadings = emptyHeadings;
+            // Draws the list, also when no filter changed.
+            this.header.setFilters(managerState(state));
         } else {
             this.pendingState = managerState(state);
+            this.pendingEmptyHeadings = emptyHeadings;
         }
         await super.setState(state, result);
     }
@@ -175,8 +205,33 @@ export class TaskManagerView extends ItemView {
 
     private filterChanged(): void {
         if (!this.ready) return;
-        this.keepVisible.clear();
         this.app.workspace.requestSaveLayout();
+        this.render();
+    }
+
+    /** Show or hide the headings without visible tasks (`e`). */
+    private toggleEmptyHeadings(): void {
+        this.emptyHeadings = !this.emptyHeadings;
+        this.filterChanged();
+    }
+
+    /** Every task ticked off here whose note hasn't been read again since. */
+    private tickedKeys(): Set<TaskKey> {
+        return new Set([...this.ticked.values()].flatMap((keys) => [...keys]));
+    }
+
+    /**
+     * The view ticked off `keys` in `file`, and the write went through: the
+     * tasks leave the list and the selection now, without waiting for the
+     * note to be read again.
+     */
+    private hide(file: TFile, keys: readonly TaskKey[]): void {
+        const hidden = this.ticked.get(file.path) ?? new Set<TaskKey>();
+        for (const key of keys) {
+            hidden.add(key);
+            this.selection.selected.delete(key);
+        }
+        this.ticked.set(file.path, hidden);
         this.render();
     }
 
@@ -192,6 +247,7 @@ export class TaskManagerView extends ItemView {
             this.reloadPending = false;
             await this.store.load();
             this.changed.clear();
+            this.ticked.clear();
         }
         this.render();
     }
@@ -201,11 +257,12 @@ export class TaskManagerView extends ItemView {
         if (!this.ready || this.editing) return;
         const notes = this.store.snapshots();
         const heading = this.header.headingFilter;
-        const listed = notes.flatMap((note) => listedTasks(note, this.keepVisible));
+        const ticked = this.tickedKeys();
+        const listed = notes.flatMap((note) => listedTasks(note, ticked));
         this.order = new Map(notes.flatMap((note) => note.keys).map((key, i) => [key, i]));
         for (const key of this.changed.keys()) if (this.store.task(key)) this.changed.delete(key);
 
-        const under = notes.flatMap((note) => listedUnder(note, heading, this.keepVisible));
+        const under = notes.flatMap((note) => listedUnder(note, heading, ticked));
         this.header.setCounts(under.map(({ task }) => task));
 
         const { taskFolder } = this.plugin.settings;
@@ -214,7 +271,7 @@ export class TaskManagerView extends ItemView {
                 ? ['Set ', { strong: 'Task notes folder' }, ' in settings']
                 : [listed.length === 0 ? 'No open tasks' : 'No tasks match'];
         this.list.draw(
-            buildCards(notes, this.header.filter(), heading, this.keepVisible),
+            buildCards(notes, this.header.filter(), heading, ticked, this.emptyHeadings),
             empty,
             (file, line, event) => this.openAt(file, line, wantsNewTab(event)),
             (line, event) => this.headingClicked(line, event),
@@ -230,8 +287,8 @@ export class TaskManagerView extends ItemView {
         const count = this.selection.selected.size;
         if (this.hintEl) renderHint(this.hintEl, count, this.selection.hiddenCount());
         this.bar?.update(count);
-        this.undoEl.toggleClass('is-disabled', this.undo.size === 0);
-        this.undoEl.setAttribute('aria-disabled', String(this.undo.size === 0));
+        disable(this.undoEl, this.undo.size === 0);
+        disable(this.filtersEl, !this.header.isFiltered());
     }
 
     private paintAfter(change: () => void): void {
@@ -266,11 +323,10 @@ export class TaskManagerView extends ItemView {
     }
 
     /** A line the view changed: the task goes by its new key from now on. */
-    private rekey(from: TaskKey, to: TaskKey, task: TaskItem, keep: boolean): void {
+    private rekey(from: TaskKey, to: TaskKey, task: TaskItem): void {
         this.selection.rekey(from, to);
-        if (this.keepVisible.delete(from) || keep) this.keepVisible.add(to);
         this.changed.set(to, task);
-        this.list.rekey(from, to, task.done);
+        this.list.rekey(from, to);
     }
 
     /** What a command acts on: the selection in list order, or the cursor task. */
@@ -296,7 +352,8 @@ export class TaskManagerView extends ItemView {
         const row = this.list.row(key);
         if (key === undefined || !task || !row || this.editing) return;
         this.editing = true;
-        const body = taskBody(task.raw);
+        // Without the block id, which saving puts back (§2.16).
+        const body = editableBody(task.raw);
         editRow(row, body, (text) => {
             this.editing = false;
             this.list.el.focus();
@@ -308,7 +365,7 @@ export class TaskManagerView extends ItemView {
 
     /** Ask which heading to filter on; "All headings" clears the filter. */
     private pickHeading(): void {
-        const choices = headingChoices(this.store.snapshots(), this.header.filter(), this.keepVisible);
+        const choices = headingChoices(this.store.snapshots(), this.header.filter(), this.tickedKeys());
         const active = this.header.headingFilter !== undefined;
         new HeadingModal(this.app, choices, active, (heading) => this.header.setHeading(heading)).open();
     }
@@ -369,6 +426,35 @@ export class TaskManagerView extends ItemView {
         });
     }
 
+    /**
+     * Catch up on typing not saved yet: when the view comes to the front, or
+     * its list gets the focus, every editor of a task note whose text isn't
+     * on disk yet is saved, so the list shows what the notes hold (§4.5).
+     */
+    private wireCatchUp(): void {
+        this.registerEvent(
+            this.app.workspace.on('active-leaf-change', (leaf) => {
+                if (leaf === this.leaf) void this.catchUp();
+            }),
+        );
+        this.registerDomEvent(this.list.el, 'focus', () => void this.catchUp());
+    }
+
+    private async catchUp(): Promise<void> {
+        if (this.catchingUp) return;
+        this.catchingUp = true;
+        try {
+            const folder = this.plugin.settings.taskFolder;
+            for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+                const view = leaf.view;
+                if (!(view instanceof MarkdownView) || !view.file || !isTaskNote(view.file, folder)) continue;
+                if (view.editor.getValue() !== (await this.app.vault.cachedRead(view.file))) await view.save();
+            }
+        } finally {
+            this.catchingUp = false;
+        }
+    }
+
     /** A long press on the phone opens the task's note at its line, or the note at a heading. */
     private longPress(row: HTMLElement): void {
         const heading = this.list.headingOf(row);
@@ -377,4 +463,10 @@ export class TaskManagerView extends ItemView {
         const task = key === undefined ? undefined : this.taskOf(key);
         if (task) this.openAt(task.file, task.line, false);
     }
+}
+
+/** Mark a header action enabled or disabled, for the eye and for screen readers. */
+function disable(action: HTMLElement, disabled: boolean): void {
+    action.toggleClass('is-disabled', disabled);
+    action.setAttribute('aria-disabled', String(disabled));
 }

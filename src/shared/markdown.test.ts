@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMissing, isHeading, linksOnLine, tagsOnLine, textToAppend } from './markdown';
+import { addMissing, blockIdOf, isHeading, linksOnLine, tagsOnLine, textToAppend, withoutBlockId } from './markdown';
 
 test('linksOnLine gives the target of each link', () => {
     assert.deepEqual(linksOnLine('- [ ] Bel [[jan]] over [[260901-tuin]]'), ['jan', '260901-tuin']);
@@ -47,4 +47,23 @@ test('textToAppend leaves a blank line below a heading that ends the note', () =
     assert.equal(textToAppend('## Inbox', '- [ ] Een'), '\n\n- [ ] Een\n');
     assert.equal(textToAppend('## Inbox\n', '- [ ] Een'), '\n- [ ] Een\n');
     assert.equal(textToAppend('## Inbox\n\n', '- [ ] Een'), '- [ ] Een\n');
+});
+
+test('blockIdOf finds an id at the end of a line, after whitespace', () => {
+    assert.deepEqual(blockIdOf('- [ ] Bel #prio ^abc123'), { id: 'abc123', from: 15 });
+    assert.deepEqual(blockIdOf('- [ ] Bel\t^abc-1  '), { id: 'abc-1', from: 9 });
+    assert.deepEqual(blockIdOf('- [ ] Bel ^a_b\r'), { id: 'a_b', from: 9 });
+});
+
+test('blockIdOf finds none in the middle, glued to a word, or without an id', () => {
+    assert.equal(blockIdOf('- [ ] Bel ^abc morgen'), undefined);
+    assert.equal(blockIdOf('- [ ] Bel^abc'), undefined);
+    assert.equal(blockIdOf('- [ ] Bel ^'), undefined);
+    assert.equal(blockIdOf('- [ ] 2^10 ^ab.c'), undefined);
+});
+
+test('withoutBlockId drops the id and the whitespace before it', () => {
+    assert.equal(withoutBlockId('- [ ] Bel #prio ^abc123'), '- [ ] Bel #prio');
+    assert.equal(withoutBlockId('- [ ] Bel  \t^abc '), '- [ ] Bel');
+    assert.equal(withoutBlockId('- [ ] Bel ^abc morgen'), '- [ ] Bel ^abc morgen');
 });

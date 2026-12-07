@@ -102,13 +102,12 @@ export class TaskList {
         return best[0];
     }
 
-    /** The row of `from` now stands for `to`, a task that is finished or not. */
-    rekey(from: TaskKey, to: TaskKey, done: boolean): void {
+    /** The row of `from` now stands for `to`. */
+    rekey(from: TaskKey, to: TaskKey): void {
         const el = this.rows.get(from);
         if (!el) return;
         this.rows.delete(from);
         this.rows.set(to, el);
         this.keys.set(el, to);
-        el.toggleClass('is-done', done);
     }
 }

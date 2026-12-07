@@ -1,6 +1,6 @@
 import type { TFile } from 'obsidian';
 
-import { LINK_RE, TAG_RE } from '../shared/markdown';
+import { blockIdOf, LINK_RE, TAG_RE, withoutBlockId } from '../shared/markdown';
 import { isDoneMarker, type ListLine } from '../shared/taskline';
 import type { GtdNote } from './gtdnotes';
 
@@ -62,8 +62,30 @@ export function setTaskBody(raw: string, body: string): string {
 }
 
 /**
- * The readable part of a list line: marker, checkbox and tags removed, since
- * tags are rendered as their own chips beside the text.
+ * What edit mode shows of a task line: `taskBody` without the block id at its
+ * end, so the id can't be typed over or end up before a tag typed at the end.
+ */
+export function editableBody(raw: string): string {
+    return taskBody(withoutBlockId(raw));
+}
+
+/**
+ * `raw` with `body`, typed in edit mode, after its checkbox, and its block id
+ * put back at the end as it was, with the whitespace before it. When `body`
+ * ends with that same id already, it isn't added twice.
+ */
+export function setEditableBody(raw: string, body: string): string {
+    const block = blockIdOf(raw);
+    if (!block) return setTaskBody(raw, body);
+    const text = body.replace(/\r?\n/g, ' ').trimEnd();
+    if (blockIdOf(text)?.id === block.id) return setTaskBody(raw, text);
+    return setTaskBody(raw, text + raw.slice(block.from));
+}
+
+/**
+ * The readable part of a list line: marker, checkbox, tags and the block id
+ * at the end removed, since tags are rendered as their own chips beside the
+ * text, and a block id is only there for links to point at.
  *
  * Wikilinks are kept in place: stripping them mangles sentences built around
  * them ("- [ ] Bel [[Jan]] over de tuin") and empties a task that is nothing
@@ -71,7 +93,7 @@ export function setTaskBody(raw: string, body: string): string {
  * links, see `textParts`.
  */
 export function taskText(raw: string): string {
-    return raw
+    return withoutBlockId(raw)
         .replace(/^\s*[-*+]\s+(?:\[[^\]]\]\s?)?/, '')
         .replace(TAG_RE, '')
         .replace(/\s+/g, ' ')

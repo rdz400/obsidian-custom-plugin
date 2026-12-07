@@ -6,6 +6,8 @@ import { cacheOf, testFile } from '../shared/testcache';
 import {
     findTaskLine,
     noteTaskItems,
+    editableBody,
+    setEditableBody,
     setTaskBody,
     setTaskMarker,
     taskBody,
@@ -66,4 +68,38 @@ test('taskBody is the line after the checkbox, tags and links included', () => {
 test('setTaskBody keeps indentation, marker and checkbox, and makes one line', () => {
     assert.equal(setTaskBody('\t- [x] Oud #prio', 'Nieuw #week'), '\t- [x] Nieuw #week');
     assert.equal(setTaskBody('- [ ] Oud', 'Een\ntwee'), '- [ ] Een twee');
+});
+
+test('taskText drops a block id at the end, not one in the middle', () => {
+    assert.equal(taskText('- [ ] Bel Jan #prio ^abc123'), 'Bel Jan');
+    assert.equal(taskText('- [ ] Bel ^abc morgen'), 'Bel ^abc morgen');
+});
+
+test('editableBody leaves the block id out', () => {
+    assert.equal(editableBody('- [ ] Bel #prio ^abc123'), 'Bel #prio');
+    assert.equal(editableBody('  - [ ] Bel\t^abc'), 'Bel');
+    assert.equal(editableBody('- [ ] Bel #prio'), 'Bel #prio');
+    assert.equal(editableBody('- [ ] ^abc'), '');
+});
+
+test('setEditableBody puts the block id back last, as it was', () => {
+    assert.equal(setEditableBody('- [ ] Bel #prio ^abc123', 'Bel #prio #thuis'), '- [ ] Bel #prio #thuis ^abc123');
+    assert.equal(setEditableBody('\t- [x] Bel\t^abc', 'Nieuw  '), '\t- [x] Nieuw\t^abc');
+    assert.equal(setEditableBody('- [ ] Bel ^abc ', 'Bel'), '- [ ] Bel ^abc ');
+    assert.equal(setEditableBody('- [ ] Bel ^abc', 'Een\ntwee'), '- [ ] Een twee ^abc');
+});
+
+test('setEditableBody adds no second id, and keeps another typed one as text', () => {
+    assert.equal(setEditableBody('- [ ] Bel ^abc', 'Bel ^abc'), '- [ ] Bel ^abc');
+    assert.equal(setEditableBody('- [ ] Bel ^abc', 'Bel ^xyz'), '- [ ] Bel ^xyz ^abc');
+});
+
+test('setEditableBody without a block id is setTaskBody', () => {
+    assert.equal(setEditableBody('- [ ] Oud', 'Nieuw  '), '- [ ] Nieuw  ');
+});
+
+test('editableBody and setEditableBody round trip', () => {
+    for (const raw of ['- [ ] Bel #prio ^abc123', '  * [x] Klaar\t^a-1 ', '- [ ] Bel', '- [ ] Bel ^abc morgen']) {
+        assert.equal(setEditableBody(raw, editableBody(raw)), raw);
+    }
 });

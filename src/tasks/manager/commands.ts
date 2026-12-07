@@ -106,12 +106,27 @@ export async function remove(view: CommandView): Promise<void> {
     view.paint();
 }
 
-/** Tick the targets off, or reopen them. */
+/**
+ * Tick the targets off. They leave the list and the selection, and the cursor
+ * goes to the task that followed the first one, or else the one before it.
+ */
 export async function tick(view: CommandView): Promise<void> {
     const targets = view.targets();
     if (targets.length === 0) return;
-    await tickTasks(view.host, targets);
+    const keys = targets.map(({ key }) => key);
+    const visible = view.visible();
+    const next = view.selection.after(keys) ?? before(visible, keys);
+    const ticked = await tickTasks(view.host, targets);
+    for (const key of ticked) view.selection.selected.delete(key);
+    if (next !== undefined && ticked.some((key) => visible.includes(key))) view.selection.setCursor(next);
     view.paint();
+}
+
+/** The visible task before the first of `keys`. */
+function before(visible: readonly TaskKey[], keys: readonly TaskKey[]): TaskKey | undefined {
+    const going = new Set(keys);
+    const first = visible.findIndex((key) => going.has(key));
+    return first < 0 ? undefined : visible.slice(0, first).reverse().find((key) => !going.has(key));
 }
 
 /**

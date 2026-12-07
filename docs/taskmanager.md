@@ -29,7 +29,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 ## What you see
 
 ```
-┌─ Tasks ─────────────────────────────────── ☼ ⤓ ↶ ┐   to overview, to Later, undo
+┌─ Tasks ───────────────────────────────── ⊘ ☼ ⤓ ↶ ┐   clear filters, to overview, to Later, undo
 │ Search tasks…                                    │
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)      │   tag chips
 │ [today 6] [someday 9] [overview 14] [inbox 5]    │   GTD note chips
@@ -41,17 +41,23 @@ A link with filters replaces the filters you had, so the same link always shows 
 │ │ ↳ Nummer opzoeken                       prio │ │   subtask; faint tag = inherited
 │ │ Werk                                         │ │   heading of the note
 │ │▌Offerte sturen                  werk vandaag │ │   selected
+│ │ Tandarts bellen                    vandaag ⛓ │ │   ⛓ = block id
+│ │ Thuis                                        │ │   heading without tasks
 │ ╰──────────────────────────────────────────────╯ │
 ├──────────────────────────────────────────────────┤
 │ 1 selected   x select · v move · t tag · # del…  │   hint line (desktop)
 └──────────────────────────────────────────────────┘
 ```
 
-- **Cards.** One card per task note that has open tasks. Each card has the note's name above it, or its GTD role with an icon (today, someday, overview, inbox). The GTD notes come first, then the other task notes by name, the same order as **Search tasks**.
+- **Cards.** One card per task note that has open tasks, or headings (see **Heading lines**). Each card has the note's name above it, or its GTD role with an icon (today, someday, overview, inbox). The GTD notes come first, then the other task notes by name, the same order as **Search tasks**.
 - **Task lines.** A task's text, with links in place, and its tags as pills on the right. A subtask starts with an arrow and is set in by its depth.
 - **Own and inherited tags.** A normal pill is a tag on the task's own line. A faint pill is a tag the task inherits from a parent. You can remove only own tags here; to remove an inherited tag, remove it from the parent.
-- **Heading lines.** The headings of the note, in bold on a band of their own, so you can see which section a task is in. A heading is shown only when its section has tasks in the list.
-- **The cursor** is the task with a light background: the one keys like Enter and `o` act on.
+- **Heading lines.** The headings of the note, in bold with some space and a line above them, so you can see which section a task is in.
+  - **Without a filter**, every heading shows, also one with no open tasks under it. You see the whole structure of your notes, and a note with headings but no tasks gets a card too. The GTD chips don't count as a filter here: with only `a` on, you see all of today's headings.
+  - **With a search, a tag chip or the heading filter**, only headings with tasks in the list show.
+  - Press **`e`** to hide the headings without tasks, and again to show them. The task manager remembers it.
+- **Block ids.** A block id at the end of a line (`^abc123`, which links like `[[inbox#^abc123]]` point to) isn't shown as text. A faint link icon after the tags says the task has one; hover over it to see the id.
+- **The cursor** is the task with a light grey background: the one keys like Enter and `o` act on. Headings never have a background, so the two don't look alike.
 - **Selected tasks** have a coloured bar on the left and a light tint.
 - **The hint line** at the bottom (desktop only) shows how many tasks are selected and the main keys.
 
@@ -84,6 +90,10 @@ Press `h` to filter on a heading. A list shows every heading name in your task n
 - One heading at a time: picking another one replaces the first.
 
 Search, chips and heading filter all work together: a task has to pass every one of them.
+
+### Clear every filter (`0`)
+
+Press `0` in the list, or the ⊘ button at the top right of the tab, to clear the search, every chip and the heading filter at once. The button is greyed out while there is nothing to clear. Your selection stays. On the phone the button is the quick way back to the whole list.
 
 ## Moving around
 
@@ -149,7 +159,7 @@ How to use it:
 - **New tag:** type a tag that doesn't exist yet and an "Add #…" row appears at the bottom. Toggle it, or press Enter. A tag can hold letters, digits, `_`, `-` and `/`, but not only digits.
 - **Escape** closes without changing anything.
 
-Only the tasks' own lines change; subtasks inherit a parent's tags anyway. A new tag goes at the end of the line, before a block id (`^abc`) if there is one. The selection stays, so you can tag again right away.
+Only the tasks' own lines change; subtasks inherit a parent's tags anyway. A new tag goes at the end of the line, before a block id (`^abc`) if there is one, so links to the task keep working. The selection stays, so you can tag again right away.
 
 ### Edit text (Enter)
 
@@ -158,6 +168,7 @@ Press Enter (or double-click a task) to edit its text in place. The field holds 
 - **Enter** saves. Clicking elsewhere also saves.
 - **Escape** cancels.
 - The indentation, the `-` and the checkbox stay as they are.
+- A block id (`^abc123`) isn't in the field. Saving puts it back at the end of the line, so a tag you type at the end goes before it, and links to the task keep working.
 - Empty text isn't saved. To get rid of a task, delete it with `#`.
 - If the task changed in its note while you were typing, nothing is written and your text is put on the clipboard, so you don't lose it.
 
@@ -165,13 +176,17 @@ Enter always edits the cursor task, not the selection.
 
 ### Tick off (Mod+L)
 
-Mod+L ticks the tasks off. If they are all finished already, it reopens them.
+Mod+L ticks the tasks off. They leave the list right away, and the cursor goes to the next task. Ticked by mistake? Mod+Z brings them back.
 
-A task you tick off here stays in the list, tinted green, so it doesn't disappear under the cursor. It goes away when you change the search or a filter, or reopen the view.
+Open subtasks of a task you tick off stay in the list.
 
 ### Delete (`#`)
 
 Press `#` (Shift+3 on most keyboards) to delete the tasks. There is no confirmation: like in Gmail, you undo it with Mod+Z.
+
+### Tasks with a block id
+
+Moving a task to another note, or deleting it, takes its block id along or away, and links to it (`[[inbox#^abc123]]`) still point at the old note. The task manager doesn't change those links, but the notice tells you: "links to 1 block still point to inbox", or after a delete "links to 1 block now lead nowhere". Mod+Z puts the task back and the links work again. Moving a task within its own note (`b`, or `v` to a heading in the same note) keeps its links working.
 
 - A task is deleted with its subtasks and notes under it.
 - The notice says what went: "Deleted 2 tasks with 3 subtasks". If hidden selected tasks were deleted too, it says how many: "(1 hidden)".
@@ -228,7 +243,8 @@ On a phone the task manager works by touch, and it's laid out compactly:
 - **Long press** a task to open its note at its line.
 - **Tap** a heading line to filter on it; **long press** it to open the note at that heading.
 - While tasks are selected, a bar floats at the bottom with the count and the buttons **Move**, **Tag**, **Edit** (only with exactly one task selected), **Done** (✓), **Delete** (trash can) and **Clear** (✕).
-- Undo is the ↶ button at the top of the tab. Next to it are the buttons that clear today: ☼ to overview (`c`) and ⤓ to Later (`b`). They work with or without a selection.
+- Undo is the ↶ button at the top of the tab. Next to it are the buttons that clear today: ☼ to overview (`c`) and ⤓ to Later (`b`). They work with or without a selection. The ⊘ button clears every filter.
+- Headings without tasks show unless you hid them with `e` on a keyboard; the phone has no button for it.
 
 ## Keys at a glance
 
@@ -247,12 +263,14 @@ These keys work while the list has the focus. In the search field and the edit f
 | `c` | Move tasks in today to overview |
 | `b` | Move tasks in today to its Later section |
 | Enter | Edit the cursor task's text |
-| Mod+L | Tick off, or reopen |
+| Mod+L | Tick off |
 | `o` | Open the task's note |
 | Mod+Enter | Open the task's note in a new tab |
 | Mod+Z | Undo |
 | `/` | Go to the search field |
 | `h` | Filter on a heading |
+| `0` | Clear the search, every chip and the heading filter |
+| `e` | Hide or show the headings without tasks |
 | `1`…`9` | Toggle a tag chip |
 | `a`, `s`, `d`, `f` | Toggle the today, someday, overview or inbox chip |
 
@@ -260,7 +278,7 @@ Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit o
 
 ## Good to know
 
-- **Always up to date.** A change made anywhere (in an editor, by another command, by Sync) shows within a moment. You never need to refresh.
+- **Always up to date.** A change made anywhere (in an editor, by another command, by Sync) shows within a moment. You never need to refresh. Obsidian saves what you type in an editor about two seconds after you stop; when you switch to the task manager sooner, it saves those notes first, so the list is current the moment you look.
 - **Safe writes.** Each change first finds the task again in the note as it is now. If the task changed in the meantime, it's left alone and the notice says "not found (changed meanwhile)". Nothing is overwritten.
 - **Which notes.** Only notes directly in the **Task notes folder** are listed, not notes in its subfolders. Finished tasks aren't listed.
 - **Tasks in a quote or callout** can be tagged, edited and ticked off, but not moved or deleted from here: the notice says they were left alone.

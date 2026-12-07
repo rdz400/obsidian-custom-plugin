@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.4 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60) |
+| Version | 0.5 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor (§7.1), and the consistency windows (§4.5) |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -31,7 +31,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ### 1.4 Principles
 
 1. **The note is the source of truth.** The view holds a copy of what it last read and nothing more. Every write finds its line again in the note as it is now. When that line isn't there, it writes nothing.
-2. **Always in step.** A change to a task note (from the view, an editor, Sync, another command) shows in the view without a manual refresh.
+2. **Always in step.** A change to a task note (from the view, an editor, Sync, another command) shows in the view without a manual refresh. §4.5 lists the only moments the two can differ, and how each closes.
 3. **Straightforward.** A handful of keys, three small modals (move, tag, heading), no new settings.
 4. **Separate but not duplicated.** The view is its own sub-feature with its own files. It reuses the task model, list block logic, tag line logic, GTD notes and filter bar of `tasks/` and `shared/` instead of copying them.
 5. **Nothing gets lost.** A move writes to the target before it removes from the source. A delete can be undone. Undo is all-or-nothing.
@@ -47,12 +47,12 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 - There is at most one task manager. When one is open, the command shows it (`workspace.revealLeaf`) and focuses its list. Otherwise it opens in a new tab in the main area (`getLeaf('tab')`). You can drag it to a sidebar. It works there too, with the narrow layout (§7.3).
 - A link can open it too, filtered (§2.12).
 - The tab title is "Tasks" and its icon is `clipboard-list`.
-- The query, the active chips and the heading filter are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
+- The query, the active chips, the heading filter and (0.5) **empty headings** are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
 
 ### 2.2 Layout
 
 ```
-┌─ Tasks ───────────────────────────────────── ☼ ⤓ ↶ ┐   tab header; actions: to overview, to Later, undo
+┌─ Tasks ─────────────────────────────────── ⊘ ☼ ⤓ ↶ ┐   tab header; actions: clear filters (0.5), to overview, to Later, undo
 │ Search tasks…                                      │   search field
 ├────────────────────────────────────────────────────┤
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, 1…9
@@ -65,7 +65,8 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ │ ↳ Nummer opzoeken                         prio │ │   subtask; "prio" faint = inherited
 │ │ Werk                                           │ │   heading line, not selectable
 │ │▌Offerte sturen [[Tuin]]          werk vandaag  │ │   selected (accent bar + tint)
-│ │ Factuur nakijken \20                      werk │ │   cursor row (hover shade)
+│ │ Factuur nakijken \20                    werk ⛓ │ │   cursor row (hover shade); ⛓ = block id (0.5)
+│ │ Thuis                                          │ │   empty heading, unfiltered only (0.5)
 │ ╰────────────────────────────────────────────────╯ │
 │ ▤ inbox                                            │
 │ ╭────────────────────────────────────────────────╮ │
@@ -92,14 +93,15 @@ From top to bottom:
 - Subtasks start with the `corner-down-right` arrow, indented by depth (capped at 4).
 - The text comes from `taskText`. Wikilinks stay in place, styled as links (`textParts`).
 - Tags appear as pills after the text. **Own tags** (on the task's own line) are normal pills. **Inherited tags** (from a parent item) are faint. This difference matters here because `t` can remove only own tags.
-- A finished task is tinted green, as in the search.
+- A finished task is never listed (0.5, §3.7).
+- A block id at the end of the line isn't part of the text: the row shows a faint icon for it instead (0.5, §2.16).
 
 **Heading line.** A heading of the note, shown in the card as a line of its own:
 
 - It shows the heading's text in bold, in the normal text colour, on a band of its own background, so it stands out from the task lines. It is indented one step per level below the note's highest heading level. Notes don't use `#`, so in a note with `##` and `###`, the `##` headings sit flush and the `###` headings get one step. Nothing depends on a heading being level 1.
 - It isn't selectable. The cursor skips it and `x` never lands on it.
 - A click (a tap on the phone) filters the list on that heading (§2.10). A click on the heading of the active filter clears it. Mod+click, or a long press on the phone, opens the note at that heading. The card title still opens the note at its top.
-- It is shown when its section has at least one visible task. The section runs to the next heading of the same or a higher level, so a `##` whose tasks all sit under its `###` is shown too, which keeps the structure readable. Headings whose sections have no visible tasks aren't shown.
+- **Which headings show.** While the list is unfiltered and **empty headings** are on (0.5, §2.14), every heading of every card. Otherwise a heading shows when its section has at least one visible task. The section runs to the next heading of the same or a higher level, so a `##` whose tasks all sit under its `###` is shown too, which keeps the structure readable.
 
 ### 2.4 Cursor and selection
 
@@ -127,7 +129,9 @@ The keys work while the list has focus. The view binds no Mod+digit or Alt+digit
 | `c` | Moves tasks in today to overview: the selected ones, or all of today you can see (§2.13). |
 | `b` | Moves tasks in today to its Later section: the selected ones, or all of today you can see (§2.13). |
 | Enter | Edits the cursor task's text (§2.9). |
-| Mod+L | Ticks the targets off, or back on (§3.7). |
+| Mod+L | Ticks the targets off; their rows leave the list at once (§3.7). |
+| `e` | Shows or hides empty headings while the list is unfiltered (0.5, §2.14). |
+| `0` | Clears every filter: query, tag chips, GTD chips, heading filter (0.5, §2.15). |
 | `o` | Opens the cursor task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
 | Mod+Enter | The same, in a new tab. |
 | `/` | Focuses the search field. |
@@ -160,6 +164,8 @@ In the search field, ↓, Enter and Escape move focus to the list. Every other k
   The count, then **Move** (`v`), **Tag** (`t`), **Edit** (only shown when exactly one task is selected; it edits that task, wherever the cursor is), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Move, Tag and Edit have icons with a short label. Done, Delete and Clear have icons only, with `aria-label`s ("Done", "Delete", "Clear selection"), and sit at the right end of the bar.
 - **Undo** is the `undo-2` action in the view header. It is visible on every platform and enabled only while there is something to undo.
 - **Clearing today** (0.4) is two more actions in the view header, next to undo: `sunset` for `c` and `arrow-down-to-line` for `b` (§2.13). They are in the header rather than the floating bar, because they also work with nothing selected, when the bar is hidden, and the bar has no room for two more buttons. They are never behind a menu.
+- **Clearing filters** (0.5) is a fourth header action, `filter-x`, left of `sunset` (§2.15). It is how the phone clears every filter at once. With four actions it must still not go behind a menu on a 390px-wide phone (criterion 79).
+- **Empty headings** (0.5) have no control on the phone. The phone's view state is its own, so it shows them (the default) unless toggled there with a keyboard.
 - The hint line is hidden on mobile. The bar replaces it.
 
 ### 2.7 Move modal (`v`)
@@ -222,6 +228,7 @@ A list of tags with a checkbox each. You tick several on or off, then apply them
 ### 2.9 Edit mode (Enter)
 
 - The cursor task's row turns into a one-line text field. It holds the line as written after the checkbox, with tags, links and estimate exactly as they are: for `  - [ ] Bel [[Jan]] \20 #prio` it holds `Bel [[Jan]] \20 #prio`. The cursor goes to the end of the text.
+- **A block id is not in the field** (0.5): for `- [ ] Bel #prio ^abc123` it holds `Bel #prio`, and saving puts ` ^abc123` back at the end (§2.16). So a tag typed at the end lands before the id, and the id can't be changed or lost from the view.
 - **Enter** or leaving the field (blur) saves. **Escape** cancels and puts the row back. Focus then returns to the list on the same task.
 - The indentation, list marker and checkbox are never edited.
 - Saving text that is empty after trimming changes nothing, and a notice says "A task needs text; delete it instead". Line breaks in pasted text become spaces.
@@ -276,7 +283,8 @@ obsidian://ronald-task-manager?query=bel&tags=prio,vandaag&notes=today,inbox&hea
 - `tags` and `notes` are read as in the other links (`parseValues` in `shared/uri.ts`): a leading `#` is dropped and capitals are folded, so `tags=#Prio` works.
 - **A link with any of them sets all four**, and the ones it leaves out are cleared, so the same link always shows the same list. An empty parameter counts too: `?heading=` clears every filter.
 - **The bare URI** keeps the view's filters, as the command does.
-- On a view that is already open, the new filters redraw the list, clear the ticked-off tasks kept visible (§3.1) and are saved with the view state (§2.1). The selection survives, as it survives any filter change (§2.4).
+- A link never changes **empty headings** (§2.14): it isn't a filter.
+- On a view that is already open, the new filters redraw the list and are saved with the view state (§2.1). The selection survives, as it survives any filter change (§2.4).
 - The README lists the URI with the plugin's other `obsidian://` actions.
 
 ### 2.13 Clearing today (`c`, `b`) (0.4)
@@ -297,6 +305,40 @@ Today is cleared task by task: you decide what leaves and what stays. **Move ope
 - **Header actions** do the same on every platform (§2.6): `sunset`, "Move today to overview (c)", and `arrow-down-to-line`, "Move today to Later (b)".
 - **Hint line:** `x select · v move · t tag · # delete · c clear · b later`.
 
+### 2.14 Empty headings (`e`) (0.5)
+
+Shows a note's whole structure, so you see where tasks can go and which sections are empty.
+
+- **Unfiltered** means: the query is empty after normalising, no tag chip is on and no heading filter is set. GTD chips don't count: with `a` on, today's card shows all of today's headings.
+- **While unfiltered and on**, every heading of a note shows in its card: also one with no tasks under it, or only finished ones. A task note gets a card when it has a visible task **or at least one heading**; a note with neither still has none. Active GTD chips still limit the cards to their notes.
+- **While filtered**, or off, the rule of 0.4 holds: only headings whose section has a visible task (§2.3).
+- **`e`** toggles it. It is on by default, kept in the view state (`emptyHeadings`, §2.1) and survives a restart. It is not a filter: `0` and links leave it alone.
+- An empty heading line looks and acts like any heading line (§2.3): a click filters on its name (the list then says "No tasks match" when the name has no tasks), Mod+click or a long press opens the note there. The cursor, `x`, paging and Mod+A skip it as they skip every heading line.
+- With only heading lines in the list, there is no cursor task, and commands that need a target do nothing (§3.3). "No open tasks" shows only when no card is drawn.
+- **Hint line:** adds `e headings · 0 no filters` at the end; it is cut off when narrow (§7.3).
+
+### 2.15 Clearing all filters (`0`) (0.5)
+
+- **`0`** in the list, or the header action `filter-x` ("Clear filters (0)"), clears the query, every tag chip, every GTD chip and the heading filter at once: one redraw, and the view state is saved (`requestSaveLayout`), as for any filter change.
+- While no filter is set, the action is disabled (`is-disabled`, `aria-disabled`, as undo) and `0` does nothing. No notice either way.
+- It leaves alone: the selection (it survives filtering, §2.4; hidden selected tasks become visible), the cursor (its task is still listed, since clearing only adds rows; the list keeps it in view), **empty headings**, and the undo stack.
+- In the search field `0` types a 0, as every digit does (§2.5).
+
+### 2.16 Block ids (0.5)
+
+A **block id** is `^id` at the end of a line, which a link (`[[inbox#^abc123]]`) or an embed points to. Obsidian only reads it as the last thing on the line, so anything written after it breaks every link to it.
+
+- **Definition** (one, in `shared/markdown.ts`, used everywhere below): whitespace, `^`, then one or more of `[A-Za-z0-9_-]`, then only whitespace to the end of the line. `Bel ^abc morgen` has no block id. `\w` is kept (Obsidian itself allows no `_`): treating a few more endings as ids only keeps more text last, which is the safe side.
+- **Display.** The id is not part of a task's text (`taskText` drops it), so it isn't shown as text and the query doesn't match it. **Search tasks** gets that too, and nothing else. A task line whose own line has a block id shows a small faint `link-2` icon after its tag pills (after the text when it has none), with tooltip and `aria-label` "Block ^abc123". It isn't clickable. Ids on sub-bullets or continuation lines aren't shown.
+- **Never broken.** Every action that changes a task line keeps the id last, in the same characters:
+  - tag (`t`): `addTag` writes before the id, `removeTag` takes a tag right before it with its space;
+  - `c`: removing the **Tag for today** the same way;
+  - edit (Enter): the field holds the text without the id, and saving appends the id with the whitespace that stood before it. When the typed text already ends with that same id, it isn't appended twice. A different `^xyz` typed at the end stays, before the real id, as plain text. Text that comes out unchanged writes nothing;
+  - tick (Mod+L): only the checkbox changes;
+  - move and delete: lines go whole, so the id goes with its line.
+- **Links after a move to another note.** A block that moves to another note (`v` to another note, `c`) or is deleted (`#`) leaves its links pointing at the old note. The view doesn't rewrite them; it warns. For every block id on the lines a move or delete takes out of a note (task lines and subtree lines), it checks whether any note links to or embeds `<that note>#^id`, the note itself included (`[[#^id]]`). When some do, the notice adds "; links to 2 blocks still point to inbox" (a move) or "; links to 1 block now lead nowhere" (a delete, which Mod+Z puts back). A move within one note (`b`, `v` to a heading or the end of the same note) never warns: its links keep working. The check never stops or changes a move or delete.
+- **The reported bug** ("the task manager puts the tag after the block id"). The note was right: `t` writes the tag before the id (`addTag`). Only the row was wrong: the id was part of the task's text, and the pills come after the text, so the new tag looked as if it stood after the id. Leaving the id out of the text (above) fixes it. Edit mode had a real version of the bug: its field held the id with the caret after it, so a typed ` #tag` did land after the id; the edit rule above fixes that.
+
 ---
 
 ## 3. Functional requirements
@@ -307,8 +349,8 @@ Today is cleared task by task: you decide what leaves and what stays. **Move ope
 |---|---|
 | Notes | The task notes: `.md` files directly in **Task notes folder** (`collectTaskNotes`). Subfolders are left out, as everywhere else. |
 | Tasks | Checkbox list items (`noteTaskItems`). Plain bullets aren't rows, but they pass their tags and links on and count for depth (`listLines`). |
-| Finished tasks | Hidden, as in **Search tasks**. A task ticked off in this view stays visible (tinted) until the query, a chip or the heading filter changes, or the view is reopened. This is the same rule as in the modal, so a row doesn't vanish under the cursor. |
-| Headings | From the note's metadata cache (`headings`). Shown by the rule in §2.3. |
+| Finished tasks | Never listed. A task ticked off in this view leaves the list as soon as its write succeeds (0.5, §3.7); until 0.4 it stayed, tinted, until a filter changed. **Search tasks** keeps its own rule (a ticked task stays in place). |
+| Headings | From the note's metadata cache (`headings`), so a heading in a code block or callout is none. Shown by the rule in §2.3 and §2.14. |
 | Order | Cards in the order of `groupedTasks`, rows in note order. |
 | Empty states | When the folder isn't set or doesn't exist: "Set **Task notes folder** in settings". With no open tasks: "No open tasks". When the filters hide every task: "No tasks match". |
 
@@ -379,10 +421,19 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 ### 3.7 Ticking off (Mod+L)
 
-- If every target is finished, they are all reopened (`[ ]`). Otherwise every open target is ticked (`[x]`). The marker is set with `setTaskMarker`.
+- Every target is ticked (`[x]`) with `setTaskMarker`. Finished tasks are never listed (0.5), so targets are open; a line that is already finished comes out unchanged and isn't written. The "reopen when all are finished" branch of 0.4 goes: reopening is Mod+Z, or the editor.
 - This is the only status change. The advanced cycle (`[o]`, `[-]`) stays an editor command.
 - One write per note, as for tags.
 - There is no notice, unless targets weren't found: "Ticked off 2 tasks; 1 not found (changed meanwhile)".
+
+**Leaving the list at once (0.5).**
+
+- When a note's write succeeds, its ticked tasks leave the list right away, without waiting for the metadata cache: the view puts their old keys in a set `ticked`, and `buildCards` leaves those out. They leave the selection (hidden selected ones too). The cursor goes to the task that followed the first ticked one, or else the one before it.
+- **No optimistic removal.** A row goes only after its note's write has returned success. When a note's write fails (guard), its rows stay as they were, open, and count as not found.
+- The `ticked` keys of a note are dropped **every time the store rebuilds that note** (its `changed` event, or a full reload), whatever the new text holds. From then on the parse decides. So an undo, or Mod+Z in the editor before it saved, brings the task back with its next parse.
+- Open subtasks of a ticked parent stay, as they are, with the tags they inherit. A ticked subtask goes; its parent stays.
+- A heading whose section has no visible task left goes too, unless empty headings show (§2.14).
+- This replaces `keepVisible`: it goes from `view.ts`, `cards.ts` (`listedTasks`, `listedUnder`, `headingChoices`, `buildCards`) and `rekey`. A filter change no longer has anything to clear.
 
 ### 3.8 Deleting (`#`)
 
@@ -473,9 +524,37 @@ key = path + "\n" + raw line + "\n" + occurrence
 
 - The selection keeps the keys that still exist. Others drop out silently, because the task is gone or changed outside the view.
 - The cursor keeps its key if it still exists. Otherwise it goes to the task now at the cursor's old position in the visible list, or the last one.
-- **Changes made by the view rekey right away.** A tag, edit or tick knows the new raw line, so the view replaces the old key with the new one in the selection and the cursor before the `changed` event arrives. A tagged task stays selected.
+- **Changes made by the view rekey right away.** A tag or edit knows the new raw line, so the view replaces the old key with the new one in the selection and the cursor before the `changed` event arrives. A tagged task stays selected. A tick hides the old key instead (0.5, §3.7).
 
 The `line` of a `TaskItem` stays what it is today: a hint for `findTaskLine`, which trusts it only when the raw text still matches there.
+
+### 4.5 How far "in step" goes (0.5)
+
+The requirement: what the view shows and what the notes hold are always the same, never "eventually". The view gets as close as Obsidian allows, and is exact where it matters:
+
+- **Acting is always exact.** Every write reads the note as it is now, the editor's unsaved text included, finds its lines by their text, and writes only while the note is unchanged (§5.4, §5.5). An action on a task that changed meanwhile reports "not found"; it never writes to the wrong line or from a stale copy.
+- **Showing follows Obsidian's parse.** The list is drawn from the last parse of each note (`changed` gives the text and the cache of that one parse). Parsing the editor's text on every keystroke instead was rejected: it would need a parser of our own, and the line numbers of `listItems` and `headings` would no longer come from the same parse as the text.
+
+**Where showing can lag.** Each window is bounded, closes by itself, and can't cause a wrong write. Any new code that changes the list without a parse must be added here.
+
+| | Window | How long | Closed by |
+|---|---|---|---|
+| W1 | Typing in an editor not saved yet. | Until Obsidian saves (about 2 s after the last key), plus indexing. | The `changed` event. 0.5: **catch-up on focus** (below) closes it whenever you turn to the view. Typing on in a split pane next to the view is W1 again. |
+| W2 | The render debounce. | 50 ms after the last event. | The render. |
+| W3 | Edit mode holds renders back (§4.3). | While the field is open. | Closing the field redraws. Saving re-checks the line. |
+| W4 | An open modal works on what it saw at opening: the move modal's targets, the tag modal's states, the heading modal's names. | While it is open. | Each write re-checks: a target or heading that is gone gives a notice. The list behind the modal keeps rendering. |
+| W5 | A note whose cache wasn't ready at the full load is missing. | Until it is indexed. | Its `changed` event. |
+| W6 | A rename, in or out of the folder. | 50 ms plus a full reload. | The reload. |
+| W7 | Changing **Task notes folder** or **Task filter tags** in settings. | Until the view is reopened. | Reopening (§4.1). |
+| W8 | Changes made while Obsidian was closed or in the background (Sync, another app). | Until Obsidian sees the file change; on the phone, after it comes to the front and Sync has pulled. | The `changed` event. |
+| W9 | Between a view write and its parse, the list shows the view's own result: rekeyed rows (tag, edit), hidden ticked rows (§3.7). | Milliseconds to about 1 s. | The note's next rebuild, which drops the overlay whatever it holds. If a parse of older text was already under way when the view wrote (an autosave in flight), a ticked row can come back for one parse and go again with the next: a flicker, never a lasting difference. |
+| W10 | The block-link check (§2.16) reads other notes' metadata cache. | As W1, for a link typed in the last seconds. | Nothing to close: the notice may undercount. Display only, no data at risk. |
+
+**Requirements (0.5).**
+
+- **No optimistic UI.** The list never shows the result of a write before the write returned success. W9 only follows a success.
+- **Catch-up on focus.** When the view becomes the active leaf, or its list gets focus, the view saves (`MarkdownView.save()`) every open editor of a task note whose text differs from its file (`vault.cachedRead`). Their parses then arrive within W2 plus indexing, so what you see when you turn to the view is what the notes hold. A note open in no editor needs nothing.
+- **The overlay of W9 can't outlive a parse.** The `ticked` keys of a note are dropped on every rebuild of that note. Rekeyed tasks (the `changed` map) stay as in 0.4, dropped once the parse holds their key: they only give a command its target's last known line, which every write checks again, and dropping them on a parse of older text would drop a tagged task from the selection.
 
 ---
 
@@ -527,8 +606,12 @@ function buildCards(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,               // query + active chips, see §6.4
     heading: string | undefined,      // the heading filter, §2.10
-    keepVisible: ReadonlySet<TaskKey>, // ticked off in this view, §3.1
+    ticked: ReadonlySet<TaskKey>,     // ticked off in this view, not parsed yet: left out (0.5, §3.7)
+    emptyHeadings: boolean,           // show every heading while unfiltered (0.5, §2.14)
 ): Card[];
+
+/** Whether nothing filters the list for the empty-headings rule: no query, tag chip or heading filter. GTD chips don't count (0.5). */
+function isUnfiltered(filter: TaskFilter, heading: string | undefined): boolean;
 
 /** The headings `line` sits under in `note`: its nearest heading and those above it at a higher level, nearest first. */
 function headingsAbove(note: NoteSnapshot, line: number): NoteHeading[];
@@ -537,11 +620,13 @@ function headingsAbove(note: NoteSnapshot, line: number): NoteHeading[];
 function headingChoices(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,
-    keepVisible: ReadonlySet<TaskKey>,
+    ticked: ReadonlySet<TaskKey>,
 ): { text: string; count: number }[];
 ```
 
 Heading names are compared with case ignored and surrounding spaces trimmed (`headingName`). `active` marks the heading line of the active filter (§7.1).
+
+0.5: a task row gets `blockId: string | undefined`, the id on its own line without the `^` (§2.16). `keepVisible` is gone (§3.7).
 
 ### 5.4 Reading a note to write it
 
@@ -658,6 +743,26 @@ function tagChanges(states: Iterable<[string, { start: TagState; now: TagState }
 function applyTagChanges(line: string, changes: TagChanges): string;
 ```
 
+### 5.8 Block ids (pure, 0.5)
+
+```ts
+// shared/markdown.ts
+/** The block id ending `line`, without the `^`, and where it starts (the whitespace before it); undefined when there is none. */
+function blockIdOf(line: string): { id: string; from: number } | undefined;
+/** `line` without its block id and the whitespace before it. */
+function withoutBlockId(line: string): string;
+
+// tasks/taskitems.ts
+/** What edit mode shows: `taskBody` without the block id. */
+function editableBody(raw: string): string;
+/** `raw` with `body` after its checkbox and its block id, as it was, put back at the end (§2.16). */
+function setEditableBody(raw: string, body: string): string;
+```
+
+- `addTag` (`taglines.ts`) uses `blockIdOf` instead of its own `BLOCK_ID_RE`. `taskText` drops the id with `withoutBlockId` before it drops the tags.
+- `setEditableBody`: newlines become spaces; with no block id it is `setTaskBody`. With one, the body is trimmed at its end and the id is appended with the whitespace that stood before it, unless the body already ends with that same id.
+- The link check is not pure: `linkedBlocks(app, file, ids)` in `manager/blocklinks.ts` counts the ids some note links to or embeds as `file#^id`. It looks at the notes `metadataCache.resolvedLinks` says link to `file`, plus `file` itself, and resolves each link's path with `getFirstLinkpathDest` (an empty path is the note itself). It is given the block ids of the lines a move or delete takes, found with `blockIdOf`.
+
 ---
 
 ## 6. Technical architecture
@@ -728,7 +833,23 @@ src/tasks/manager/
   clearing.ts     c and b: the targets with and without a selection (0.4) [tested];
                   commands.ts reads the settings and moves them through
                   movetasks.ts, moves.ts leaves finished and Later tasks
+  blocklinks.ts   linkedBlocks: which block ids taken out of a note have
+                  links pointing to them (0.5)
 ```
+
+0.5 changes in the folder:
+
+| File | Change |
+|---|---|
+| `cards.ts` | `ticked` in place of `keepVisible`; `emptyHeadings` and `isUnfiltered`; cards for notes with headings only; `blockId` on task rows. Tested. |
+| `header.ts` | `emptyHeadings` in the view state; `isFiltered()` and `clearFilters()` (one change event, not four). |
+| `keys.ts` | `e` and `0`, both letting the key through in a text field. |
+| `view.ts` | The `ticked` set and its drop per rebuilt note; cursor after a tick; the `filter-x` action and its disabled state; catch-up on focus (§4.5). |
+| `actions.ts` | `tickTasks` without the reopen branch, reporting the ticked keys per written note; `editTask` with `setEditableBody`. |
+| `editrow.ts`, `view.ts` `startEdit` | The field gets `editableBody`. |
+| `render.ts` | The block icon; the hint line. |
+| `movetasks.ts`, `deletetasks.ts` | The block-link part of the notice, for notes other than the target. |
+| `store.ts` | Tells the view which note it rebuilt, so `ticked` can be dropped per note. |
 
 About 250 lines a file is a guideline (AGENTS.md), not a rule: a file is split when it holds more than one responsibility, not to get under a count. `view.ts` (about 375 lines) holds layout and wiring only, and stays whole.
 
@@ -752,6 +873,10 @@ Changes outside the folder:
 | `AGENTS.md` (0.3) | Lists `ronald-task-manager` among the URI actions that must not be renamed. |
 | `tasks/dayheading.ts`, `tasks/taglines.ts` (0.4) | Used as they are: `underHeading`, `todayLink` and `removeTag` for `c`. No change. |
 | `tasks/cleartoday.ts` (0.4) | No change: **Move open tasks to overview** keeps clearing all of today, Later included. |
+| `shared/markdown.ts` (0.5) | `blockIdOf`, `withoutBlockId`. Tested. |
+| `tasks/taglines.ts` (0.5) | `addTag` uses `blockIdOf`. Tests for every block id form in §2.16, for `addTag` and `removeTag`. |
+| `tasks/taskitems.ts` (0.5) | `taskText` drops the block id, so **Search tasks** no longer shows it as text; `editableBody`, `setEditableBody`. Tested. |
+| `styles.css` (0.5) | The heading line without a band (§7.1); the block icon. |
 
 **Dependency rules.** `manager/` imports from `tasks/` (its parent feature) and `shared/`, never from another feature. Nothing in `tasks/` outside `manager/` imports from `manager/`, except `index.ts`, which registers it. No `FEATURES` change in `eslint.config.mts` is needed.
 
@@ -779,7 +904,7 @@ export class TaskManagerView extends ItemView {
 - **State:** `setState` before `onOpen` has loaded the store keeps the state until it has; on an open view it sets the header and redraws, which the URI needs (§2.12). `openTaskManager` in `index.ts` gives a new view its state through `setViewState`, and an open one through `setState`.
 - **Paging:** →/← and PageDown/PageUp are list keys. `TaskList.page` takes the task line nearest one page (the visible height less a row) below or above the cursor's, and scrolls the list by as much as the cursor moved, so the cursor keeps its place on screen. The cursor always moves a whole page, also where the list can scroll less than that.
 - **Focus:** the list container has `tabindex="0"`. The cursor is drawn by the view (a class plus `aria-activedescendant`), not by moving DOM focus row by row.
-- **Header actions:** `this.addAction('undo-2', 'Undo', …)`, marked disabled (`is-disabled`, `aria-disabled`) while the stack is empty. 0.4 adds `sunset` ("Move today to overview (c)") and `arrow-down-to-line` ("Move today to Later (b)"), always enabled: with nothing to move, the notice says so.
+- **Header actions:** `this.addAction('undo-2', 'Undo', …)`, marked disabled (`is-disabled`, `aria-disabled`) while the stack is empty. 0.4 adds `sunset` ("Move today to overview (c)") and `arrow-down-to-line` ("Move today to Later (b)"), always enabled: with nothing to move, the notice says so. 0.5 adds `filter-x` ("Clear filters (0)"), left of `sunset`, disabled like undo while no filter is set.
 
 ### 6.4 Shared filter
 
@@ -806,13 +931,14 @@ function noteCounts(tasks: readonly TaskItem[], filter: TaskFilter, chips: reado
 - The cards follow `docs/searchcards.md` in look: the background, border and radius, the line between rows (as strong as the card's edge), the sticky group title, the GTD icon and the task pills. Cards are flat, without a shadow. A view isn't bound to a suggestion list, so a card **is** an element here (`.ronald-task-manager-card`), not drawn by its rows. The visual tokens are the same.
 - **Task line:** the flex layout of `.ronald-task-body`: one line, the pills straight after the text. A text too long for the line is cut off with an ellipsis rather than wrapped; the pills take at most half the row.
 - **Own tag pill:** as in the search. **Inherited tag pill:** the same, at `--text-faint` with a transparent background.
-- **Heading line:** `--text-normal`, bold, `--font-ui-small` (`--font-ui-medium` on the phone), on a band of `--text-normal` mixed 9% into the card's `--background-secondary`: darker than the rows in a light theme, lighter in a dark one, and unlike the cursor's hover colour. The text sits in the middle of the band. Muted and smaller, without a band, was too faint to see. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
+- **Heading line (0.5):** no fill. `--text-normal`, bold (`--font-bold`), as large as the task lines (`--font-ui-medium`), with room above it (14px, 10px on the phone; less right under the card's top or another heading) and a 1px `--background-modifier-border-hover` line over it, one step stronger than the lines between rows, so a section starts there when you scan the list. A first try at `--font-ui-small` with a line under it was too muted: smaller than the tasks, the headings didn't read as headings at a glance. Until 0.4 it sat on a band of `--text-normal` at 9% into `--background-secondary`, which looked nearly the same as the cursor's `--background-modifier-hover`. **The rule from 0.5: a fill always means a state (cursor, selection); structure never has one.** Muted and smaller without a band was too faint; normal colour and bold with a line is the fix, not a fill. A left rule is not an option: the selection uses one. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
 - **Heading chip:** drawn like an active `FilterBar` chip, with `›` before the name and an `x` icon button (`aria-label` "Clear heading filter") after it, on a row of its own under the chip rows. The row is taken out of the DOM, not hidden, while no heading is filtered on.
 - **Tag modal:** a `Modal` with the classes of a suggestion prompt (`prompt`, `prompt-input`, `prompt-results`, `suggestion-item`), not a `SuggestModal`, which closes on a choice and keeps its highlighted row to itself. Each row is an Obsidian checkbox (`input[type=checkbox]`, `indeterminate` for mixed) before the tag. The footer holds the change count in `--text-muted` and a **Apply** button with `mod-cta`.
 - **Cursor row:** `--background-modifier-hover`, the selected row's shade of the searches, laid over the row as a background image (`--ronald-task-cursor-layer`), so it lies on top of a selected or done row's own tint and never hides it. No ring: one clashed with the card's rounded corners. It looks the same whether or not the list has focus.
 - **Selected row:** a 3px `--interactive-accent` bar on the left, an inset box shadow so nothing shifts, and `--interactive-accent` mixed 12% into transparent behind it.
-- The selection uses `box-shadow` and `background-color`, the cursor and the done tint each a `background-image` layer (`--ronald-task-cursor-layer`, `--ronald-task-done-layer`), so a row can show all three.
-- **Done row:** the green tint of the search (`--ronald-success` at 12%), with the text muted.
+- The selection uses `box-shadow` and `background-color`, the cursor a `background-image` layer (`--ronald-task-cursor-layer`), so a row can show both. (Until 0.4 the done tint was a second layer.)
+- **Done row:** the green tint of the search (`--ronald-success` at 12%), with the text muted. 0.5: no finished row is drawn any more (§3.7); the rule and its layer go.
+- **Block icon (0.5):** `link-2` at `--icon-xs`, `--text-faint`, after the tag pills, never shrunk away by a long text (it is part of the meta, which takes at most half the row).
 
 ### 7.2 Header area
 
@@ -833,7 +959,7 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 
 - The list is `role="listbox"` with `aria-multiselectable="true"`. A task line is `role="option"` with `aria-selected`. A heading line is `role="presentation"`, and the card title is `role="heading"`.
 - The cursor is announced through `aria-activedescendant`.
-- Floating bar buttons, the heading chip's ✕, the undo action and the two clearing actions have `aria-label`s.
+- Floating bar buttons, the heading chip's ✕, the undo action, the two clearing actions, the clear-filters action and the block icon have `aria-label`s.
 - A tag modal row has `aria-checked` `true`, `false` or `mixed`.
 - The selection doesn't rely on colour alone: the bar on the left is a shape too.
 
@@ -882,6 +1008,33 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 | `c` or `b` without a selection, nothing visible in today | Nothing is written. Notice: "No open tasks in today". |
 | **Note for today** or **Note for overview** not set or gone | Nothing is written. The notice says which (§3.10). |
 | **Tag for today** is empty | `c` removes no tag. |
+| *0.5: empty headings* | |
+| A note with headings and no open tasks, unfiltered | A card with only its heading lines. A note with neither: no card. |
+| A heading whose tasks are all finished | An empty heading: shown only unfiltered with empty headings on. |
+| A click on an empty heading | Sets the heading filter; the list says "No tasks match" when no task sits under that name. |
+| A heading inside a code block or callout | Not a heading (the cache has none); never shown. |
+| Only GTD chips on | Still unfiltered: those notes' empty headings show. |
+| *0.5: ticking* | |
+| A note's tick write fails (guard) | Its rows stay, open. Notice counts them as not found. Nothing hidden. |
+| A ticked parent with open subtasks | The parent goes; the subtasks stay. |
+| The last open task under a heading is ticked | The heading goes too, unless empty headings show. |
+| A hidden selected task is ticked | Ticked like the others; it leaves the selection. |
+| Mod+Z after a tick | The tasks come back open with the next parse (§4.5 W9). |
+| An autosave of older text is parsed just after the tick | The row comes back for one parse and goes with the next (§4.5 W9). |
+| *0.5: block ids* | |
+| `^abc` not at the end (`Bel ^abc morgen`) | Not a block id: plain text, shown and searched as text. |
+| A task line with only a block id (`- [ ] ^abc`) | Empty text with the icon. Edit mode shows an empty field; saving it empty gives the usual notice and writes nothing. |
+| A block id on a sub-bullet or continuation line | Not shown; it moves with its line and counts in the block-link check. |
+| Edit text that ends with the same `^id` | The id isn't appended twice. |
+| Edit text that ends with another `^xyz` | Written as typed, before the real id; it is plain text there. |
+| A cross-note move of a linked block | Moved; the notice says the links still point to the old note. Mod+Z makes them work again. |
+| A move whose source guard fails ("Copied … but left in inbox too") | The block id is in both notes. Links resolve to the old note, which still has it. No extra warning. |
+| The target note already has the same block id | Not checked: Obsidian ids are random, so this is rare. Links then resolve to whichever Obsidian finds first. |
+| `c` on `- [ ] X #vandaag ^abc` | Overview gets `- [ ] X ^abc`. |
+| *0.5: clearing filters* | |
+| `0` or the action with no filter set | Nothing happens; the action is disabled. |
+| `0` in the search field | A 0 is typed. |
+| Selected tasks hidden by a filter | They stay selected and become visible. |
 
 ---
 
@@ -897,7 +1050,7 @@ No new settings. The view uses existing ones, read when needed:
 | **Tags to insert at end of line** | Tag candidates. |
 | **Tag for today** (and the others) | Tag candidates. **Tag for today** is also the tag `c` removes (0.4). |
 
-0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code.
+0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code. 0.5 adds none either: **empty headings** is view state, toggled with `e`.
 
 ---
 
@@ -907,8 +1060,10 @@ No new settings. The view uses existing ones, read when needed:
 - **Reliability.** No action leaves a task in neither note. Every write is guarded by the text it was computed from.
 - **Robustness of Later (0.4).** A missing, deleted, empty, duplicated or nested Later never makes `c` or `b` fail, stop or write somewhere unexpected: `b` creates it, `c` then excludes nothing (§3.10, §8). Tests cover each of these cases in `later.ts`.
 - **Data integrity.** Only the lines an action targets change, plus the blank-line tidying `withoutLines` already does on a move. Indentation style (tabs or spaces) of lines that don't move is never touched.
+- **Consistency (0.5).** The view and the notes agree except in the windows of §4.5, each bounded and closing by itself. No optimistic UI. Every action reads the note as it is now. A new path that changes the list without a parse is added to §4.5.
+- **Block ids (0.5).** No action of the view ever puts text after a block id, or changes or drops one, except a delete, which Mod+Z undoes. A move to another note keeps the id but not its links, and says so (§2.16).
 - **Privacy.** Everything stays local. No network calls.
-- **Maintainability.** Pure logic (`cards`, `selection`, `moves`, `tagedits`, `taskfilter`, `later`, and `linkState` in `urihandler`) imports no values from `obsidian` and has `node:test` tests next to it. Lint count doesn't go up.
+- **Maintainability.** Pure logic (`cards`, `selection`, `moves`, `tagedits`, `taskfilter`, `later`, `linkState` in `urihandler`, and from 0.5 `blockIdOf`, `withoutBlockId`, `editableBody`, `setEditableBody`) imports no values from `obsidian` and has `node:test` tests next to it. Lint count doesn't go up.
 - **Compatibility.** Desktop and mobile. All APIs used exist in `minAppVersion` 1.13.0.
 
 ---
@@ -921,7 +1076,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 1. **Open task manager** opens a "Tasks" tab in the main area. Running it again with the view open shows that tab and doesn't open a second one.
 2. The cards come in the order today, someday, overview, inbox, then the other task notes by name. Each has the same tasks, in the same order, as **Search tasks** shows with no query.
-3. A task under `## Werk` in today is shown below a "Werk" heading line in today's card. A heading whose section has no open tasks isn't shown.
+3. A task under `## Werk` in today is shown below a "Werk" heading line in today's card. With a filter set, a heading whose section has no visible tasks isn't shown (0.5: unfiltered, see criterion 63).
 4. The cursor can't land on a heading line with ↓/↑, `j`/`k` or a click.
 5. An inherited tag is shown faint. An own tag is shown as a normal pill.
 6. The query and active chips are back after Obsidian restarts with the view open.
@@ -962,7 +1117,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 **Ticking off**
 
-26. Mod+L on two open tasks ticks both. They stay visible and tinted green until the query changes.
+26. Mod+L on two open tasks ticks both. *(0.5: replaced by criterion 68.)*
 
 **Undo**
 
@@ -1030,6 +1185,44 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 61. The hint line shows `c clear · b later`. **Move open tasks to overview** still moves all of today, Later included.
 62. `npm test` covers `findLater`: no Later, an empty Later, two Laters, `### Later` under another heading, Later with subheadings, "Later vandaag", and casing.
 
+**0.5: empty headings**
+
+63. With no filter, an empty `## Thuis` in today shows as a heading line in today's card, and so does a heading whose tasks are all finished.
+64. Unfiltered, a task note with headings and no open tasks shows a card with its headings; a note with neither has no card.
+65. A query, a tag chip or the heading filter hides empty headings. The `a` chip alone keeps today's.
+66. `e` hides them and shows them again. The setting is back after a restart. A link (§2.12) and `0` don't change it.
+67. ↓, ↑, paging and Mod+A skip empty heading lines.
+
+**0.5: ticking**
+
+68. Mod+L on the cursor task removes its row at once (without waiting for the editor to save); the cursor is on the next task. Mod+Z brings it back, open.
+69. Mod+L on three selected tasks in two notes: all three go, the selection is empty, the floating bar hides, one Mod+Z restores both notes.
+70. Mod+L on a parent with an open subtask: the parent goes, the subtask stays.
+71. A tick whose note changed between reading and writing leaves the row, open, and the notice says 1 not found.
+
+**0.5: block ids**
+
+72. `- [ ] Bel Jan #prio ^abc123` shows "Bel Jan", the `prio` pill and a faint link icon with tooltip "Block ^abc123". **Search tasks** shows "Bel Jan" without the id. Searching "abc123" finds neither.
+73. `t` adding `#thuis` writes `- [ ] Bel Jan #prio #thuis ^abc123`; removing `#prio` then writes `- [ ] Bel Jan #thuis ^abc123`.
+74. Enter on it shows `Bel Jan #prio`. Typing ` #thuis` and Enter writes `- [ ] Bel Jan #prio #thuis ^abc123`, and a link `[[today#^abc123]]` elsewhere still opens the task.
+75. `c` on `- [ ] X #vandaag ^abc` writes `- [ ] X ^abc` in overview.
+76. `v` of a task whose block id is linked from another note, to another task note: the notice adds "links to 1 block still point to …". `b` on the same task: no warning. `#`: "links to 1 block now lead nowhere"; Mod+Z restores it and the link works again.
+77. `npm test` covers `blockIdOf`, `withoutBlockId`, the `editableBody`/`setEditableBody` round trip (no id, id, trailing spaces, tab before the id, body ending with the same id), and `addTag`/`removeTag` next to an id. The reported bug is reproduced in the TestVault before the fix and gone after it.
+
+**0.5: clearing filters**
+
+78. With a query, a tag chip, a GTD chip and a heading filter set, `0` clears all four in one redraw. The selection is unchanged and the state is saved.
+79. The `filter-x` header action does the same on the desktop and on a phone, where it isn't behind a menu. It is disabled with no filter set. In the search field `0` types a 0.
+
+**0.5: headings and cursor**
+
+80. In light and dark, on the desktop and the phone, the cursor on the task right below a heading line is told apart from the heading at a glance: the heading has no fill, the cursor has. Screenshots in the TestVault.
+
+**0.5: consistency**
+
+81. Type a task in an editor in a split pane, then click into the view within 1 s: the task shows without waiting for the editor's autosave (catch-up on focus).
+82. No list change without a parse other than those in §4.5 W9; a review of the 0.5 diff confirms it.
+
 ---
 
 ## 12. Scope
@@ -1050,9 +1243,15 @@ Deleting with `#` and the bar's **Delete**; paging with ←/→; the heading fil
 
 Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later section, on the selection or on all of today you can see; two header actions for them on every platform; `c` and `b` in the hint line (§2.13, §3.10).
 
+### 0.5 (implemented)
+
+Empty headings while unfiltered, toggled with `e` (§2.14); `0` and a `filter-x` header action to clear every filter (§2.15); block ids kept last in every change, shown as a faint icon, left out of edit mode, with a warning when a move or delete leaves links behind (§2.16); ticked tasks leave the list at once (§3.7); heading lines without a fill, so they differ from the cursor (§7.1); the consistency windows and catch-up on focus (§4.5).
+
 ### Future
 
 - Redo.
+- Rewriting links to a block that moved to another note (0.5 only warns, §2.16).
+- A phone control for empty headings.
 - Shift+↑/↓ to extend the selection over a range.
 - A chip or key to show finished tasks.
 - Moving tasks to non-task notes (project notes), behind an explicit choice in the move modal.
@@ -1066,7 +1265,7 @@ Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later sectio
 - Any database, index file or stored task metadata.
 - Creating tasks from the view (**New task** creates).
 - Due dates, priorities or recurring tasks beyond tags.
-- Changing **Search tasks** beyond the refactors in §6.2.
+- Changing **Search tasks** beyond the refactors in §6.2, and from 0.5 dropping the block id from its task text.
 - Tasks outside the task folder.
 
 ---
@@ -1074,6 +1273,18 @@ Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later sectio
 ## 13. Implementation sequence
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
+
+### 13.0 Version 0.5 (done)
+
+1. **Reproduce the block id bug** in the TestVault: the tag modal and edit mode on `- [ ] Bel #prio ^abc123`. Found: the tag modal writes correctly and only the row showed it wrong; edit mode wrote it wrong (§2.16).
+2. **Block ids, pure.** `blockIdOf` and `withoutBlockId` in `shared/markdown.ts`; `addTag` on them; `taskText` dropping the id; `editableBody` and `setEditableBody`. Tests first, including the form found in step 1. *Deliverable:* criterion 77, and 73 and 75 in the TestVault.
+3. **Ticking.** `ticked` in place of `keepVisible` in `cards.ts` (tests), `tickTasks` without reopening, the drop per rebuilt note in `view.ts`/`store.ts`, the cursor after a tick. *Deliverable:* criteria 68–71.
+4. **Empty headings.** `isUnfiltered` and `emptyHeadings` in `buildCards` (tests: unfiltered, GTD chip only, each filter, notes with headings only, with neither), the view state in `header.ts`, `e` in `keys.ts`. *Deliverable:* criteria 63–67.
+5. **Clearing filters.** `isFiltered` and `clearFilters` in `header.ts`, `0` in `keys.ts`, the `filter-x` action. *Deliverable:* criteria 78–79, on a phone too.
+6. **Block ids in the view.** The icon in `render.ts`, edit mode on `editableBody`, `blocklinks.ts` and the notices of `movetasks.ts` and `deletetasks.ts`. *Deliverable:* criteria 72, 74, 76.
+7. **Look.** The heading line and the block icon in `styles.css`, the hint line. *Deliverable:* criterion 80, in both themes, desktop and phone.
+8. **Catch-up on focus** in `view.ts`. *Deliverable:* criterion 81; then review the diff for criterion 82.
+9. **Documentation.** The overview in `manager/index.ts` (keys `e`, `0`, the action), the user guide `docs/taskmanager.md`, and the TestVault's `testvault-handleiding.md` with a note that has empty headings, finished-only headings and linked block ids. No command changes, so `docs/commands.md` stays as it is.
 
 ### 13.1 Version 0.4 (done)
 

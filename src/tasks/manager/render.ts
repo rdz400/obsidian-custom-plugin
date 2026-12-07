@@ -1,4 +1,4 @@
-import { setIcon, TFile } from 'obsidian';
+import { setIcon, setTooltip, TFile } from 'obsidian';
 
 import { renderTag } from '../../shared/ui/tag';
 import { GTD_NOTES } from '../gtdlist';
@@ -114,7 +114,6 @@ function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>): HTM
         cls: 'ronald-task-manager-task ronald-task-match',
         attr: { role: 'option', 'aria-selected': 'false' },
     });
-    if (task.done) el.addClass('is-done');
     el.dataset.depth = String(Math.min(task.depth, MAX_DEPTH));
 
     const body = el.createDiv({ cls: 'ronald-task-body' });
@@ -133,12 +132,23 @@ function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>): HTM
     }
 
     // Own tags as pills; inherited ones faint, since `t` can't take them off.
-    if (row.ownTags.length + row.inheritedTags.length > 0) {
+    // Then a faint mark for a block id, which links can point to.
+    if (row.ownTags.length + row.inheritedTags.length > 0 || row.blockId !== undefined) {
         const meta = body.createDiv({ cls: 'ronald-task-meta' });
         for (const tag of row.ownTags) renderTag(meta, tag);
         for (const tag of row.inheritedTags) renderTag(meta, tag).addClass('is-inherited');
+        if (row.blockId !== undefined) renderBlockId(meta, row.blockId);
     }
     return el;
+}
+
+/** The mark of a block id: a faint icon, the id in its tooltip. */
+function renderBlockId(meta: HTMLElement, id: string): void {
+    const label = `Block ^${id}`;
+    const mark = meta.createSpan({ cls: 'ronald-task-manager-block' });
+    setIcon(mark, 'link-2');
+    // Sets the aria-label too.
+    setTooltip(mark, label);
 }
 
 /** Mark the cursor row and the selected rows; one cue each. */
@@ -168,6 +178,6 @@ export function renderHint(hint: HTMLElement, selected: number, hidden: number):
     }
     hint.createSpan({
         cls: 'ronald-task-manager-keys',
-        text: 'x select · v move · t tag · # delete · c clear · b later · h heading · ↵ edit · mod+L done · o open',
+        text: 'x select · v move · t tag · # delete · c clear · b later · h heading · ↵ edit · mod+L done · o open · e headings · 0 no filters',
     });
 }

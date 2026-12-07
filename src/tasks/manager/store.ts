@@ -35,8 +35,11 @@ export class TaskNoteStore {
     constructor(
         private readonly app: App,
         private readonly settings: () => TaskSettings,
-        /** Called after a change; `reload` asks for a full load first. */
-        private readonly onChange: (reload: boolean) => void,
+        /**
+         * Called after a change; `reload` asks for a full load first, `path`
+         * is the note that was read again or dropped.
+         */
+        private readonly onChange: (reload: boolean, path?: string) => void,
     ) {}
 
     /** Listen for changes for as long as `owner`, the view, is loaded. */
@@ -50,7 +53,7 @@ export class TaskNoteStore {
                 if (!this.notes.delete(file.path)) return;
                 this.parsed.delete(file.path);
                 this.byKey = undefined;
-                this.onChange(false);
+                this.onChange(false, file.path);
             }),
         );
         owner.registerEvent(vault.on('rename', () => this.onChange(true)));
@@ -78,7 +81,7 @@ export class TaskNoteStore {
         if (!isTaskNote(file, this.settings().taskFolder)) {
             if (this.notes.delete(file.path)) {
                 this.byKey = undefined;
-                this.onChange(false);
+                this.onChange(false, file.path);
             }
             return;
         }
@@ -88,7 +91,7 @@ export class TaskNoteStore {
         }
         this.notes.set(file.path, snapshotOf(file, gtdNoteOf(file, this.settings())?.id, data, cache));
         this.byKey = undefined;
-        this.onChange(false);
+        this.onChange(false, file.path);
     }
 
     /** The task notes in card order, their GTD roles as settings give them now. */

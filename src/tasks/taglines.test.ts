@@ -60,3 +60,19 @@ test('removeTag takes out every occurrence, keeping the other tags in order', ()
         '- [ ] Bel #week #thuis ^abc',
     );
 });
+
+test('addTag keeps every form of block id last, with the whitespace before it', () => {
+    assert.equal(addTag('- [ ] Bel\t^abc', 'prio'), '- [ ] Bel #prio\t^abc');
+    assert.equal(addTag('- [ ] Bel ^abc\r', 'prio'), '- [ ] Bel #prio ^abc');
+    assert.equal(addTag('- [ ] Bel \\20 ^a1b2c3', 'prio'), '- [ ] Bel \\20 #prio ^a1b2c3');
+    assert.equal(addTag('- [ ] ^abc', 'prio'), '- [ ] #prio ^abc');
+});
+
+test('addTag treats an id that is not last as text', () => {
+    assert.equal(addTag('- [ ] Bel ^abc morgen', 'prio'), '- [ ] Bel ^abc morgen #prio');
+});
+
+test('removeTag right before a block id keeps the id last', () => {
+    assert.equal(removeTag('- [ ] X #vandaag ^abc', 'vandaag'), '- [ ] X ^abc');
+    assert.equal(removeTag('- [ ] #vandaag ^abc', 'vandaag'), '- [ ] ^abc');
+});

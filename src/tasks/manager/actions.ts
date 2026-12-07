@@ -4,7 +4,7 @@ import { addMissing, linksOnLine, tagsOnLine } from '../../shared/markdown';
 import { isDoneMarker, taskMarker } from '../../shared/taskline';
 import {
     findTaskLine,
-    setTaskBody,
+    setEditableBody,
     setTaskMarker,
     type TaskItem,
     taskText,
@@ -29,11 +29,13 @@ export interface ActionHost {
     app: App;
     store: TaskNoteStore;
     undo: UndoStack;
+    /** A task's line was changed by the view: `task` is how it reads now, under the key `to`. */
+    rekey(from: TaskKey, to: TaskKey, task: TaskItem): void;
     /**
-     * A task's line was changed by the view: `task` is how it reads now, under
-     * the key `to`. `keep` keeps it in the list even when it is finished.
+     * The view ticked off `keys`, tasks of `file`, and the write went
+     * through: they leave the list until the note is read again.
      */
-    rekey(from: TaskKey, to: TaskKey, task: TaskItem, keep: boolean): void;
+    hide(file: TFile, keys: readonly TaskKey[]): void;
 }
 
 /** "3 tasks", "1 task". */
@@ -78,19 +80,22 @@ interface LinesChanged {
     changes: NoteChange[];
     changed: number;
     missing: number;
+    /** The keys, as they were, of the tasks whose lines were changed. */
+    keys: TaskKey[];
 }
 
 /**
  * Change the lines of `tasks` with `change`, one write per note. Lines that
- * `change` leaves as they are aren't written.
+ * `change` leaves as they are aren't written. Once a note is written, its
+ * tasks are rekeyed, or with `hide` taken out of the list.
  */
 async function changeLines(
     host: ActionHost,
     tasks: readonly KeyedTask[],
     change: (line: string) => string,
-    keep = false,
+    hide = false,
 ): Promise<LinesChanged> {
-    const result: LinesChanged = { changes: [], changed: 0, missing: 0 };
+    const result: LinesChanged = { changes: [], changed: 0, missing: 0, keys: [] };
     for (const [file, inNote] of byNote(tasks)) {
         if (!stillThere(host.app, file)) {
             result.missing += inNote.length;
@@ -119,27 +124,29 @@ async function changeLines(
         }
         result.changes.push(written);
         result.changed += edited.length;
+        result.keys.push(...edited.map(({ key }) => key));
+        if (hide) {
+            host.hide(file, edited.map(({ key }) => key));
+            continue;
+        }
         for (const { key, task, index } of edited) {
             const raw = lines[index]!;
-            host.rekey(key, taskKey(file.path, raw, occurrenceOf(lines, index)), retask(task, raw, index), keep);
+            host.rekey(key, taskKey(file.path, raw, occurrenceOf(lines, index)), retask(task, raw, index));
         }
     }
     return result;
 }
 
 /**
- * Tick `tasks` off, or reopen them all when every one is finished already.
- * They stay in the list, tinted, until the filter changes.
+ * Tick `tasks` off. Each note's tasks leave the list as soon as its write has
+ * gone through, not before; Mod+Z brings them back. The keys of the tasks
+ * ticked off.
  */
-export async function tickTasks(host: ActionHost, tasks: readonly KeyedTask[]): Promise<void> {
-    const reopen = tasks.every(({ task }) => task.done);
-    const marker = reopen ? ' ' : 'x';
-    const result = await changeLines(host, tasks, (line) => setTaskMarker(line, marker), true);
-    const verb = reopen ? 'reopened' : 'ticked off';
-    host.undo.push({ label: `${verb} ${tasksCount(result.changed)}`, changes: result.changes });
-    if (result.missing > 0) {
-        new Notice(withMissing(`${verb[0]!.toUpperCase()}${verb.slice(1)} ${tasksCount(result.changed)}`, result.missing));
-    }
+export async function tickTasks(host: ActionHost, tasks: readonly KeyedTask[]): Promise<TaskKey[]> {
+    const result = await changeLines(host, tasks, (line) => setTaskMarker(line, 'x'), true);
+    host.undo.push({ label: `ticked off ${tasksCount(result.changed)}`, changes: result.changes });
+    if (result.missing > 0) new Notice(withMissing(`Ticked off ${tasksCount(result.changed)}`, result.missing));
+    return result.keys;
 }
 
 /**
@@ -175,13 +182,14 @@ export async function editTask(host: ActionHost, target: KeyedTask, body: string
     const lines = text.split('\n');
     const index = findTaskLine(lines, target.task);
     if (index === undefined) return lost();
-    const raw = setTaskBody(lines[index]!, body);
+    // The block id goes back at the end, as it was (§2.16).
+    const raw = setEditableBody(lines[index]!, body);
     if (raw === lines[index]) return;
     lines[index] = raw;
 
     const written = await writeNote(host.app, file, text, lines.join('\n'));
     if (!written) return lost();
-    host.rekey(target.key, taskKey(file.path, raw, occurrenceOf(lines, index)), retask(target.task, raw, index), false);
+    host.rekey(target.key, taskKey(file.path, raw, occurrenceOf(lines, index)), retask(target.task, raw, index));
     host.undo.push({ label: `edited a task in ${file.basename}`, changes: [written] });
 }
 

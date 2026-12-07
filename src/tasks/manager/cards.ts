@@ -1,6 +1,6 @@
 import type { TFile } from 'obsidian';
 
-import { tagsOnLine } from '../../shared/markdown';
+import { blockIdOf, tagsOnLine } from '../../shared/markdown';
 import { listLines } from '../../shared/taskline';
 import type { GtdNote } from '../gtdlist';
 import type { SectionCache } from '../headingmove';
@@ -87,7 +87,15 @@ export function headingsOf(cache: SectionCache): NoteHeading[] {
 /** A line of a card: a task, or a heading of the note; `active` when it is the heading filtered on. */
 export type Row =
     | { kind: 'heading'; line: number; level: number; text: string; indent: number; active: boolean }
-    | { kind: 'task'; key: TaskKey; task: TaskItem; ownTags: string[]; inheritedTags: string[] };
+    | {
+          kind: 'task';
+          key: TaskKey;
+          task: TaskItem;
+          ownTags: string[];
+          inheritedTags: string[];
+          /** The block id ending the task's own line, without the `^`. */
+          blockId: string | undefined;
+      };
 
 /** One task note's card. */
 export interface Card {
@@ -108,13 +116,14 @@ export function inCardOrder(notes: readonly NoteSnapshot[]): NoteSnapshot[] {
 }
 
 /**
- * The tasks of `note` that take part in the list: the open ones, and the
- * finished ones in `keepVisible`, which were ticked off in the view.
+ * The tasks of `note` that take part in the list: the open ones, except
+ * those in `ticked`, which the view ticked off and the note hasn't been read
+ * again since.
  */
-export function listedTasks(note: NoteSnapshot, keepVisible: ReadonlySet<TaskKey>): KeyedTask[] {
+export function listedTasks(note: NoteSnapshot, ticked: ReadonlySet<TaskKey>): KeyedTask[] {
     return note.tasks.flatMap((task, i) => {
         const key = note.keys[i]!;
-        return !task.done || keepVisible.has(key) ? [{ key, task }] : [];
+        return !task.done && !ticked.has(key) ? [{ key, task }] : [];
     });
 }
 
@@ -122,7 +131,7 @@ export function listedTasks(note: NoteSnapshot, keepVisible: ReadonlySet<TaskKey
 function taskRow({ key, task }: KeyedTask): Row {
     const ownTags = tagsOnLine(task.raw).filter((tag, i, all) => all.indexOf(tag) === i);
     const inheritedTags = task.tags.filter((tag) => !ownTags.includes(tag));
-    return { kind: 'task', key, task, ownTags, inheritedTags };
+    return { kind: 'task', key, task, ownTags, inheritedTags, blockId: blockIdOf(task.raw)?.id };
 }
 
 /** A heading's name as the heading filter compares it: trimmed, case ignored. */
@@ -153,9 +162,9 @@ export function headingsAbove(note: NoteSnapshot, line: number): NoteHeading[] {
 export function listedUnder(
     note: NoteSnapshot,
     heading: string | undefined,
-    keepVisible: ReadonlySet<TaskKey>,
+    ticked: ReadonlySet<TaskKey>,
 ): KeyedTask[] {
-    const listed = listedTasks(note, keepVisible);
+    const listed = listedTasks(note, ticked);
     if (heading === undefined) return listed;
     const name = headingName(heading);
     return listed.filter(({ task }) => headingsAbove(note, task.line).some((h) => headingName(h.text) === name));
@@ -175,7 +184,7 @@ export interface HeadingChoice {
 export function headingChoices(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,
-    keepVisible: ReadonlySet<TaskKey>,
+    ticked: ReadonlySet<TaskKey>,
 ): HeadingChoice[] {
     const choices = new Map<string, HeadingChoice>();
     const tasks = new Map<string, Set<TaskKey>>();
@@ -184,7 +193,7 @@ export function headingChoices(
             const name = headingName(heading.text);
             if (!choices.has(name)) choices.set(name, { text: heading.text.trim(), count: 0 });
         }
-        for (const { key, task } of listedTasks(note, keepVisible)) {
+        for (const { key, task } of listedTasks(note, ticked)) {
             if (!matchesFilter(task, filter)) continue;
             for (const heading of headingsAbove(note, task.line)) {
                 const name = headingName(heading.text);
@@ -202,40 +211,62 @@ export function headingChoices(
 
 /**
  * The headings of `note` to show above `visible`, its visible tasks: those
- * whose section holds one. A section runs to the next heading of the same or
- * a higher level, so a heading shows when its tasks all sit under a deeper
- * one. Each is indented a step per level below the note's highest.
+ * whose section holds one, or all of them with `all`. A section runs to the
+ * next heading of the same or a higher level, so a heading shows when its
+ * tasks all sit under a deeper one. Each is indented a step per level below
+ * the note's highest.
  */
-function visibleHeadings(note: NoteSnapshot, visible: readonly KeyedTask[], active: string | undefined): Row[] {
+function visibleHeadings(
+    note: NoteSnapshot,
+    visible: readonly KeyedTask[],
+    active: string | undefined,
+    all: boolean,
+): Row[] {
     const top = Math.min(...note.headings.map((h) => h.level));
     return note.headings.flatMap((heading, i): Row[] => {
         const next = note.headings.slice(i + 1).find((h) => h.level <= heading.level);
         const end = next?.line ?? Infinity;
-        const holds = visible.some(({ task }) => task.line > heading.line && task.line < end);
+        const holds = all || visible.some(({ task }) => task.line > heading.line && task.line < end);
         const isActive = active !== undefined && headingName(heading.text) === active;
         return holds ? [{ kind: 'heading', ...heading, indent: heading.level - top, active: isActive }] : [];
     });
 }
 
 /**
+ * Whether nothing narrows the list down for empty headings: no query, no tag
+ * chip and no heading filter. GTD chips don't count; they only choose notes.
+ */
+export function isUnfiltered(filter: TaskFilter, heading: string | undefined): boolean {
+    return filter.query.length === 0 && filter.tags.size === 0 && heading === undefined;
+}
+
+/** Whether `note` is one of the GTD notes chosen with the chips, or none is chosen. */
+function inChosenNotes(note: NoteSnapshot, filter: TaskFilter): boolean {
+    return filter.notes.size === 0 || (note.gtd !== undefined && filter.notes.has(note.gtd));
+}
+
+/**
  * The cards to draw: the tasks that pass `filter` and sit under `heading`
  * (when one is filtered on), with their headings, in card and note order.
+ * With `emptyHeadings`, while the list is unfiltered (`isUnfiltered`), every
+ * heading shows, and a note with headings but no visible task gets a card.
  */
 export function buildCards(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,
     heading: string | undefined,
-    keepVisible: ReadonlySet<TaskKey>,
+    ticked: ReadonlySet<TaskKey>,
+    emptyHeadings = false,
 ): Card[] {
     const cards: Card[] = [];
     const active = heading === undefined ? undefined : headingName(heading);
+    const allHeadings = emptyHeadings && isUnfiltered(filter, heading);
     for (const note of inCardOrder(notes)) {
-        const visible = listedUnder(note, heading, keepVisible).filter(({ task }) =>
-            matchesFilter(task, filter),
-        );
-        if (visible.length === 0) continue;
+        const visible = listedUnder(note, heading, ticked).filter(({ task }) => matchesFilter(task, filter));
+        const showsHeadings = allHeadings && note.headings.length > 0 && inChosenNotes(note, filter);
+        if (visible.length === 0 && !showsHeadings) continue;
 
-        const rows = [...visibleHeadings(note, visible, active), ...visible.map(taskRow)];
+        const rows = [...visibleHeadings(note, visible, active, showsHeadings), ...visible.map(taskRow)];
         const lineOf = (row: Row) => (row.kind === 'heading' ? row.line : row.task.line);
         rows.sort((a, b) => lineOf(a) - lineOf(b));
         cards.push({ file: note.file, gtd: note.gtd, rows });

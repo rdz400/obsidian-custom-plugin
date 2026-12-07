@@ -1,6 +1,7 @@
 import { Notice } from 'obsidian';
 
 import { type ActionHost, byNote, tasksCount } from './actions';
+import { blockIdsIn, blockLinks, linkedBlocks } from './blocklinks';
 import type { KeyedTask, TaskKey } from './cards';
 import { deleteTasks as deleteFrom } from './moves';
 import type { NoteChange } from './undo';
@@ -27,6 +28,7 @@ export async function deleteTasks(
     let subtasks = 0;
     let missing = 0;
     let quoted = 0;
+    let linked = 0;
     for (const [file, inNote] of byNote(tasks)) {
         if (!stillThere(app, file)) {
             missing += inNote.length;
@@ -47,6 +49,8 @@ export async function deleteTasks(
             continue;
         }
         changes.push(written);
+        const lines = note.text.split('\n');
+        linked += linkedBlocks(app, file, blockIdsIn([...result.taken.lines].map((line) => lines[line] ?? '')));
         deleted += result.found;
         subtasks += result.subtasks;
         const left = new Set([...result.taken.missing, ...result.taken.quoted]);
@@ -57,6 +61,7 @@ export async function deleteTasks(
     if (missing > 0) problems.push(`${missing} not found (changed meanwhile)`);
     if (quoted > 0) problems.push(`${quoted} in a quote or callout left alone`);
     if (busy.length > 0) problems.push(`${busy.join(', ')} still being saved; try again`);
+    if (linked > 0) problems.push(`${blockLinks(linked)} now lead nowhere`);
     if (deleted === 0) {
         new Notice(['Nothing deleted', ...problems].join('; '));
         return false;

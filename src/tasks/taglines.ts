@@ -1,4 +1,4 @@
-import { TAG_RE } from '../shared/markdown';
+import { blockIdOf, TAG_RE } from '../shared/markdown';
 
 /**
  * Tags on a list item's own line: whether one is there, adding it, taking it
@@ -31,9 +31,6 @@ export function hasOwnTag(line: string, tag: string): boolean {
     return tagRanges(line, tag).length > 0;
 }
 
-/** A block id ending a line, with the whitespace before it. */
-const BLOCK_ID_RE = /\s+\^[\w-]+$/;
-
 /**
  * `line` with ` #tag` at the end, unless it is there already.
  *
@@ -44,9 +41,9 @@ const BLOCK_ID_RE = /\s+\^[\w-]+$/;
 export function addTag(line: string, tag: string): string {
     if (hasOwnTag(line, tag)) return line;
     const trimmed = line.trimEnd();
-    const blockId = BLOCK_ID_RE.exec(trimmed);
-    if (!blockId) return `${trimmed} #${tag}`;
-    return `${trimmed.slice(0, blockId.index)} #${tag}${blockId[0]}`;
+    const block = blockIdOf(trimmed);
+    if (!block) return `${trimmed} #${tag}`;
+    return `${trimmed.slice(0, block.from)} #${tag}${trimmed.slice(block.from)}`;
 }
 
 /**

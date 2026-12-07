@@ -1096,16 +1096,28 @@ body {
 }
 
 /*
- * A heading of the note: structure, not something to select. In the text
- * colour and bold, on a band set off from the task lines (and from the
- * cursor's hover colour), so it reads as a heading over the tasks under it.
+ * A heading of the note: structure, not something to select. As large as
+ * the tasks, in the text colour and bold, with room above it and a stronger
+ * rule over it, so a section starts there when you scan the list. No fill:
+ * in this list a fill means a state (the cursor, the selection), and a band
+ * looked too much like the cursor's hover colour. No left rule either: the
+ * selection has it.
  */
 .ronald-task-manager-heading {
-    padding: 6px 12px 6px calc(12px + var(--ronald-heading-indent, 0) * 12px);
-    background-color: color-mix(in srgb, var(--text-normal) 9%, var(--background-secondary));
-    font-size: var(--font-ui-small);
+    padding: 14px 12px 4px calc(12px + var(--ronald-heading-indent, 0) * 12px);
+    font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
     color: var(--text-normal);
+}
+
+.ronald-task-manager-card > .ronald-task-manager-heading:not(:first-child) {
+    border-top-color: var(--background-modifier-border-hover);
+}
+
+/* A heading right under the card's top, or right under another: no gap. */
+.ronald-task-manager-card > .ronald-task-manager-heading:first-child,
+.ronald-task-manager-card > .ronald-task-manager-heading + .ronald-task-manager-heading {
+    padding-top: 6px;
 }
 
 /* A click filters on the heading; the one filtered on is in the accent colour. */
@@ -1128,23 +1140,16 @@ body {
     --icon-size: 12px;
 }
 
-.ronald-task-manager-task.is-done {
-    --ronald-task-done-layer: linear-gradient(
-        color-mix(in srgb, var(--ronald-success) 12%, transparent),
-        color-mix(in srgb, var(--ronald-success) 12%, transparent)
-    );
-}
-
 /*
  * The cursor and the selection each have a mark of their own, and both show
  * on a row that is both. Selected: a bar on the left in the accent colour,
  * and a tint. The cursor: the selected row's colour of the searches
  * (docs/searchcards.md), a shade laid over whatever the row already has
- * (done, selected), so it never hides it. Only colour, no ring, so the card's
+ * (selected), so it never hides it. Only colour, no ring, so the card's
  * rounded corners clip it like any other row.
  */
 .ronald-task-manager-task {
-    background-image: var(--ronald-task-cursor-layer, none), var(--ronald-task-done-layer, none);
+    background-image: var(--ronald-task-cursor-layer, none);
 }
 
 .ronald-task-manager-task.is-selected {
@@ -1154,6 +1159,14 @@ body {
 
 .ronald-task-manager-task.is-cursor {
     --ronald-task-cursor-layer: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover));
+}
+
+/* A block id on the task's line, which links can point to: a faint mark. */
+.ronald-task-manager-block {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--text-faint);
+    --icon-size: var(--icon-xs);
 }
 
 /*
@@ -1298,11 +1311,15 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     user-select: none;
 }
 
-/* As large as the tasks: bold and on its band, a heading still reads as one. */
+/* Less room above it on the phone, where space is short. */
 .is-mobile .ronald-task-manager-heading {
+    padding-top: 10px;
+    padding-bottom: 4px;
+}
+
+.is-mobile .ronald-task-manager-card > .ronald-task-manager-heading:first-child,
+.is-mobile .ronald-task-manager-card > .ronald-task-manager-heading + .ronald-task-manager-heading {
     padding-top: 5px;
-    padding-bottom: 5px;
-    font-size: var(--font-ui-medium);
 }
 
 /* A sidebar or a phone: the chips scroll sideways, without a scrollbar. */

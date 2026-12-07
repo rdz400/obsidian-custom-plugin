@@ -6,7 +6,7 @@ import type { TaskSettings } from '../settings';
 import { normaliseQuery, noteCounts, tagCounts, type TaskFilter } from '../taskfilter';
 import type { TaskItem } from '../taskitems';
 
-/** What survives closing and reopening Obsidian: the query, the chips and the heading filter. */
+/** The filters, which a link sets (urihandler.ts): the query, the chips and the heading filter. */
 export interface ManagerState {
     query: string;
     tags: string[];
@@ -15,7 +15,18 @@ export interface ManagerState {
     heading: string;
 }
 
-/** `state` as the view's own, with whatever it lacks left empty. */
+/** What survives closing and reopening Obsidian: the filters, and whether empty headings show. */
+export interface ViewState extends ManagerState {
+    emptyHeadings: boolean;
+}
+
+/** `state` as the view's own, with whatever it lacks left empty, and empty headings on. */
+export function viewState(state: unknown): ViewState {
+    const s = (state ?? {}) as { emptyHeadings?: unknown };
+    return { ...managerState(state), emptyHeadings: s.emptyHeadings !== false };
+}
+
+/** `state` as the view's filters, with whatever it lacks left empty. */
 export function managerState(state: unknown): ManagerState {
     const s = (state ?? {}) as Partial<Record<keyof ManagerState, unknown>>;
     const strings = (v: unknown) =>
@@ -46,12 +57,15 @@ export class FilterHeader {
     /** The heading filtered on, as first written. */
     private heading: string | undefined;
     private headingRow: HTMLElement | undefined;
+    /** Set while several filters change as one, so the list is drawn once. */
+    private muted = false;
+    private readonly onChange: () => void;
 
-    constructor(
-        parent: HTMLElement,
-        settings: TaskSettings,
-        private readonly onChange: () => void,
-    ) {
+    constructor(parent: HTMLElement, settings: TaskSettings, changed: () => void) {
+        const onChange = () => {
+            if (!this.muted) changed();
+        };
+        this.onChange = onChange;
         const header = parent.createDiv({ cls: 'ronald-task-manager-header' });
         this.header = header;
         this.search = new SearchComponent(header).setPlaceholder('Search tasks…');
@@ -141,6 +155,18 @@ export class FilterHeader {
         this.noteBar.setCounts(noteCounts(tasks, filter, this.noteChips));
     }
 
+    /** Whether any filter is set: a query, a chip or a heading. */
+    isFiltered(): boolean {
+        const { query, tags, notes } = this.filter();
+        return query.length > 0 || tags.size > 0 || notes.size > 0 || this.heading !== undefined;
+    }
+
+    /** Clear the query, every chip and the heading filter, as one change. */
+    clearFilters(): void {
+        if (!this.isFiltered()) return;
+        this.setFilters({ query: '', tags: [], notes: [], heading: '' });
+    }
+
     /** Toggle the tag chip a digit press is for; true when there is one. */
     chipKey(event: KeyboardEvent): boolean {
         return this.tagBar.handleKeyDown(event);
@@ -155,13 +181,22 @@ export class FilterHeader {
         };
     }
 
-    /** Set the query and the chips to `state`; values without a chip are left out. */
-    setState(state: ManagerState): void {
-        this.search.setValue(state.query);
-        for (const [bar, wanted] of [[this.tagBar, state.tags], [this.noteBar, state.notes]] as const) {
-            for (const value of [...bar.activeValues]) if (!wanted.includes(value)) bar.toggle(value);
-            for (const value of wanted) if (!bar.activeValues.has(value)) bar.toggle(value);
+    /**
+     * Set the query, the chips and the heading filter to `state`, as one
+     * change; values without a chip are left out.
+     */
+    setFilters(state: ManagerState): void {
+        this.muted = true;
+        try {
+            this.search.setValue(state.query);
+            for (const [bar, wanted] of [[this.tagBar, state.tags], [this.noteBar, state.notes]] as const) {
+                for (const value of [...bar.activeValues]) if (!wanted.includes(value)) bar.toggle(value);
+                for (const value of wanted) if (!bar.activeValues.has(value)) bar.toggle(value);
+            }
+            this.setHeading(state.heading);
+        } finally {
+            this.muted = false;
         }
-        this.setHeading(state.heading);
+        this.onChange();
     }
 }

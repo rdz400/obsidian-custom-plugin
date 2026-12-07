@@ -25,7 +25,12 @@
  *   list has the focus, 1…9 toggle the tags in "Task filter tags" and a, s,
  *   d, f the GTD notes (today, someday, overview, inbox), as in "Switch to
  *   GTD note". No Mod or Alt chord is the view's, so Mod+1…9 goes to a tab
- *   here as everywhere.
+ *   here as everywhere. 0, or the filter-x action in the view's header,
+ *   clears every filter at once: the query, the chips and the heading.
+ * - While nothing but GTD chips filters the list, every heading of a note
+ *   shows, also one without open tasks, and a note with headings but no
+ *   tasks gets a card. e hides those empty headings, or shows them again;
+ *   that is kept with the view too.
  * - h filters on a heading name, in every task note at once, subheadings
  *   included; a chip under the chips clears it. A click on a heading line
  *   filters on it too, or clears it; Mod+click opens the note there. The
@@ -46,7 +51,8 @@
  *     be taken off here.
  *   - # deletes the tasks with their subtasks, without asking; Mod+Z puts
  *     them back.
- *   - Mod+L ticks the tasks off, or reopens them when all are finished.
+ *   - Mod+L ticks the tasks off. They leave the list as soon as the note is
+ *     written; Mod+Z brings them back.
  * - c and b clear today, on the selected tasks in today, or without a
  *   selection on every open task in today the list shows, outside Later
  *   (never on the cursor task alone). c moves them to the end of overview
@@ -57,7 +63,11 @@
  *   also on the phone. "Move open tasks to overview" still clears all of
  *   today, Later included.
  * - Enter edits the cursor task's text after its checkbox; Enter saves,
- *   Escape cancels.
+ *   Escape cancels. A block id (^abc123) at the end of the line isn't in the
+ *   field: saving puts it back last, so links to it keep working.
+ * - A block id shows as a faint link icon, not as text. Every change keeps it
+ *   last on its line. Moving a task to another note, or deleting it, says
+ *   when notes link to its block: those links still point at the old note.
  * - o opens the cursor task's note at its line, Mod+Enter in a new tab; / goes
  *   to the search field. A click on a card title opens the note.
  * - Mod+Z, or the undo action in the view's header, undoes the view's last
@@ -94,6 +104,7 @@
  *                  (a note, a heading, overview's day heading, Later), or
  *                  deleting them, as text
  * - movetasks.ts   a move across notes: target first, then the sources, guarded
+ * - blocklinks.ts  which block ids a move or delete takes have links to them
  * - deletetasks.ts a delete across notes, one guarded write each
  * - tagedits.ts    tag states, the checkbox cycle, the changes, the tags to offer
  * - actions.ts     ticking off, tagging, editing and undoing
@@ -104,7 +115,9 @@
  * Every write reads the note again, finds each task by its line's text, and
  * writes only while the note is still what it read; a snapshot's line numbers
  * are never trusted. A move writes the target before taking the tasks out of
- * their notes, so a task is never in neither.
+ * their notes, so a task is never in neither. When the view gets the focus,
+ * task notes with typing not saved yet are saved, so the list catches up;
+ * the spec (§4.5) lists where the list can still lag behind the notes.
  */
 
 import { App } from 'obsidian';
