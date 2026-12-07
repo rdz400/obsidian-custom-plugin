@@ -14,9 +14,11 @@ export class TaskList {
     private headings = new WeakMap<HTMLElement, HeadingLine>();
 
     constructor(parent: HTMLElement) {
+        // No aria-label: Obsidian shows it as a tooltip, and over a list that
+        // fills the view it would pop up wherever the mouse rests.
         this.el = parent.createDiv({
             cls: 'ronald-task-manager-list',
-            attr: { tabindex: '0', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'Tasks' },
+            attr: { tabindex: '0', role: 'listbox', 'aria-multiselectable': 'true' },
         });
     }
 
