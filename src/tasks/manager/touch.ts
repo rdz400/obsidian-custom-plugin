@@ -118,24 +118,23 @@ export class FloatingBar {
     constructor(parent: HTMLElement, actions: BarActions) {
         this.el = parent.createDiv({ cls: 'ronald-task-manager-bar' });
         this.countEl = this.el.createSpan({ cls: 'ronald-task-manager-bar-count' });
-        this.button('arrow-right-to-line', 'Move', true, actions.move);
-        this.button('hash', 'Tag', true, actions.tag);
-        // An icon only: the bar has no room for another label on a phone.
-        this.button('folder', 'Project', false, actions.project);
-        this.editEl = this.button('pencil', 'Edit', true, actions.edit);
-        this.button('check', 'Done', false, actions.done);
-        this.button('trash-2', 'Delete', false, actions.remove);
-        this.button('x', 'Clear selection', false, actions.clear);
+        // Icons only, so the whole bar fits on a phone; the labels are aria-labels.
+        this.button('arrow-right-to-line', 'Move', actions.move);
+        this.button('hash', 'Tag', actions.tag);
+        this.button('folder', 'Project', actions.project);
+        this.editEl = this.button('pencil', 'Edit', actions.edit);
+        this.button('check', 'Done', actions.done);
+        this.button('trash-2', 'Delete', actions.remove);
+        this.button('x', 'Clear selection', actions.clear);
         this.el.hide();
     }
 
-    private button(icon: string, label: string, showLabel: boolean, run: () => void): HTMLElement {
+    private button(icon: string, label: string, run: () => void): HTMLElement {
         const button = this.el.createEl('button', {
             cls: 'ronald-task-manager-bar-button',
             attr: { 'aria-label': label },
         });
         setIcon(button.createSpan({ cls: 'ronald-task-manager-bar-icon' }), icon);
-        if (showLabel) button.createSpan({ text: label });
         button.addEventListener('click', (event) => {
             event.preventDefault();
             run();

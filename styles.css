@@ -1340,11 +1340,17 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     font-variant-numeric: tabular-nums;
 }
 
-.ronald-task-manager-bar-button {
+/*
+ * Icons only. The side padding shrinks with the view, so all seven buttons
+ * fit on the bar down to a 320px phone: 12px from about 390px up. The
+ * selector outweighs Obsidian's `.is-phone button:not(.clickable-icon)`,
+ * whose wider padding pushed the last button off the bar.
+ */
+.ronald-task-manager-bar button.ronald-task-manager-bar-button:not(.clickable-icon) {
     display: flex;
     align-items: center;
-    gap: 4px;
-    font-size: var(--font-ui-smaller);
+    justify-content: center;
+    padding-inline: clamp(4px, (100cqw - 220px) / 14, 12px);
 }
 
 .ronald-task-manager-bar-icon {
