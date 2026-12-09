@@ -16,6 +16,8 @@ interface TaskManagerUriParams extends Record<string, string> {
     notes: string;
     /** The heading name to filter on, e.g. `heading=Werk`. */
     heading: string;
+    /** The project to filter on by name, e.g. `project=2612-verbouwing`; `-` for the tasks without one. */
+    project: string;
 }
 
 /**
@@ -24,13 +26,14 @@ interface TaskManagerUriParams extends Record<string, string> {
  * to empty, so it shows the same list whatever the view showed before.
  */
 export function linkState(params: Partial<TaskManagerUriParams>): ManagerState | undefined {
-    const { query, tags, notes, heading } = params;
-    if ([query, tags, notes, heading].every((value) => value === undefined)) return undefined;
+    const { query, tags, notes, heading, project } = params;
+    if ([query, tags, notes, heading, project].every((value) => value === undefined)) return undefined;
     return {
         query: query ?? '',
         tags: parseValues(tags),
         notes: parseValues(notes),
         heading: heading?.trim() ?? '',
+        project: project?.trim() ?? '',
     };
 }
 

@@ -102,6 +102,7 @@ export function wireClicks(owner: Component, list: HTMLElement, clicks: RowClick
 export interface BarActions {
     move: () => void;
     tag: () => void;
+    project: () => void;
     edit: () => void;
     done: () => void;
     remove: () => void;
@@ -119,6 +120,8 @@ export class FloatingBar {
         this.countEl = this.el.createSpan({ cls: 'ronald-task-manager-bar-count' });
         this.button('arrow-right-to-line', 'Move', true, actions.move);
         this.button('hash', 'Tag', true, actions.tag);
+        // An icon only: the bar has no room for another label on a phone.
+        this.button('folder', 'Project', false, actions.project);
         this.editEl = this.button('pencil', 'Edit', true, actions.edit);
         this.button('check', 'Done', false, actions.done);
         this.button('trash-2', 'Delete', false, actions.remove);

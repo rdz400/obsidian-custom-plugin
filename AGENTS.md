@@ -45,7 +45,7 @@ npm run commands
     - `shared/` never imports from a feature folder.
     - Every feature uses only `shared/`, never another feature. That keeps each feature separable; `tasks/` in particular could become a plugin of its own later.
     - What two features both need (such as telling a task line, finding the task notes, or the tab history) belongs in `shared/`.
-    - When one feature needs an answer only another can give, because it rests on that feature's settings, `main.ts` passes it in as a function, as it passes the tab history: `registerTaskFeatures` takes the active projects from `activeProjectsOf` in `projects/`. The feature works without it, so it stays separable.
+    - When one feature needs an answer only another can give, because it rests on that feature's settings, `main.ts` passes it in as a function, as it passes the tab history: `registerTaskFeatures` takes a `ProjectSource` (the active projects, and whether a note is a project) from `projectSourceOf` in `projects/`. The feature works without it, so it stays separable.
     - `settings/` imports each feature's `settings.ts`, and nothing else from the features.
     - Importing the `RonaldPlugin` type from `main.ts`, and `settings/section.ts` from a feature's `settings.ts`, is fine everywhere.
     - `npm run lint` enforces these rules (`no-restricted-imports`, set up from the `FEATURES` list in `eslint.config.mts`). A change to the rules is made there and here together.

@@ -2,6 +2,7 @@ import { App, Notice, TFile } from 'obsidian';
 
 import { addMissing, linksOnLine, tagsOnLine } from '../../shared/markdown';
 import { isDoneMarker, taskMarker } from '../../shared/taskline';
+import { setProjectLink } from '../projectlinks';
 import {
     findTaskLine,
     setEditableBody,
@@ -17,7 +18,8 @@ import { readText, stillThere, writeNote } from './writer';
 
 /**
  * The task manager's actions that change task lines: ticking off, tagging,
- * editing, and undoing any action of the view. Moving is in movetasks.ts.
+ * setting the project, editing, and undoing any action of the view. Moving
+ * is in movetasks.ts.
  *
  * Each reads the note as it is now, finds every task again by its line's
  * text, and writes once per note, guarded: a note that changed meanwhile is
@@ -46,6 +48,12 @@ export function tasksCount(count: number): string {
 /** `message`, with how many tasks weren't found added when there are any. */
 function withMissing(message: string, missing: number): string {
     return missing === 0 ? message : `${message}; ${missing} not found (changed meanwhile)`;
+}
+
+/** `message` with `problems` after it, each where its count isn't 0. */
+function withProblems(message: string, problems: readonly [number, string][]): string {
+    const parts = problems.filter(([count]) => count > 0).map(([count, text]) => `${count} ${text}`);
+    return [message, ...parts].join('; ');
 }
 
 /** `tasks` by the note they are in, in the order the notes first come up. */
@@ -85,14 +93,15 @@ interface LinesChanged {
 }
 
 /**
- * Change the lines of `tasks` with `change`, one write per note. Lines that
- * `change` leaves as they are aren't written. Once a note is written, its
- * tasks are rekeyed, or with `hide` taken out of the list.
+ * Change the lines of `tasks` with `change`, which gets each line with its
+ * note, one write per note. Lines that `change` leaves as they are aren't
+ * written. Once a note is written, its tasks are rekeyed, or with `hide`
+ * taken out of the list.
  */
 async function changeLines(
     host: ActionHost,
     tasks: readonly KeyedTask[],
-    change: (line: string) => string,
+    change: (line: string, file: TFile) => string,
     hide = false,
 ): Promise<LinesChanged> {
     const result: LinesChanged = { changes: [], changed: 0, missing: 0, keys: [] };
@@ -110,7 +119,7 @@ async function changeLines(
                 result.missing++;
                 continue;
             }
-            const next = change(lines[index]!);
+            const next = change(lines[index]!, file);
             if (next === lines[index]) continue;
             lines[index] = next;
             edited.push({ key, task, index });
@@ -159,6 +168,55 @@ export async function tagTasks(host: ActionHost, tasks: readonly KeyedTask[], ch
     const label = `tagged ${tasksCount(result.changed)}: ${summary}`;
     host.undo.push({ label, changes: result.changes });
     new Notice(withMissing(`T${label.slice(1)}`, result.missing));
+}
+
+/**
+ * Make `project` the one project of `tasks`, or with none take their project
+ * links off, as one action (§3.11). Each line is read as it is now, and its
+ * links are resolved again: only those to a project note go. A task that
+ * would be left without text keeps its project; `inherits` counts the
+ * targets whose project is only inherited, which this can't take off.
+ */
+export async function setProject(
+    host: ActionHost,
+    tasks: readonly KeyedTask[],
+    project: TFile | undefined,
+    isProject: (file: TFile) => boolean,
+    inherits = 0,
+): Promise<void> {
+    const { metadataCache } = host.app;
+    let bare = 0;
+    const result = await changeLines(host, tasks, (line, file) => {
+        const projectOf = (target: string) => {
+            const dest = metadataCache.getFirstLinkpathDest(target, file.path);
+            return dest && isProject(dest) ? dest.path : undefined;
+        };
+        // A wikilink whatever the vault's link setting: only those are read on task lines.
+        const chosen = project && {
+            link: `[[${metadataCache.fileToLinktext(project, file.path, true)}]]`,
+            path: project.path,
+        };
+        const next = setProjectLink(line, chosen, projectOf);
+        if (!project && next !== line && taskText(next).length === 0) {
+            bare++;
+            return line;
+        }
+        return next;
+    });
+    const count = tasksCount(result.changed);
+    const label = project ? `set project of ${count} to ${project.basename}` : `removed the project from ${count}`;
+    host.undo.push({ label, changes: result.changes });
+    const problems: [number, string][] = [
+        [result.missing, 'not found (changed meanwhile)'],
+        [bare, 'left alone: nothing but its project'],
+        [project ? 0 : inherits, `${inherits === 1 ? 'inherits' : 'inherit'} it, left alone`],
+    ];
+    let done = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+    if (result.changed === 0) {
+        if (problems.some(([n]) => n > 0)) done = 'Nothing changed';
+        else done = project ? `Already in ${project.basename}` : 'No project to remove';
+    }
+    new Notice(withProblems(done, problems));
 }
 
 /**

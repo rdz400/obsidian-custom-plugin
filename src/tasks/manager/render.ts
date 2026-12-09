@@ -4,10 +4,12 @@ import { renderTag } from '../../shared/ui/tag';
 import { GTD_NOTES } from '../gtdlist';
 import { textParts } from '../taskitems';
 import type { Card, Row, TaskKey } from './cards';
+import type { ProjectRef } from './projects';
 
 /**
  * The DOM of the task manager's list: a sticky title and a card per note,
- * task lines and heading lines in it, and the hint line under the list. The
+ * task lines and heading lines in it, a task's projects below its text, and
+ * the hint line under the list. The
  * view draws the cursor and the selection on the rows (`paintRows`), so
  * moving them needs no redraw.
  */
@@ -38,12 +40,16 @@ export type OpenNote = (file: TFile, line: number | undefined, event: MouseEvent
 /** What a click on a heading line does; the view filters on it or opens the note. */
 export type HeadingClick = (heading: HeadingLine, event: MouseEvent) => void;
 
+/** What a click on a project below a task does; the view filters on it or opens the project. */
+export type ProjectClick = (project: ProjectRef, event: MouseEvent) => void;
+
 /** Draw `cards` into `list`, replacing what was there. */
 export function renderCards(
     list: HTMLElement,
     cards: readonly Card[],
     open: OpenNote,
     onHeading: HeadingClick,
+    onProject: ProjectClick,
 ): DrawnList {
     list.empty();
     const drawn: DrawnList = { rows: new Map(), keys: new WeakMap(), headings: new WeakMap() };
@@ -57,7 +63,7 @@ export function renderCards(
                 drawn.headings.set(renderHeading(cardEl, row, (event) => onHeading(heading, event)), heading);
                 continue;
             }
-            const el = renderTask(cardEl, row);
+            const el = renderTask(cardEl, row, onProject);
             el.id = `ronald-task-manager-row-${id++}`;
             drawn.rows.set(row.key, el);
             drawn.keys.set(el, row.key);
@@ -107,8 +113,8 @@ function renderHeading(
     return el;
 }
 
-/** A task line, drawn as a row of "Search tasks" is. */
-function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>): HTMLElement {
+/** A task line, drawn as a row of "Search tasks" is, with its projects on a line below. */
+function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>, onProject: ProjectClick): HTMLElement {
     const { task } = row;
     const el = card.createDiv({
         cls: 'ronald-task-manager-task ronald-task-match',
@@ -126,7 +132,7 @@ function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>): HTM
     }
 
     const text = body.createDiv({ cls: 'ronald-task-text' });
-    for (const part of textParts(task.text)) {
+    for (const part of textParts(row.text)) {
         if (part.link) text.createSpan({ cls: 'ronald-task-inline-link', text: part.text });
         else text.appendText(part.text);
     }
@@ -139,7 +145,33 @@ function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>): HTM
         for (const tag of row.inheritedTags) renderTag(meta, tag).addClass('is-inherited');
         if (row.blockId !== undefined) renderBlockId(meta, row.blockId);
     }
+    if (row.projects.length > 0) renderProjects(el, row.projects, onProject);
     return el;
+}
+
+/**
+ * A task's projects, on a line of their own below its text: a folder icon
+ * and the name each, an inherited one faint. A click on one filters on it;
+ * it never reaches the row, so the cursor and the selection stay.
+ */
+function renderProjects(
+    row: HTMLElement,
+    projects: Extract<Row, { kind: 'task' }>['projects'],
+    onProject: ProjectClick,
+): void {
+    const line = row.createDiv({ cls: 'ronald-task-manager-projects' });
+    for (const { ref, inherited, active } of projects) {
+        const el = line.createSpan({ cls: 'ronald-task-manager-project' });
+        el.toggleClass('is-inherited', inherited);
+        el.toggleClass('is-active', active);
+        setIcon(el.createSpan({ cls: 'ronald-task-manager-project-icon' }), 'folder');
+        el.createSpan({ cls: 'ronald-task-manager-project-name', text: ref.name });
+        el.addEventListener('click', (event) => {
+            event.stopPropagation();
+            onProject(ref, event);
+        });
+        el.addEventListener('dblclick', (event) => event.stopPropagation());
+    }
 }
 
 /** The mark of a block id: a faint icon, the id in its tooltip. */
@@ -178,6 +210,6 @@ export function renderHint(hint: HTMLElement, selected: number, hidden: number):
     }
     hint.createSpan({
         cls: 'ronald-task-manager-keys',
-        text: 'x select · v move · t tag · # delete · c clear · b later · h heading · ↵ edit · mod+L done · o open · e headings · 0 no filters',
+        text: 'x select · v move · t tag · p project · # delete · c clear · b later · h heading · P by project · ↵ edit · mod+L done · o open · e headings · 0 no filters',
     });
 }

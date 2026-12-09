@@ -1,7 +1,7 @@
 import { App, SuggestModal } from 'obsidian';
 
 import { matchesQuery } from '../../shared/bullets';
-import type { HeadingChoice } from './cards';
+import type { HeadingChoice } from './choices';
 
 /** A row: a heading name to filter on, or "All headings" to clear the filter. */
 type Row = HeadingChoice | { clear: true };

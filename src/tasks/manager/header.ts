@@ -5,14 +5,17 @@ import { GTD_NOTES } from '../gtdlist';
 import type { TaskSettings } from '../settings';
 import { normaliseQuery, noteCounts, tagCounts, type TaskFilter } from '../taskfilter';
 import type { TaskItem } from '../taskitems';
+import { type ProjectFilter, projectFilterOf, projectFilterValue, sameProjectFilter } from './projects';
 
-/** The filters, which a link sets (urihandler.ts): the query, the chips and the heading filter. */
+/** The filters, which a link sets (urihandler.ts): the query, the chips, the heading and the project filter. */
 export interface ManagerState {
     query: string;
     tags: string[];
     notes: string[];
     /** The heading filtered on, as first written; empty for none. */
     heading: string;
+    /** The project filtered on, by name; `-` for the tasks without one, empty for none. */
+    project: string;
 }
 
 /** What survives closing and reopening Obsidian: the filters, and whether empty headings show. */
@@ -36,6 +39,7 @@ export function managerState(state: unknown): ManagerState {
         tags: strings(s.tags),
         notes: strings(s.notes),
         heading: typeof s.heading === 'string' ? s.heading : '',
+        project: typeof s.project === 'string' ? s.project : '',
     };
 }
 
@@ -44,8 +48,8 @@ export function managerState(state: unknown): ManagerState {
  * "Search tasks", the tags in "Task filter tags" (1…9 in the list) and the GTD
  * notes (a, s, d, f in the list). No Mod or Alt chord toggles a chip, so the
  * app keeps its own (Mod+1…9 goes to a tab). The chips are read from settings
- * when the view opens. Under them, only while one is set, the chip of the
- * heading filter, with a button that clears it.
+ * when the view opens. Under them, only while one is set, the chips of the
+ * heading filter and the project filter, each clearing its filter.
  */
 export class FilterHeader {
     readonly search: SearchComponent;
@@ -56,7 +60,9 @@ export class FilterHeader {
     private readonly header: HTMLElement;
     /** The heading filtered on, as first written. */
     private heading: string | undefined;
-    private headingRow: HTMLElement | undefined;
+    private project: ProjectFilter | undefined;
+    /** The row of the heading and project chips, there only while one is set. */
+    private narrowingRow: HTMLElement | undefined;
     /** Set while several filters change as one, so the list is drawn once. */
     private muted = false;
     private readonly onChange: () => void;
@@ -106,32 +112,51 @@ export class FilterHeader {
         const next = heading?.trim() || undefined;
         if (next === this.heading) return;
         this.heading = next;
-        this.drawHeading();
+        this.drawNarrowing();
+        this.onChange();
+    }
+
+    /** The project filtered on, if any. */
+    get projectFilter(): ProjectFilter | undefined {
+        return this.project;
+    }
+
+    /** Filter on `project`, or on no project; its chip shows only while it is set. */
+    setProject(project: ProjectFilter | undefined): void {
+        if (sameProjectFilter(project, this.project)) return;
+        this.project = project;
+        this.drawNarrowing();
         this.onChange();
     }
 
     /**
-     * The chip of the heading filter, a row of its own. Taken out of the DOM
-     * rather than hidden when no heading is set, so the chip rows above keep
-     * their rule.
+     * The chips of the heading and the project filter, in a row of their
+     * own. Taken out of the DOM rather than hidden when neither is set, so
+     * the chip rows above keep their rule.
      */
-    private drawHeading(): void {
-        this.headingRow?.remove();
-        this.headingRow = undefined;
-        if (this.heading === undefined) return;
+    private drawNarrowing(): void {
+        this.narrowingRow?.remove();
+        this.narrowingRow = undefined;
+        if (this.heading === undefined && this.project === undefined) return;
         const row = this.header.createDiv({ cls: 'ronald-task-filters ronald-task-manager-heading-filter' });
-        const chip = row.createSpan({
-            cls: 'ronald-task-filter is-active',
-            attr: { title: 'h', 'aria-label': `Heading ${this.heading} (h)` },
-        });
-        chip.createSpan({ cls: 'ronald-task-filter-label', text: `› ${this.heading}` });
-        const clear = chip.createSpan({
-            cls: 'ronald-task-manager-heading-clear',
-            attr: { role: 'button', 'aria-label': 'Clear heading filter' },
-        });
-        setIcon(clear, 'x');
-        chip.addEventListener('click', () => this.setHeading(undefined));
-        this.headingRow = row;
+        if (this.heading !== undefined) {
+            const chip = filterChip(row, 'h', `Heading ${this.heading}`, 'Clear heading filter', () =>
+                this.setHeading(undefined),
+            );
+            chip.prepend(createSpan({ cls: 'ronald-task-filter-label', text: `› ${this.heading}` }));
+        }
+        if (this.project !== undefined) {
+            const name = this.project.kind === 'none' ? 'Without project' : this.project.name;
+            const chip = filterChip(row, 'P', `Project ${name}`, 'Clear project filter', () =>
+                this.setProject(undefined),
+            );
+            chip.addClass('ronald-task-manager-project-filter');
+            const label = createSpan({ cls: 'ronald-task-filter-label' });
+            setIcon(label.createSpan({ cls: 'ronald-task-manager-project-icon' }), 'folder');
+            label.appendText(name);
+            chip.prepend(label);
+        }
+        this.narrowingRow = row;
     }
 
     /** Switch the chip of a GTD note on or off. */
@@ -155,16 +180,22 @@ export class FilterHeader {
         this.noteBar.setCounts(noteCounts(tasks, filter, this.noteChips));
     }
 
-    /** Whether any filter is set: a query, a chip or a heading. */
+    /** Whether any filter is set: a query, a chip, a heading or a project. */
     isFiltered(): boolean {
         const { query, tags, notes } = this.filter();
-        return query.length > 0 || tags.size > 0 || notes.size > 0 || this.heading !== undefined;
+        return (
+            query.length > 0 ||
+            tags.size > 0 ||
+            notes.size > 0 ||
+            this.heading !== undefined ||
+            this.project !== undefined
+        );
     }
 
-    /** Clear the query, every chip and the heading filter, as one change. */
+    /** Clear the query, every chip, the heading and the project filter, as one change. */
     clearFilters(): void {
         if (!this.isFiltered()) return;
-        this.setFilters({ query: '', tags: [], notes: [], heading: '' });
+        this.setFilters({ query: '', tags: [], notes: [], heading: '', project: '' });
     }
 
     /** Toggle the tag chip a digit press is for; true when there is one. */
@@ -178,12 +209,13 @@ export class FilterHeader {
             tags: [...this.tagBar.activeValues],
             notes: [...this.noteBar.activeValues],
             heading: this.heading ?? '',
+            project: projectFilterValue(this.project),
         };
     }
 
     /**
-     * Set the query, the chips and the heading filter to `state`, as one
-     * change; values without a chip are left out.
+     * Set the query, the chips, the heading and the project filter to
+     * `state`, as one change; values without a chip are left out.
      */
     setFilters(state: ManagerState): void {
         this.muted = true;
@@ -194,9 +226,28 @@ export class FilterHeader {
                 for (const value of wanted) if (!bar.activeValues.has(value)) bar.toggle(value);
             }
             this.setHeading(state.heading);
+            this.setProject(projectFilterOf(state.project));
         } finally {
             this.muted = false;
         }
         this.onChange();
     }
+}
+
+/**
+ * A chip that stands for a filter set apart from the chip rows, with an `x`
+ * after it; a click anywhere on it clears the filter. Its label goes first.
+ */
+function filterChip(row: HTMLElement, key: string, label: string, clearLabel: string, clear: () => void): HTMLElement {
+    const chip = row.createSpan({
+        cls: 'ronald-task-filter is-active',
+        attr: { title: key, 'aria-label': `${label} (${key})` },
+    });
+    const button = chip.createSpan({
+        cls: 'ronald-task-manager-heading-clear',
+        attr: { role: 'button', 'aria-label': clearLabel },
+    });
+    setIcon(button, 'x');
+    chip.addEventListener('click', clear);
+    return chip;
 }

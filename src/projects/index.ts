@@ -35,8 +35,9 @@
  *   0-werkruimte/bases/projecten.base.
  * - "Add project to frontmatter" adds a link to an open project to the note's
  *   `project` list; it doesn't offer the project template. `activeProjects`
- *   lists those open projects; main.ts hands it to the tasks feature, whose
- *   "New task" links a task to one.
+ *   lists those open projects; main.ts hands it to the tasks feature
+ *   (`projectSourceOf`), whose "New task" links a task to one, and whose task
+ *   manager shows, sets and filters on a task's project.
  * - "Set project status in frontmatter" sets `status` to one from the
  *   settings; a status that closes the project also sets `eind` to today, and
  *   another status clears it.
@@ -79,11 +80,19 @@ import { searchProjectTasks } from './taskmodal';
 import { registerProjectsUriHandler } from './urihandler';
 
 /**
- * The active projects, read from the settings each time: what other features
- * offer to link to. Passed on by main.ts, since no feature imports another.
+ * What other features ask about projects: the active ones, read with the
+ * settings each time, which they offer to link to; and whether a note is a
+ * project at all, open or closed. Passed on by main.ts, since no feature
+ * imports another.
  */
-export function activeProjectsOf(plugin: RonaldPlugin): () => TFile[] {
-    return () => activeProjects(plugin.app, plugin.settings.projectStatuses);
+export function projectSourceOf(plugin: RonaldPlugin): {
+    active: () => TFile[];
+    isProject: (file: TFile) => boolean;
+} {
+    return {
+        active: () => activeProjects(plugin.app, plugin.settings.projectStatuses),
+        isProject: (file) => plugin.app.metadataCache.getFileCache(file)?.frontmatter?.type === 'project',
+    };
 }
 
 /** Register the project features. */

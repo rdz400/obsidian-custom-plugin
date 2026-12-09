@@ -7,6 +7,16 @@ import type { SectionCache } from '../headingmove';
 import { matchesFilter, type TaskFilter } from '../taskfilter';
 import { noteTaskItems, type TaskItem } from '../taskitems';
 import { compareGroups } from '../taskorder';
+import {
+    displayText,
+    matchesProject,
+    NO_PROJECTS,
+    type ProjectFilter,
+    type ProjectLookup,
+    type ProjectRef,
+    projectName,
+    taskProjects,
+} from './projects';
 
 /**
  * What the task manager draws: the task notes as it last read them, and the
@@ -95,6 +105,14 @@ export type Row =
           inheritedTags: string[];
           /** The block id ending the task's own line, without the `^`. */
           blockId: string | undefined;
+          /** The task's text without its project links, which show below it. */
+          text: string;
+          /**
+           * The projects the row shows below the text, an inherited one only
+           * when the row above doesn't carry it; `active` when it is the
+           * project filtered on.
+           */
+          projects: { ref: ProjectRef; inherited: boolean; active: boolean }[];
       };
 
 /** One task note's card. */
@@ -108,6 +126,17 @@ export interface Card {
 export interface KeyedTask {
     key: TaskKey;
     task: TaskItem;
+}
+
+/**
+ * What the view narrows the list by beyond the query and chips: a heading
+ * name (§2.10) and a project (§2.18); and how it tells a project, without
+ * which no link is one.
+ */
+export interface Narrowing {
+    heading?: string;
+    project?: ProjectFilter;
+    projects?: ProjectLookup;
 }
 
 /** The notes in card order: the GTD notes first, then the others by name. */
@@ -127,11 +156,48 @@ export function listedTasks(note: NoteSnapshot, ticked: ReadonlySet<TaskKey>): K
     });
 }
 
-/** A task's row: its own tags, then those it inherits, apart. */
-function taskRow({ key, task }: KeyedTask): Row {
+/** A task's row: its own tags, then those it inherits, apart; its text without project links. */
+function taskRow({ key, task }: KeyedTask, lookup: ProjectLookup): Extract<Row, { kind: 'task' }> {
     const ownTags = tagsOnLine(task.raw).filter((tag, i, all) => all.indexOf(tag) === i);
     const inheritedTags = task.tags.filter((tag) => !ownTags.includes(tag));
-    return { kind: 'task', key, task, ownTags, inheritedTags, blockId: blockIdOf(task.raw)?.id };
+    return {
+        kind: 'task',
+        key,
+        task,
+        ownTags,
+        inheritedTags,
+        blockId: blockIdOf(task.raw)?.id,
+        text: displayText(task, lookup),
+        projects: [],
+    };
+}
+
+/**
+ * Which projects each task row of a card shows: its own always, an
+ * inherited one only when the row it hangs under in the list (the nearest
+ * task line above with a smaller depth, no heading line in between) doesn't
+ * carry it, own or inherited (§2.17).
+ */
+function showProjects(rows: readonly Row[], lookup: ProjectLookup, filter: ProjectFilter | undefined): void {
+    const active = (ref: ProjectRef) => filter?.kind === 'project' && projectName(filter.name) === projectName(ref.name);
+    const above: { depth: number; carries: Set<string> }[] = [];
+    for (const row of rows) {
+        if (row.kind === 'heading') {
+            above.length = 0;
+            continue;
+        }
+        const { depth } = row.task;
+        while (above.length > 0 && above[above.length - 1]!.depth >= depth) above.pop();
+        const parent = above[above.length - 1]?.carries;
+        const { own, inherited } = taskProjects(row.task, lookup);
+        row.projects = [
+            ...own.map((ref) => ({ ref, inherited: false, active: active(ref) })),
+            ...inherited
+                .filter((ref) => !parent?.has(ref.path))
+                .map((ref) => ({ ref, inherited: true, active: active(ref) })),
+        ];
+        above.push({ depth, carries: new Set([...own, ...inherited].map((ref) => ref.path)) });
+    }
 }
 
 /** A heading's name as the heading filter compares it: trimmed, case ignored. */
@@ -157,56 +223,21 @@ export function headingsAbove(note: NoteSnapshot, line: number): NoteHeading[] {
 
 /**
  * The listed tasks of `note` (see `listedTasks`) under a heading called
- * `heading`, or all of them when no heading is filtered on.
+ * `narrowing.heading` and of `narrowing.project`, each when it is set.
  */
 export function listedUnder(
     note: NoteSnapshot,
-    heading: string | undefined,
+    narrowing: Narrowing,
     ticked: ReadonlySet<TaskKey>,
 ): KeyedTask[] {
-    const listed = listedTasks(note, ticked);
-    if (heading === undefined) return listed;
-    const name = headingName(heading);
-    return listed.filter(({ task }) => headingsAbove(note, task.line).some((h) => headingName(h.text) === name));
-}
-
-/** A heading name the heading filter offers, as first written, with how many tasks it would show. */
-export interface HeadingChoice {
-    text: string;
-    count: number;
-}
-
-/**
- * The heading names to offer in the heading filter, each once, in the order
- * they first come up in the cards, with how many of the tasks that pass
- * `filter` sit under one. Names that would show none are left out.
- */
-export function headingChoices(
-    notes: readonly NoteSnapshot[],
-    filter: TaskFilter,
-    ticked: ReadonlySet<TaskKey>,
-): HeadingChoice[] {
-    const choices = new Map<string, HeadingChoice>();
-    const tasks = new Map<string, Set<TaskKey>>();
-    for (const note of inCardOrder(notes)) {
-        for (const heading of note.headings) {
-            const name = headingName(heading.text);
-            if (!choices.has(name)) choices.set(name, { text: heading.text.trim(), count: 0 });
-        }
-        for (const { key, task } of listedTasks(note, ticked)) {
-            if (!matchesFilter(task, filter)) continue;
-            for (const heading of headingsAbove(note, task.line)) {
-                const name = headingName(heading.text);
-                const under = tasks.get(name) ?? new Set<TaskKey>();
-                under.add(key);
-                tasks.set(name, under);
-            }
-        }
-    }
-    return [...choices].flatMap(([name, choice]) => {
-        const count = tasks.get(name)?.size ?? 0;
-        return count > 0 ? [{ ...choice, count }] : [];
-    });
+    const { heading, project } = narrowing;
+    const lookup = narrowing.projects ?? NO_PROJECTS;
+    const name = heading === undefined ? undefined : headingName(heading);
+    return listedTasks(note, ticked).filter(
+        ({ task }) =>
+            (name === undefined || headingsAbove(note, task.line).some((h) => headingName(h.text) === name)) &&
+            (project === undefined || matchesProject(taskProjects(task, lookup), project)),
+    );
 }
 
 /**
@@ -234,10 +265,16 @@ function visibleHeadings(
 
 /**
  * Whether nothing narrows the list down for empty headings: no query, no tag
- * chip and no heading filter. GTD chips don't count; they only choose notes.
+ * chip, no heading filter and no project filter. GTD chips don't count; they
+ * only choose notes.
  */
-export function isUnfiltered(filter: TaskFilter, heading: string | undefined): boolean {
-    return filter.query.length === 0 && filter.tags.size === 0 && heading === undefined;
+export function isUnfiltered(filter: TaskFilter, narrowing: Narrowing): boolean {
+    return (
+        filter.query.length === 0 &&
+        filter.tags.size === 0 &&
+        narrowing.heading === undefined &&
+        narrowing.project === undefined
+    );
 }
 
 /** Whether `note` is one of the GTD notes chosen with the chips, or none is chosen. */
@@ -246,29 +283,33 @@ function inChosenNotes(note: NoteSnapshot, filter: TaskFilter): boolean {
 }
 
 /**
- * The cards to draw: the tasks that pass `filter` and sit under `heading`
- * (when one is filtered on), with their headings, in card and note order.
- * With `emptyHeadings`, while the list is unfiltered (`isUnfiltered`), every
- * heading shows, and a note with headings but no visible task gets a card.
+ * The cards to draw: the tasks that pass `filter` and `narrowing` (the
+ * heading and project filters, when set), with their headings, in card and
+ * note order. With `emptyHeadings`, while the list is unfiltered
+ * (`isUnfiltered`), every heading shows, and a note with headings but no
+ * visible task gets a card.
  */
 export function buildCards(
     notes: readonly NoteSnapshot[],
     filter: TaskFilter,
-    heading: string | undefined,
+    narrowing: Narrowing,
     ticked: ReadonlySet<TaskKey>,
     emptyHeadings = false,
 ): Card[] {
     const cards: Card[] = [];
-    const active = heading === undefined ? undefined : headingName(heading);
-    const allHeadings = emptyHeadings && isUnfiltered(filter, heading);
+    const lookup = narrowing.projects ?? NO_PROJECTS;
+    const active = narrowing.heading === undefined ? undefined : headingName(narrowing.heading);
+    const allHeadings = emptyHeadings && isUnfiltered(filter, narrowing);
     for (const note of inCardOrder(notes)) {
-        const visible = listedUnder(note, heading, ticked).filter(({ task }) => matchesFilter(task, filter));
+        const visible = listedUnder(note, narrowing, ticked).filter(({ task }) => matchesFilter(task, filter));
         const showsHeadings = allHeadings && note.headings.length > 0 && inChosenNotes(note, filter);
         if (visible.length === 0 && !showsHeadings) continue;
 
-        const rows = [...visibleHeadings(note, visible, active, showsHeadings), ...visible.map(taskRow)];
+        const tasks = visible.map((task) => taskRow(task, lookup));
+        const rows: Row[] = [...visibleHeadings(note, visible, active, showsHeadings), ...tasks];
         const lineOf = (row: Row) => (row.kind === 'heading' ? row.line : row.task.line);
         rows.sort((a, b) => lineOf(a) - lineOf(b));
+        showProjects(rows, lookup, narrowing.project);
         cards.push({ file: note.file, gtd: note.gtd, rows });
     }
     return cards;

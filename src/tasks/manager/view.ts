@@ -1,19 +1,31 @@
-import { ItemView, MarkdownView, Platform, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { ItemView, MarkdownView, Platform, TAbstractFile, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
 import { isTaskNote } from '../../shared/tasknotes';
 import { wantsNewTab } from '../../shared/ui/openfile';
+import type { ProjectSource } from '../projectlinks';
 import { editableBody, type TaskItem } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
-import { buildCards, headingChoices, headingName, type KeyedTask, listedTasks, listedUnder, type TaskKey } from './cards';
-import { clear, type CommandView, openMove, openTag, remove, tick } from './commands';
+import {
+    buildCards,
+    headingName,
+    type KeyedTask,
+    listedTasks,
+    listedUnder,
+    type Narrowing,
+    type TaskKey,
+} from './cards';
+import { headingChoices, projectChoices } from './choices';
+import { clear, type CommandView, openMove, openProject, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState, type ViewState } from './header';
 import { HeadingModal } from './headingmodal';
 import { managerScope } from './keys';
 import { TaskList } from './list';
 import { openNoteAt } from './opennote';
+import { ProjectFilterModal } from './projectmodal';
+import { NO_PROJECTS, type ProjectLookup, projectName, type ProjectRef } from './projects';
 import { type HeadingLine, renderHint } from './render';
 import { Selection } from './selection';
 import { TaskNoteStore } from './store';
@@ -58,6 +70,8 @@ export class TaskManagerView extends ItemView {
     private order = new Map<TaskKey, number>();
     private renderTimer: number | undefined;
     private reloadPending = false;
+    /** The projects the last drawn list linked to, by path: a change to one of them redraws. */
+    private projectPaths = new Set<string>();
     private editing = false;
     private ready = false;
     private pendingState: ManagerState | undefined;
@@ -66,6 +80,7 @@ export class TaskManagerView extends ItemView {
         leaf: WorkspaceLeaf,
         private readonly plugin: RonaldPlugin,
         private readonly recency: TabRecency,
+        private readonly projects: ProjectSource | undefined,
     ) {
         super(leaf);
         this.store = new TaskNoteStore(this.app, () => this.plugin.settings, (reload, path) => {
@@ -90,6 +105,9 @@ export class TaskManagerView extends ItemView {
             taskOf: (key) => this.taskOf(key),
             visible: () => this.list.visible(),
             paint: () => this.paint(),
+            projects,
+            lookup: () => this.lookup(),
+            lastProject: undefined,
         };
     }
 
@@ -115,6 +133,7 @@ export class TaskManagerView extends ItemView {
             this.bar = new FloatingBar(contentEl, {
                 move: () => openMove(this.commands),
                 tag: () => openTag(this.commands),
+                project: () => openProject(this.commands),
                 edit: () => this.startEdit(),
                 done: () => void tick(this.commands),
                 remove: () => void remove(this.commands),
@@ -132,6 +151,7 @@ export class TaskManagerView extends ItemView {
         this.filtersEl = this.addAction('filter-x', 'Clear filters (0)', () => this.header.clearFilters());
         this.wireClicks();
         this.wireCatchUp();
+        this.wireProjects();
 
         this.scope = managerScope(this.app, this.header.search.inputEl, {
             moveCursor: (delta) => this.moveCursor(delta),
@@ -141,6 +161,8 @@ export class TaskManagerView extends ItemView {
             clearSelection: () => this.clearSelection(),
             move: () => openMove(this.commands),
             tag: () => openTag(this.commands),
+            project: () => openProject(this.commands),
+            projectFilter: () => this.pickProject(),
             remove: () => void remove(this.commands),
             clear: (to) => void clear(this.commands, to),
             heading: () => this.pickHeading(),
@@ -252,17 +274,43 @@ export class TaskManagerView extends ItemView {
         this.render();
     }
 
+    /**
+     * Which project a link goes to: through the metadata cache, to a note the
+     * projects feature calls a project. Each call starts a memo of its own,
+     * so a note that becomes a project or stops being one counts at the next
+     * draw. Without the projects feature, no link is a project.
+     */
+    private lookup(): ProjectLookup {
+        const source = this.projects;
+        if (!source) return NO_PROJECTS;
+        const memo = new Map<string, ProjectRef | undefined>();
+        return (link, from) => {
+            const id = `${from}\n${link}`;
+            if (memo.has(id)) return memo.get(id);
+            const file = this.app.metadataCache.getFirstLinkpathDest(link, from);
+            const ref = file && source.isProject(file) ? { path: file.path, name: file.basename } : undefined;
+            memo.set(id, ref);
+            return ref;
+        };
+    }
+
+    /** The heading and project filters, and `lookup` to tell projects by. */
+    private narrowing(lookup: ProjectLookup = this.lookup()): Narrowing {
+        return { heading: this.header.headingFilter, project: this.header.projectFilter, projects: lookup };
+    }
+
     /** Draw the list from the snapshots. Held back while a task is being edited. */
     private render(): void {
         if (!this.ready || this.editing) return;
         const notes = this.store.snapshots();
-        const heading = this.header.headingFilter;
+        const lookup = this.lookup();
+        const narrowing = this.narrowing(lookup);
         const ticked = this.tickedKeys();
         const listed = notes.flatMap((note) => listedTasks(note, ticked));
         this.order = new Map(notes.flatMap((note) => note.keys).map((key, i) => [key, i]));
         for (const key of this.changed.keys()) if (this.store.task(key)) this.changed.delete(key);
 
-        const under = notes.flatMap((note) => listedUnder(note, heading, ticked));
+        const under = notes.flatMap((note) => listedUnder(note, narrowing, ticked));
         this.header.setCounts(under.map(({ task }) => task));
 
         const { taskFolder } = this.plugin.settings;
@@ -270,11 +318,16 @@ export class TaskManagerView extends ItemView {
             taskFolder.length === 0 || !this.app.vault.getFolderByPath(taskFolder)
                 ? ['Set ', { strong: 'Task notes folder' }, ' in settings']
                 : [listed.length === 0 ? 'No open tasks' : 'No tasks match'];
+        const cards = buildCards(notes, this.header.filter(), narrowing, ticked, this.emptyHeadings);
+        this.projectPaths = new Set(
+            cards.flatMap((card) => card.rows.flatMap((row) => (row.kind === 'task' ? row.projects : []))).map(({ ref }) => ref.path),
+        );
         this.list.draw(
-            buildCards(notes, this.header.filter(), heading, ticked, this.emptyHeadings),
+            cards,
             empty,
             (file, line, event) => this.openAt(file, line, wantsNewTab(event)),
             (line, event) => this.headingClicked(line, event),
+            (project, event) => this.projectClicked(project, event),
             this.selection,
             () => this.selection.layout(this.list.visible(), (key) => this.taskOf(key) !== undefined),
         );
@@ -365,9 +418,64 @@ export class TaskManagerView extends ItemView {
 
     /** Ask which heading to filter on; "All headings" clears the filter. */
     private pickHeading(): void {
-        const choices = headingChoices(this.store.snapshots(), this.header.filter(), this.tickedKeys());
+        const choices = headingChoices(this.store.snapshots(), this.header.filter(), this.tickedKeys(), this.narrowing());
         const active = this.header.headingFilter !== undefined;
         new HeadingModal(this.app, choices, active, (heading) => this.header.setHeading(heading)).open();
+    }
+
+    /** Ask which project to filter on, or on the tasks without one; "All projects" clears the filter. */
+    private pickProject(): void {
+        const source = this.projects;
+        if (!source) return;
+        const open = new Set(source.active().map((file) => file.path));
+        const choices = projectChoices(
+            this.store.snapshots(),
+            this.header.filter(),
+            this.tickedKeys(),
+            this.narrowing(),
+            (ref) => open.has(ref.path),
+        );
+        const active = this.header.projectFilter !== undefined;
+        new ProjectFilterModal(this.app, choices, active, (filter) => this.header.setProject(filter)).open();
+    }
+
+    /**
+     * A click on a project below a task filters on it, or clears the filter
+     * when it is the project filtered on; Mod+click opens the project.
+     */
+    private projectClicked(project: ProjectRef, event: MouseEvent): void {
+        if (this.editing) return;
+        if (!Platform.isMobile && (event.metaKey || event.ctrlKey)) {
+            const file = this.app.vault.getFileByPath(project.path);
+            if (file) this.openAt(file, undefined, false);
+            return;
+        }
+        const active = this.header.projectFilter;
+        const same = active?.kind === 'project' && projectName(active.name) === projectName(project.name);
+        this.header.setProject(same ? undefined : { kind: 'project', name: project.name });
+        if (!Platform.isMobile) this.list.el.focus();
+    }
+
+    /**
+     * Draw again when a note that is a project, or was one at the last
+     * draw, changes or goes: whether a link is a project is read from it
+     * (§4.5 W11). A rename reloads the whole list already.
+     */
+    private wireProjects(): void {
+        const source = this.projects;
+        if (!source) return;
+        const folder = () => this.plugin.settings.taskFolder;
+        this.registerEvent(
+            this.app.metadataCache.on('changed', (file) => {
+                if (isTaskNote(file, folder())) return;
+                if (this.projectPaths.has(file.path) || source.isProject(file)) this.schedule(false);
+            }),
+        );
+        this.registerEvent(
+            this.app.vault.on('delete', (file: TAbstractFile) => {
+                if (this.projectPaths.has(file.path)) this.schedule(false);
+            }),
+        );
     }
 
     /**

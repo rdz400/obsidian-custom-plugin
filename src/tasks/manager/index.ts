@@ -16,17 +16,19 @@
  *
  * - "Open task manager" (also a ribbon icon) opens the view in a new tab, or
  *   shows the one that is open. It can be dragged to a sidebar.
- * - obsidian://ronald-task-manager?query=bel&tags=prio&notes=today&heading=Werk
- *   opens it from a link, filtered: query, tags, notes and heading are what
- *   the search field, the chips and the heading filter would hold. A link
- *   with any of them sets all four, the others to empty; the bare URI keeps
- *   the view's filters, as the command does.
+ * - obsidian://ronald-task-manager?query=bel&tags=prio&notes=today&heading=Werk&project=2612-verbouwing
+ *   opens it from a link, filtered: query, tags, notes, heading and project
+ *   are what the search field, the chips, the heading and the project filter
+ *   would hold (project=- for the tasks without one). A link with any of
+ *   them sets all five, the others to empty; the bare URI keeps the view's
+ *   filters, as the command does.
  * - The search field and the chips filter as in "Search tasks". While the
  *   list has the focus, 1…9 toggle the tags in "Task filter tags" and a, s,
  *   d, f the GTD notes (today, someday, overview, inbox), as in "Switch to
  *   GTD note". No Mod or Alt chord is the view's, so Mod+1…9 goes to a tab
  *   here as everywhere. 0, or the filter-x action in the view's header,
- *   clears every filter at once: the query, the chips and the heading.
+ *   clears every filter at once: the query, the chips, the heading and the
+ *   project.
  * - While nothing but GTD chips filters the list, every heading of a note
  *   shows, also one without open tasks, and a note with headings but no
  *   tasks gets a card. e hides those empty headings, or shows them again;
@@ -36,6 +38,13 @@
  *   filters on it too, or clears it; Mod+click opens the note there. The
  *   query, the chips and the heading are kept with the view when Obsidian
  *   restarts.
+ * - A link to a project (a note with type: project, open or closed) is
+ *   left out of a task's text and shown on a line below it, with a folder
+ *   icon. A subtask inherits its parent's project; it shows it, faint, only
+ *   when the task above it in the list doesn't carry it. P (Shift+P) filters
+ *   on an open project, or on the tasks without one; a click on a project
+ *   below a task does too, or clears it; Mod+click opens the project. Its
+ *   chip sits next to the heading chip, and it is kept with the view.
  * - ↓/↑ or j/k move the cursor over the tasks, →/← (or PageDown/PageUp) a
  *   page at a time. x selects or deselects the
  *   cursor task, Mod+A selects every visible task, Escape clears the
@@ -49,6 +58,11 @@
  *     on its own line, mixed when some do. Space toggles, Enter applies every
  *     change at once. A tag inherited from a parent is shown faint; it can't
  *     be taken off here.
+ *   - p sets the tasks' project: one of the open projects, the one picked
+ *     last first, then those with the most open tasks. The link goes after
+ *     the text, before the estimate, tags and block id; links to other
+ *     projects on the line come out, so a task keeps one. "No project"
+ *     takes it off, except from a task that is nothing but its project.
  *   - # deletes the tasks with their subtasks, without asking; Mod+Z puts
  *     them back.
  *   - Mod+L ticks the tasks off. They leave the list as soon as the note is
@@ -74,11 +88,14 @@
  *   change, but only while every note it changed is still as it left it.
  * - On the phone a tap selects or deselects a task, and a long press opens its
  *   note at its line (on a heading line: at that heading). While tasks are
- *   selected, a bar at the bottom moves, tags, edits, ticks off or deletes
- *   them.
+ *   selected, a bar at the bottom moves, tags, sets the project of, edits,
+ *   ticks off or deletes them. A tap on a project below a task filters on it.
  *
  * No settings of its own: the task folder, the GTD notes and the tag lists of
- * the task settings. The chips are read when the view opens.
+ * the task settings. The chips are read when the view opens. Which notes are
+ * projects, and which are open (Project statuses), the projects feature says
+ * through the ProjectSource main.ts passes in; without it there are no
+ * projects here.
  *
  * Where the code is
  * -----------------
@@ -91,7 +108,7 @@
  * - later.ts       today's Later section
  * - store.ts       the task notes as last read, kept in step with the metadata cache
  * - cards.ts       snapshots of the notes, task keys, the cards and rows to draw,
- *                  and the heading filter
+ *                  and the heading and project filters
  * - selection.ts   the cursor and the selection by task key
  * - render.ts      the DOM of the cards, rows and hint line
  * - touch.ts       long press and the floating bar on the phone
@@ -100,6 +117,9 @@
  * - movemodal.ts   where to move tasks to
  * - tagmodal.ts    which tags to add or remove, a checkbox each
  * - headingmodal.ts which heading to filter on
+ * - choices.ts     what the heading and project filters offer, with counts
+ * - projects.ts    a task's projects, the project filter, the order p offers them in
+ * - projectmodal.ts the project to set (p) and the project to filter on (P)
  * - moves.ts       taking tasks out of a note and putting them in elsewhere
  *                  (a note, a heading, overview's day heading, Later), or
  *                  deleting them, as text
@@ -107,7 +127,7 @@
  * - blocklinks.ts  which block ids a move or delete takes have links to them
  * - deletetasks.ts a delete across notes, one guarded write each
  * - tagedits.ts    tag states, the checkbox cycle, the changes, the tags to offer
- * - actions.ts     ticking off, tagging, editing and undoing
+ * - actions.ts     ticking off, tagging, setting the project, editing and undoing
  * - writer.ts      reading a note as it is now, and the guarded write
  * - undo.ts        the undo stack
  * - urihandler.ts  obsidian://ronald-task-manager
@@ -124,6 +144,7 @@ import { App } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
+import type { ProjectSource } from '../projectlinks';
 import type { ManagerState } from './header';
 import { registerTaskManagerUriHandler } from './urihandler';
 import { TASK_MANAGER_VIEW, TaskManagerView } from './view';
@@ -152,10 +173,11 @@ async function openTaskManager(app: App, state?: ManagerState): Promise<void> {
 /**
  * Register the task manager view, its command, its ribbon icon and its URI.
  * `recency` is the plugin's tab history, which tells the tab used last, where
- * a task opens.
+ * a task opens. `projects` tells which notes are projects and which are
+ * open; without it no link is a project.
  */
-export function registerTaskManager(plugin: RonaldPlugin, recency: TabRecency): void {
-    plugin.registerView(TASK_MANAGER_VIEW, (leaf) => new TaskManagerView(leaf, plugin, recency));
+export function registerTaskManager(plugin: RonaldPlugin, recency: TabRecency, projects?: ProjectSource): void {
+    plugin.registerView(TASK_MANAGER_VIEW, (leaf) => new TaskManagerView(leaf, plugin, recency, projects));
 
     plugin.addCommand({
         id: 'open-task-manager',

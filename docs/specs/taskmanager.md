@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.5 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor (§7.1), and the consistency windows (§4.5) |
+| Version | 0.6 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18) |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -25,14 +25,14 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ### 1.3 Main concept
 
 - It looks like **Search tasks**: the same search field, the same chips and the same cards in the same order. Inside each card the note's headings are shown as lines too.
-- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, `#` deletes, Enter edits. `c` and `b` clear today: to overview, or to the Later section of today (0.4).
+- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, `p` sets the project (0.6), `#` deletes, Enter edits. `c` and `b` clear today: to overview, or to the Later section of today (0.4).
 - The Markdown is the only data. The view keeps no state of its own about tasks. It reads the notes, shows them, writes changes back to the lines, and redraws when a note changes, whoever changed it.
 
 ### 1.4 Principles
 
 1. **The note is the source of truth.** The view holds a copy of what it last read and nothing more. Every write finds its line again in the note as it is now. When that line isn't there, it writes nothing.
 2. **Always in step.** A change to a task note (from the view, an editor, Sync, another command) shows in the view without a manual refresh. §4.5 lists the only moments the two can differ, and how each closes.
-3. **Straightforward.** A handful of keys, three small modals (move, tag, heading), no new settings.
+3. **Straightforward.** A handful of keys, a few small modals (move, tag, heading; 0.6: project, project filter), no new settings.
 4. **Separate but not duplicated.** The view is its own sub-feature with its own files. It reuses the task model, list block logic, tag line logic, GTD notes and filter bar of `tasks/` and `shared/` instead of copying them.
 5. **Nothing gets lost.** A move writes to the target before it removes from the source. A delete can be undone. Undo is all-or-nothing.
 6. **The app's keys stay the app's.** The view binds no Mod+digit or Alt+digit, so Mod+1…9 switches tabs here as it does everywhere else.
@@ -47,7 +47,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 - There is at most one task manager. When one is open, the command shows it (`workspace.revealLeaf`) and focuses its list. Otherwise it opens in a new tab in the main area (`getLeaf('tab')`). You can drag it to a sidebar. It works there too, with the narrow layout (§7.3).
 - A link can open it too, filtered (§2.12).
 - The tab title is "Tasks" and its icon is `clipboard-list`.
-- The query, the active chips, the heading filter and (0.5) **empty headings** are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
+- The query, the active chips, the heading filter, (0.5) **empty headings** and (0.6) the project filter are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
 
 ### 2.2 Layout
 
@@ -57,7 +57,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ├────────────────────────────────────────────────────┤
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, 1…9
 │ [today 6] [someday 9] [overview 14] [inbox 5]      │   GTD note chips, a/s/d/f
-│ › Werk ✕                                           │   heading chip, h (only while active)
+│ › Werk ✕   ▢ 2612-verbouwing ✕                     │   heading chip, h; project chip, P (0.6); only while active
 ├────────────────────────────────────────────────────┤
 │ ☀ today                                            │   sticky group title
 │ ╭────────────────────────────────────────────────╮ │
@@ -65,6 +65,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ │ ↳ Nummer opzoeken                         prio │ │   subtask; "prio" faint = inherited
 │ │ Werk                                           │ │   heading line, not selectable
 │ │▌Offerte sturen [[Tuin]]          werk vandaag  │ │   selected (accent bar + tint)
+│ │▌ ▢ 2612-verbouwing                             │ │   its project, below the text (0.6)
 │ │ Factuur nakijken \20                    werk ⛓ │ │   cursor row (hover shade); ⛓ = block id (0.5)
 │ │ Thuis                                          │ │   empty heading, unfiltered only (0.5)
 │ ╰────────────────────────────────────────────────╯ │
@@ -82,7 +83,7 @@ From top to bottom:
 
 1. **Search field.** Narrows the list as you type, with the same matching as **Search tasks** (§4.2).
 2. **Chips.** The `FilterBar` rows of **Search tasks**: the tags in **Task filter tags** (`1`…`9` in the list; a task needs all active tags) and the GTD notes (`a`, `s`, `d`, `f` in the list; a task may be in any active one). Each chip has a count. Unlike **Search tasks**, the chips have no Mod or Alt keys (§2.5).
-3. **Heading chip.** Only while a heading filter is active (§2.10): "› Werk" with a ✕ that clears it. It takes no space otherwise.
+3. **Heading chip.** Only while a heading filter is active (§2.10): "› Werk" with a ✕ that clears it. It takes no space otherwise. 0.6: the project filter's chip sits in the same row (§2.18).
 4. **Cards.** One per task note with visible tasks. Each card has a sticky title above it: the GTD role with its icon ("today"), or the note's name. The order is the order of **Search tasks**: GTD notes in chip order, then the other task notes by name. Inside a card, the rows are in note order and are either **task lines** or **heading lines**.
 5. **Hint line** (desktop only): the selection count and the main keys.
 
@@ -95,6 +96,7 @@ From top to bottom:
 - Tags appear as pills after the text. **Own tags** (on the task's own line) are normal pills. **Inherited tags** (from a parent item) are faint. This difference matters here because `t` can remove only own tags.
 - A finished task is never listed (0.5, §3.7).
 - A block id at the end of the line isn't part of the text: the row shows a faint icon for it instead (0.5, §2.16).
+- A link to a project isn't part of the text either: the project shows on a line below it (0.6, §2.17).
 
 **Heading line.** A heading of the note, shown in the card as a line of its own:
 
@@ -124,6 +126,8 @@ The keys work while the list has focus. The view binds no Mod+digit or Alt+digit
 | Escape | Clears the selection. With nothing selected, it does nothing. |
 | `v` | Opens the move modal (§2.7). |
 | `t` | Opens the tag modal (§2.8). |
+| `p` | Opens the project modal: sets or removes the targets' project (0.6, §2.17). |
+| `P` (Shift+P) | Opens the project filter (0.6, §2.18). |
 | `#` | Deletes the targets, without asking (§2.11). |
 | `h` | Opens the heading filter (§2.10). |
 | `c` | Moves tasks in today to overview: the selected ones, or all of today you can see (§2.13). |
@@ -145,23 +149,24 @@ In the search field, ↓, Enter and Escape move focus to the list. Every other k
 
 **Paging.** A page is the list's visible height less one row. → puts the cursor on the task line nearest one page below it (heading lines are skipped), and scrolls the list by as much, so the cursor keeps its place on screen. ← does the same upwards. Past the end of the list the cursor goes to the last task, past the top to the first; where the list can't scroll that far, the cursor still moves the whole page. The selection doesn't change. PageDown and PageUp do the same, so they move the cursor instead of only scrolling under it.
 
-**Mouse.** A click on a task line puts the cursor there and focuses the list. Mod+click toggles the task in the selection. A double click edits the task. A click on a card title opens that note; Mod+click, or a middle click, opens it in a new tab. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
+**Mouse.** A click on a task line puts the cursor there and focuses the list. A click on a project below a task filters on it; Mod+click opens the project (0.6, §2.17). Mod+click toggles the task in the selection. A double click edits the task. A click on a card title opens that note; Mod+click, or a middle click, opens it in a new tab. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
 
 ### 2.6 Mobile
 
 - **Tap** a task line: selects or deselects it. Selecting is what the view is for, so it gets the quick gesture.
 - **Long press** (500 ms, 10 px slop, the constants from `search.ts`): opens the task's note at its line. This is the other way round from **Search tasks**, where a tap opens.
 - **Heading lines** work the same way: a tap filters on the heading, a long press opens the note there.
+- **A project below a task** (0.6): a tap filters on it, without selecting the task. A long press opens the task's note, as anywhere on the row.
 - The floating bar shows while anything is selected. Deselecting the last task hides it.
 - **Floating bar.** While something is selected, a bar floats at the bottom of the view, above the mobile toolbar:
 
   ```
   ╭───────────────────────────────────────────╮
-  │ 3   ⇥ Move   # Tag   ✎ Edit   ✓   🗑   ✕   │
+  │ 3   ⇥ Move   # Tag   ▢   ✎ Edit   ✓   🗑   ✕   │
   ╰───────────────────────────────────────────╯
   ```
 
-  The count, then **Move** (`v`), **Tag** (`t`), **Edit** (only shown when exactly one task is selected; it edits that task, wherever the cursor is), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Move, Tag and Edit have icons with a short label. Done, Delete and Clear have icons only, with `aria-label`s ("Done", "Delete", "Clear selection"), and sit at the right end of the bar.
+  The count, then **Move** (`v`), **Tag** (`t`), **Project** (`p`, 0.6: the `folder` icon only, `aria-label` "Project", since the bar has no room for another label), **Edit** (only shown when exactly one task is selected; it edits that task, wherever the cursor is), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Move, Tag and Edit have icons with a short label. Done, Delete and Clear have icons only, with `aria-label`s ("Done", "Delete", "Clear selection"), and sit at the right end of the bar.
 - **Undo** is the `undo-2` action in the view header. It is visible on every platform and enabled only while there is something to undo.
 - **Clearing today** (0.4) is two more actions in the view header, next to undo: `sunset` for `c` and `arrow-down-to-line` for `b` (§2.13). They are in the header rather than the floating bar, because they also work with nothing selected, when the bar is hidden, and the bar has no room for two more buttons. They are never behind a menu.
 - **Clearing filters** (0.5) is a fourth header action, `filter-x`, left of `sunset` (§2.15). It is how the phone clears every filter at once. With four actions it must still not go behind a menu on a 390px-wide phone (criterion 79).
@@ -271,7 +276,7 @@ Narrows the list to the tasks under one heading name, in every task note at once
 ### 2.12 Opening from a link (0.3)
 
 ```
-obsidian://ronald-task-manager?query=bel&tags=prio,vandaag&notes=today,inbox&heading=Werk
+obsidian://ronald-task-manager?query=bel&tags=prio,vandaag&notes=today,inbox&heading=Werk&project=2612-verbouwing
 ```
 
 - `obsidian://ronald-task-manager` does what **Open task manager** does: it shows the open view, or opens one in a new tab, and focuses its list.
@@ -280,8 +285,9 @@ obsidian://ronald-task-manager?query=bel&tags=prio,vandaag&notes=today,inbox&hea
   - `tags`: comma-separated tag chips to switch on. Only tags in **Task filter tags** have a chip; others are ignored.
   - `notes`: comma-separated GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
   - `heading`: the heading name to filter on, trimmed, as `h` sets it (§2.10).
+  - `project` (0.6): the project's name to filter on, trimmed, as `P` sets it (§2.18); `-` for the tasks without a project.
 - `tags` and `notes` are read as in the other links (`parseValues` in `shared/uri.ts`): a leading `#` is dropped and capitals are folded, so `tags=#Prio` works.
-- **A link with any of them sets all four**, and the ones it leaves out are cleared, so the same link always shows the same list. An empty parameter counts too: `?heading=` clears every filter.
+- **A link with any of them sets all of them** (0.6: five), and the ones it leaves out are cleared, so the same link always shows the same list. An empty parameter counts too: `?heading=` clears every filter.
 - **The bare URI** keeps the view's filters, as the command does.
 - A link never changes **empty headings** (§2.14): it isn't a filter.
 - On a view that is already open, the new filters redraw the list and are saved with the view state (§2.1). The selection survives, as it survives any filter change (§2.4).
@@ -339,6 +345,76 @@ A **block id** is `^id` at the end of a line, which a link (`[[inbox#^abc123]]`)
 - **Links after a move to another note.** A block that moves to another note (`v` to another note, `c`) or is deleted (`#`) leaves its links pointing at the old note. The view doesn't rewrite them; it warns. For every block id on the lines a move or delete takes out of a note (task lines and subtree lines), it checks whether any note links to or embeds `<that note>#^id`, the note itself included (`[[#^id]]`). When some do, the notice adds "; links to 2 blocks still point to inbox" (a move) or "; links to 1 block now lead nowhere" (a delete, which Mod+Z puts back). A move within one note (`b`, `v` to a heading or the end of the same note) never warns: its links keep working. The check never stops or changes a move or delete.
 - **The reported bug** ("the task manager puts the tag after the block id"). The note was right: `t` writes the tag before the id (`addTag`). Only the row was wrong: the id was part of the task's text, and the pills come after the text, so the new tag looked as if it stood after the id. Leaving the id out of the text (above) fixes it. Edit mode had a real version of the bug: its field held the id with the caret after it, so a typed ` #tag` did land after the id; the edit rule above fixes that.
 
+
+### 2.17 Projects (0.6)
+
+A task belongs to a project through a link to the project's note on its line: `- [ ] Offerte opvragen [[2612-verbouwing]] \20 #werk`. The view shows that link as the task's project, below the task, and sets it with one key.
+
+**What a project is.** A note with `type: project` in its frontmatter, whatever its `status`. A closed project (a status with **closes the project** on in **Project statuses**: klaar and geannuleerd by default) still shows where a task links to it, but is never offered: not by `p`, not by `P` (§2.18).
+
+**A task's projects.**
+
+- **Own:** the wikilinks on the task's own line whose target, resolved as Obsidian resolves it (`getFirstLinkpathDest` from the task's note), is a project. A display text (`[[2612-verbouwing|verbouwing]]`), a path or a heading (`[[2612-verbouwing#Fase 1]]`) still makes it a link to the project. An embed (`![[…]]`) isn't a project link.
+- **Inherited:** those of the list items the task hangs under, as **Search projects** counts them (`listLines`): a subtask under `- [ ] Verbouwing voorbereiden [[2612-verbouwing]]` belongs to that project too.
+- **One project per task.** The view writes at most one project link on a line. It reads whatever is there: a line with links to two projects shows both and passes a filter on either; `p` replaces both by one.
+
+**Display.**
+
+- A project link is metadata, so it is left out of the task's text, wherever on the line it stands. Other links stay in place, as before. A task whose text is nothing but project links keeps them in its text, so no row is ever empty.
+- Below the text, on a line of its own within the row, each project the row shows: a `folder` icon and the project's name (its file name), small and muted. Tags and the block icon stay on the first line.
+- **Own** projects always show. An **inherited** project shows faint, and only when it isn't obvious: when the row the task hangs under in the list (the nearest task line above it in the same card with a smaller depth, no heading line in between) doesn't carry that project, own or inherited. Under a parent that shows `2612-verbouwing`, its subtasks show no project line. When a filter hides the parent, or the project comes from a plain bullet, which is never a row, the subtask shows it faint.
+- A row without a project to show has no second line, so it keeps its height.
+- **A click on a project** (a tap on the phone) filters on it (§2.18), or clears the filter when it is the project filtered on. Mod+click opens the project's note. The click doesn't move the cursor or change the selection. A long press on the phone opens the task's note, as anywhere on the row.
+
+**`p` sets the project** of the targets (§3.3): the selection, or the cursor task.
+
+```
+┌──────────────────────────────────────────┐
+│ Project for 3 tasks…                     │
+├──────────────────────────────────────────┤
+│ 2612-verbouwing                       ✓  │  picked last; ✓ = every target has it
+│ 2611-tuin                                │  most open tasks first
+│ 2609-fiets                               │
+│ 2701-zomer                               │  then by name
+│ No project                               │  only when a target has one of its own
+└──────────────────────────────────────────┘
+↵ set · esc cancel
+```
+
+- A `SuggestModal`. **Candidates:** the open projects (`ProjectSource.active`, read when the modal opens). Order: the project picked last in this view (kept in memory while the view is open), then by how many open tasks in the task notes belong to it (own or inherited), most first, then by name.
+- **Typing** narrows the list (`matchesQuery` on the name), so "verb" finds `2612-verbouwing`.
+- A ✓ marks the project every target already has as its own.
+- **No project**, the last row, takes the project off. It is offered while at least one target has a project of its own, and it is matched on its words when typing.
+- **Enter** or a tap sets it and closes: `p`, a few letters, Enter. Escape cancels. With nothing to offer, the modal says "No open projects".
+- What it writes is in §3.11. A notice says what changed: "Set project of 3 tasks to 2612-verbouwing", "Removed the project from 2 tasks". The selection stays, as after `t`, so `v` can move the same tasks next.
+- Without the projects feature (§6.2: no `ProjectSource`), no link is a project: there is no project line, and `p` and `P` do nothing.
+
+### 2.18 Project filter (`P`) (0.6)
+
+Narrows the list to the tasks of one project, in every task note at once, or to the tasks without a project.
+
+```
+┌──────────────────────────────────────────┐
+│ Filter on project…                       │
+├──────────────────────────────────────────┤
+│ All projects                             │  only while a filter is active, before typing
+│ Without project                      12  │
+│ 2612-verbouwing                       8  │
+│ 2611-tuin                             3  │
+└──────────────────────────────────────────┘
+↵ filter · esc cancel
+```
+
+- **`P`** (Shift+P) opens a `SuggestModal`. **Without project** comes first, then the open projects that tasks belong to. Each row has the number of tasks it would show with the current query, chips and heading filter; the projects come most first, then by name. A row that would show none isn't offered. Closed projects aren't offered.
+- **Typing** narrows the list (`matchesQuery`). Enter, or a click, sets the filter and closes. **All projects**, the first row while a filter is active and nothing is typed, clears it. With nothing to offer: "No projects with tasks".
+- **What matches.** A task passes when one of its projects, own or inherited, has the filtered name: the project's file name, case ignored. **Without project** lets through the tasks with no project at all, own or inherited.
+- **It combines** with the query, the chips and the heading filter: a task has to pass all of them. The chip counts, the heading filter's counts and the project filter's counts each take the other filters into account.
+- **The chip.** While the filter is set, a chip with a `folder` icon, the name ("2612-verbouwing", or "Without project") and an `x` sits in the row of the heading chip (§2.10), after it. A click on it clears the filter.
+- A click on a project below a task sets the filter to that project, closed or open (§2.17).
+- It is a filter like the others: while it is set the list isn't unfiltered (§2.14), `0` and the `filter-x` action clear it (§2.15), and it is part of the view state (§2.1) as `project`: the name, or `-` for without. A link sets it with `project=` (§2.12).
+- When no listed task belongs to the project any more (all ticked off, or the project renamed), the chip stays and the list says "No tasks match", as for a heading (§2.10).
+- The query still matches link targets (§3.2), so typing a project's name finds its tasks without the filter too.
+
 ---
 
 ## 3. Functional requirements
@@ -362,13 +438,14 @@ The query and chips filter exactly as **Search tasks** does. A task is visible w
 - it carries every active tag chip (a nested tag counts: `#prio/x` matches `prio`);
 - it is in one of the active GTD notes, or no GTD chip is active;
 - it sits under a heading with the filtered name, or no heading filter is active (§2.10). This test is the view's own: **Search tasks** has no heading filter.
+- it belongs to the filtered project, or has no project when the filter is **Without project**, or no project filter is active (0.6, §2.18). The view's own too.
 
-The chip counts follow the same "what happens if I press this" rule as the modal (`tagCounts`, `noteCounts`), counted over the tasks that pass the heading filter. This logic moves to a module that the modal and the view share (§6.4).
+The chip counts follow the same "what happens if I press this" rule as the modal (`tagCounts`, `noteCounts`), counted over the tasks that pass the heading filter and (0.6) the project filter. This logic moves to a module that the modal and the view share (§6.4).
 
 ### 3.3 Targets of a command
 
 - **Targets** = the selection, or the cursor task when the selection is empty.
-- With no cursor task and an empty selection (an empty list), `v`, `t`, `#`, Enter and Mod+L do nothing.
+- With no cursor task and an empty selection (an empty list), `v`, `t`, `p`, `#`, Enter and Mod+L do nothing.
 - `c` and `b` have targets of their own: without a selection, the visible open tasks in today outside Later (§3.10).
 
 ### 3.4 Moving
@@ -445,7 +522,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 ### 3.9 Undo
 
-- Every action of the view that wrote something (move, tag, edit, tick, delete) is pushed on an undo stack. The stack holds at most 20 actions, lives only in memory, and is cleared when the view closes.
+- Every action of the view that wrote something (move, tag, edit, tick, delete, 0.6: project) is pushed on an undo stack. The stack holds at most 20 actions, lives only in memory, and is cleared when the view closes.
 - An action records, per note it wrote, the full text **before** and **after** its write.
 - **Mod+Z**, or the header action, undoes the newest action **all-or-nothing**:
   - If every note in it still has its "after" text, each is set back to its "before" text, the action is popped, and a notice says "Undid: moved 3 tasks to overview".
@@ -481,6 +558,21 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 **Errors.** When **Note for today** or **Note for overview** isn't set or the note doesn't exist, nothing is written and a notice says which: "Set **Note for today** in settings", "overview is gone".
 
+
+### 3.11 Setting a project (0.6)
+
+**Input:** the targets and a project, or none (**No project**).
+
+- **On each target line**, links to other projects come out, wherever on the line they stand, each with one space beside it: the one before it, or when there is none, the one after it. The list marker, the checkbox and the space after it are never taken.
+- **When the line doesn't link to the chosen project yet**, ` [[link]]` goes in after the text: before a trailing estimate, the tags after that and a block id. `- [ ] Bel Jan \20 #prio ^abc` becomes `- [ ] Bel Jan [[2612-verbouwing]] \20 #prio ^abc`. That is where **New task** puts it (`taskLine`), and the only place where the estimate is still read as one: only tags and a block id may follow it (`estimate.ts`).
+- **The link** is a wikilink to the shortest path that is unambiguous from the task's note (`fileToLinktext`), whatever **Use [[Wikilinks]]** says, since the plugin reads only wikilinks on task lines.
+- **A line that links to the chosen project already** keeps that link where and as it is (display text, heading), and only loses links to other projects. A line that comes out unchanged isn't written.
+- **No project:** every project link on the line comes out. A task whose text would be empty without them (`- [ ] [[2612-verbouwing]] #werk`) is left alone and counted: "; 1 left alone: nothing but its project".
+- **Only the target's own line changes.** An inherited project is on another line, so `p` can't take it off. With **No project**, a target with only an inherited project is left alone and counted: "; 1 inherits it, left alone". Setting a project on such a task gives it a link of its own.
+- Other links, tags, the estimate, the block id, the indentation and the checkbox never change. A link that doesn't resolve, or resolves to a note that isn't a project, is never touched.
+- **Writes:** as for tags (§3.5): one guarded write per note, each target found again with `findTaskLine`, targets not found skipped and reported ("; 1 not found (changed meanwhile)"). The changed tasks are rekeyed and stay selected (§4.4). It is all one action on the undo stack.
+- **Notices:** "Set project of 3 tasks to 2612-verbouwing", "Removed the project from 2 tasks", with the problems after them. When nothing changes: "Already in 2612-verbouwing", or "No project to remove"; "Nothing changed" when problems are the reason.
+
 ---
 
 ## 4. Synchronisation
@@ -495,6 +587,7 @@ Staying in step is a key requirement, so it has its own section.
 | A note is created in the task folder | `changed`, once indexed | Same as above (a new note usually has no tasks yet). |
 | A task note is deleted | `vault.on('delete')` | Drop its snapshot and schedule a render. |
 | A note is renamed or moved into, out of or within the task folder, or the folder itself is renamed | `vault.on('rename')` (`changed` doesn't fire on rename) | Schedule a **full reload** (§4.2). |
+| A project note's frontmatter changes, or a project note is created or deleted (0.6) | `metadataCache.on('changed')`, `vault.on('delete')` | If the note is a project now, or was one at the last render: schedule a render, so its links are told again (§4.5 W11). |
 | Settings change (task folder, GTD notes, chip tags) | none | GTD roles and card order are read from settings at every render. The chips and the folder list are built when the view opens, so changing those in settings takes effect when the view is reopened. Renames need no reopening: `registerTaskNoteRenames` updates the settings, and the full reload after a rename picks them up. |
 
 All events are registered with `this.registerEvent` on the view, so they are dropped when the view closes or the plugin unloads.
@@ -524,7 +617,7 @@ key = path + "\n" + raw line + "\n" + occurrence
 
 - The selection keeps the keys that still exist. Others drop out silently, because the task is gone or changed outside the view.
 - The cursor keeps its key if it still exists. Otherwise it goes to the task now at the cursor's old position in the visible list, or the last one.
-- **Changes made by the view rekey right away.** A tag or edit knows the new raw line, so the view replaces the old key with the new one in the selection and the cursor before the `changed` event arrives. A tagged task stays selected. A tick hides the old key instead (0.5, §3.7).
+- **Changes made by the view rekey right away.** A tag, a project (0.6) or an edit knows the new raw line, so the view replaces the old key with the new one in the selection and the cursor before the `changed` event arrives. A tagged task stays selected. A tick hides the old key instead (0.5, §3.7).
 
 The `line` of a `TaskItem` stays what it is today: a hint for `findTaskLine`, which trusts it only when the raw text still matches there.
 
@@ -549,6 +642,7 @@ The requirement: what the view shows and what the notes hold are always the same
 | W8 | Changes made while Obsidian was closed or in the background (Sync, another app). | Until Obsidian sees the file change; on the phone, after it comes to the front and Sync has pulled. | The `changed` event. |
 | W9 | Between a view write and its parse, the list shows the view's own result: rekeyed rows (tag, edit), hidden ticked rows (§3.7). | Milliseconds to about 1 s. | The note's next rebuild, which drops the overlay whatever it holds. If a parse of older text was already under way when the view wrote (an autosave in flight), a ticked row can come back for one parse and go again with the next: a flicker, never a lasting difference. |
 | W10 | The block-link check (§2.16) reads other notes' metadata cache. | As W1, for a link typed in the last seconds. | Nothing to close: the notice may undercount. Display only, no data at risk. |
+| W11 | Whether a link is a project is read from the linked note's metadata cache when the list is drawn (0.6). A note that gets or loses `type: project`, or a project note created or deleted. | Until the metadata cache has the change, plus W2. | A render on a `changed` or `delete` of a note that is a project now or was one at the last render (§4.1). A rename is a full reload already (W6). A status change only matters to the two modals, which read it when they open. Every write resolves the links again (§3.11). |
 
 **Requirements (0.5).**
 
@@ -562,7 +656,7 @@ The requirement: what the view shows and what the notes hold are always the same
 
 ### 5.1 Source of truth
 
-The task notes' Markdown. There is no database, no cache file, and nothing in `data.json`. The view state holds only the query, the active chips and the heading filter (§2.1). The undo stack is in memory.
+The task notes' Markdown. There is no database, no cache file, and nothing in `data.json`. The view state holds only the query, the active chips, the heading filter, empty headings and (0.6) the project filter (§2.1). The undo stack is in memory.
 
 ### 5.2 Snapshot
 
@@ -627,6 +721,19 @@ function headingChoices(
 Heading names are compared with case ignored and surrounding spaces trimmed (`headingName`). `active` marks the heading line of the active filter (§7.1).
 
 0.5: a task row gets `blockId: string | undefined`, the id on its own line without the `^` (§2.16). `keepVisible` is gone (§3.7).
+
+0.6: a task row gets `text`, the task's text without its project links (§2.17), and `projects: { ref: ProjectRef; inherited: boolean }[]`, the projects the row shows. `buildCards`, `listedUnder`, `headingChoices` and `isUnfiltered` take a `Narrowing` in place of the heading:
+
+```ts
+/** What the view narrows the list by beyond the query and chips, and how it tells a project. */
+interface Narrowing {
+    heading?: string;          // §2.10
+    project?: ProjectFilter;   // §2.18
+    projects?: ProjectLookup;  // left out: no link is a project
+}
+```
+
+`headingChoices` ignores `heading` and `projectChoices` ignores `project`, so each counts what it would show with the other filters.
 
 ### 5.4 Reading a note to write it
 
@@ -763,6 +870,54 @@ function setEditableBody(raw: string, body: string): string;
 - `setEditableBody`: newlines become spaces; with no block id it is `setTaskBody`. With one, the body is trimmed at its end and the id is appended with the whitespace that stood before it, unless the body already ends with that same id.
 - The link check is not pure: `linkedBlocks(app, file, ids)` in `manager/blocklinks.ts` counts the ids some note links to or embeds as `file#^id`. It looks at the notes `metadataCache.resolvedLinks` says link to `file`, plus `file` itself, and resolves each link's path with `getFirstLinkpathDest` (an empty path is the note itself). It is given the block ids of the lines a move or delete takes, found with `blockIdOf`.
 
+
+### 5.9 Projects (pure, 0.6)
+
+```ts
+// tasks/projectlinks.ts: project links on a line
+/** What the tasks feature asks of the projects feature; main.ts passes it in (§6.2). */
+interface ProjectSource {
+    /** The open projects: what can be picked. */
+    active(): TFile[];
+    /** Whether `file` is a project, open or closed. */
+    isProject(file: TFile): boolean;
+}
+/** A wikilink on a line, where it stands, and its target without heading, block or display text. Embeds aren't links here. */
+interface LinkSpan { from: number; to: number; target: string }
+function linkSpans(line: string): LinkSpan[];
+/** `line` without the links whose target `drop` holds, each with one space beside it; never the list marker or checkbox. */
+function removeLinks(line: string, drop: (target: string) => boolean): string;
+/** `line` with `link` after its text: before a trailing estimate, tags and block id. */
+function insertLink(line: string, link: string): string;
+/** `line` with `project` as its one project, or with none; `projectOf` gives a link target's project path, if it is one. */
+function setProjectLink(
+    line: string,
+    project: { link: string; path: string } | undefined,
+    projectOf: (target: string) => string | undefined,
+): string;
+
+// tasks/manager/projects.ts: a task's projects in the view
+interface ProjectRef { path: string; name: string }
+/** The project a link in the note `from` goes to, if it is one. The view's resolves through the metadata cache, memoised per render; tests pass a map. */
+type ProjectLookup = (link: string, from: string) => ProjectRef | undefined;
+type ProjectFilter = { kind: 'none' } | { kind: 'project'; name: string };
+interface TaskProjects { own: ProjectRef[]; inherited: ProjectRef[] }
+function taskProjects(task: TaskItem, lookup: ProjectLookup): TaskProjects;
+function matchesProject(projects: TaskProjects, filter: ProjectFilter | undefined): boolean;
+/** The task's text without its project links, or with them when nothing else is left. */
+function displayText(task: TaskItem, lookup: ProjectLookup): string;
+/** The view state's `project` as a filter, and back: '' none, '-' without project, else a name. */
+function projectFilterOf(value: string): ProjectFilter | undefined;
+function projectFilterValue(filter: ProjectFilter | undefined): string;
+/** The open projects for `p` in order: the one picked last, then most open tasks, then by name. */
+function projectOrder(open: readonly ProjectRef[], counts: ReadonlyMap<string, number>, last: string | undefined): ProjectRef[];
+```
+
+- `setProjectLink` is `removeLinks` (the links to other projects; all of them without `project`), then `insertLink` when no link to `project` is left. `insertLink` finds the tail with the estimate's own rule: whitespace and `\digits`, whitespace and tags, whitespace and a block id, whitespace, the end.
+- "Nothing but its project" is `taskText(setProjectLink(line, undefined, …))` being empty; the action checks it on the line it reads (§3.11).
+- `projectChoices(notes, filter, ticked, narrowing, open)` in `choices.ts` gives the rows of `P`: the count of tasks without a project, and each open project's count, most first, then by name; it leaves out what would show none.
+- Which rows show an inherited project (§2.17) is worked out in `buildCards`, over a card's rows in order: a stack of the task rows above, by depth, each with the projects it carries; a heading line empties it.
+
 ---
 
 ## 6. Technical architecture
@@ -835,6 +990,10 @@ src/tasks/manager/
                   movetasks.ts, moves.ts leaves finished and Later tasks
   blocklinks.ts   linkedBlocks: which block ids taken out of a note have
                   links pointing to them (0.5)
+  choices.ts      headingChoices and projectChoices: what h and P offer, moved
+                  out of cards.ts (0.6)                                    [tested]
+  projects.ts     a task's projects, the project filter, the order of p (0.6) [tested]
+  projectmodal.ts the modals of p and P (0.6)
 ```
 
 0.5 changes in the folder:
@@ -877,6 +1036,31 @@ Changes outside the folder:
 | `tasks/taglines.ts` (0.5) | `addTag` uses `blockIdOf`. Tests for every block id form in §2.16, for `addTag` and `removeTag`. |
 | `tasks/taskitems.ts` (0.5) | `taskText` drops the block id, so **Search tasks** no longer shows it as text; `editableBody`, `setEditableBody`. Tested. |
 | `styles.css` (0.5) | The heading line without a band (§7.1); the block icon. |
+
+0.6 changes:
+
+| File | Change |
+|---|---|
+| `tasks/projectlinks.ts` (new) | `ProjectSource`, `linkSpans`, `removeLinks`, `insertLink`, `setProjectLink`. Pure, tested: every position, the estimate, tags, a block id, display text, headings, embeds, two projects, nothing but a project. |
+| `manager/projects.ts` (new) | `ProjectRef`, `ProjectLookup`, `ProjectFilter`, `taskProjects`, `matchesProject`, `displayText`, `projectFilterOf`/`projectFilterValue`, `projectOrder`. Tested. |
+| `manager/projectmodal.ts` (new) | `ProjectModal` (`p`) and `ProjectFilterModal` (`P`). |
+| `cards.ts` | `Narrowing`; `text` and `projects` on task rows; the inherited-project rule. `headingChoices` moves to the new `choices.ts`, next to `projectChoices`, so `cards.ts` keeps to the rows. Tested. |
+| `header.ts` | The project filter: `project` in the view state, its chip in the heading chip's row, `isFiltered`, `clearFilters`. |
+| `keys.ts` | `p`, and Shift+P for `P`. |
+| `commands.ts` | `openProject`: the candidates, the modal, the last project picked. |
+| `actions.ts` | `setProject`, on `changeLines`, which now passes the note to its change. |
+| `render.ts` | The project line and its clicks; the hint line gets `p project`. |
+| `touch.ts` | The bar's **Project** button. |
+| `view.ts` | The `ProjectLookup` with its memo per render, the project events (§4.1), the project filter's modal and clicks. |
+| `urihandler.ts` | `project`. Tested. |
+| `manager/index.ts` | `registerTaskManager(plugin, recency, projects?)`; the overview. |
+| `tasks/index.ts` | `registerTaskFeatures(plugin, recency, projects?: ProjectSource)`; **New task** uses `projects.active`. |
+| `projects/index.ts` | `projectSourceOf(plugin)` in place of `activeProjectsOf`: `active` as before, `isProject` is `type: project` in the frontmatter. |
+| `main.ts` | Passes `projectSourceOf(this)`. |
+| `styles.css` | The project line, the project chip. |
+| `AGENTS.md`, `README.md`, `docs/taskmanager.md` | The dependency note, the `project` parameter, the user guide. No command changes, so `docs/commands.md` stays. |
+
+The dependency rule holds: `tasks/` doesn't import `projects/`. What makes a project, and which are open, rests on the projects feature and its **Project statuses**, so `main.ts` passes it in as `ProjectSource`, as it passed the active projects before. Without it the task manager works without projects (§2.17).
 
 **Dependency rules.** `manager/` imports from `tasks/` (its parent feature) and `shared/`, never from another feature. Nothing in `tasks/` outside `manager/` imports from `manager/`, except `index.ts`, which registers it. No `FEATURES` change in `eslint.config.mts` is needed.
 
@@ -939,6 +1123,8 @@ function noteCounts(tasks: readonly TaskItem[], filter: TaskFilter, chips: reado
 - The selection uses `box-shadow` and `background-color`, the cursor a `background-image` layer (`--ronald-task-cursor-layer`), so a row can show both. (Until 0.4 the done tint was a second layer.)
 - **Done row:** the green tint of the search (`--ronald-success` at 12%), with the text muted. 0.5: no finished row is drawn any more (§3.7); the rule and its layer go.
 - **Block icon (0.5):** `link-2` at `--icon-xs`, `--text-faint`, after the tag pills, never shrunk away by a long text (it is part of the meta, which takes at most half the row).
+- **Project line (0.6):** a line of its own at the bottom of the row (the row wraps; the line takes the full width), starting where the task's text starts, so it lines up under it, past the subtask arrow. `folder` at `--icon-xs` and the name, in `--font-ui-smaller`, `--text-muted`, one line, cut off with an ellipsis. An inherited project in `--text-faint`. The project filtered on in `--text-accent`, as the active heading. A pointer cursor on the project, no fill and no hover state of its own: a fill means a state (§7.1). Several projects sit side by side on the line.
+- **Project chip (0.6):** drawn as the heading chip, with a `folder` icon before the name and an `x` (`aria-label` "Clear project filter").
 
 ### 7.2 Header area
 
@@ -1035,6 +1221,22 @@ Only Obsidian CSS variables are used. Light and dark both work without extra rul
 | `0` or the action with no filter set | Nothing happens; the action is disabled. |
 | `0` in the search field | A 0 is typed. |
 | Selected tasks hidden by a filter | They stay selected and become visible. |
+| *0.6: projects* | |
+| A link with a display text or a heading (`[[2612-verbouwing\|verbouwing]]`, `[[2612-verbouwing#Fase 1]]`) | A project link: shown as the project, removed whole by `p`. A `p` to the same project keeps it as it is. |
+| A project link in the middle of the text (`Bel [[2612-verbouwing]] morgen`) | Left out of the shown text. `p` takes it out whole with one space: `Bel morgen`. |
+| An embed (`![[2612-verbouwing]]`) | Not a project link: shown and kept as it is. |
+| A link that doesn't resolve, or to a note that isn't a project | Not a project link; never touched. |
+| A line with links to two projects | Both shown; a filter on either passes it; `p` leaves one, **No project** none. |
+| A task that is only a project link (`- [ ] [[2612-verbouwing]]`) | Its text shows the link. **No project** leaves it alone and says so; `p` to another project replaces the link. |
+| An estimate or block id at the end | The link goes before the estimate; the estimate still counts, the block id stays last. |
+| Tags right after the checkbox (`- [ ] #werk`) | The link goes before them: `- [ ] [[2612-verbouwing]] #werk`. |
+| A subtask under a parent with a project | Belongs to it (inherited). Shown faint only when the row above it doesn't carry it. `p` gives it a link of its own; **No project** leaves it alone and says so. |
+| A task linking to a closed project | The project shows below it; a click filters on it. Not offered by `p` or `P`. |
+| A project note renamed | Obsidian rewrites the links (with **Automatically update internal links**); the full reload of a rename redraws. The project filter keeps the old name: "No tasks match" until it is set again. |
+| A note gets `type: project` while the view is open | Its links become project links at the next render (W11). |
+| `p` while the line changed in an editor | The line is found again by its text; when it is gone, the task counts as not found. Never written from the snapshot. |
+| Two projects with the same file name in different folders | Both show by name; the filter matches both. Not worth more: project names carry a date. |
+| The task manager without the projects feature | No link is a project; `p` and `P` do nothing. |
 
 ---
 
@@ -1050,7 +1252,9 @@ No new settings. The view uses existing ones, read when needed:
 | **Tags to insert at end of line** | Tag candidates. |
 | **Tag for today** (and the others) | Tag candidates. **Tag for today** is also the tag `c` removes (0.4). |
 
-0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code. 0.5 adds none either: **empty headings** is view state, toggled with `e`.
+| **Project statuses** (projects feature, 0.6) | Which projects are open: `p` and `P` offer only those. Read through `ProjectSource.active` when a modal opens. |
+
+0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code. 0.5 adds none either: **empty headings** is view state, toggled with `e`. Nor does 0.6.
 
 ---
 
@@ -1062,8 +1266,9 @@ No new settings. The view uses existing ones, read when needed:
 - **Data integrity.** Only the lines an action targets change, plus the blank-line tidying `withoutLines` already does on a move. Indentation style (tabs or spaces) of lines that don't move is never touched.
 - **Consistency (0.5).** The view and the notes agree except in the windows of §4.5, each bounded and closing by itself. No optimistic UI. Every action reads the note as it is now. A new path that changes the list without a parse is added to §4.5.
 - **Block ids (0.5).** No action of the view ever puts text after a block id, or changes or drops one, except a delete, which Mod+Z undoes. A move to another note keeps the id but not its links, and says so (§2.16).
+- **Project links (0.6).** Setting a project changes only the target's own line, and on it only links that resolve to a project note, plus one inserted link. The estimate stays read as one, tags stay, a block id stays last, other links and the checkbox are untouched. No task is left without text. Every write resolves the links again on the line as it is then, so a snapshot's idea of what is a project never decides what is removed.
 - **Privacy.** Everything stays local. No network calls.
-- **Maintainability.** Pure logic (`cards`, `selection`, `moves`, `tagedits`, `taskfilter`, `later`, `linkState` in `urihandler`, and from 0.5 `blockIdOf`, `withoutBlockId`, `editableBody`, `setEditableBody`) imports no values from `obsidian` and has `node:test` tests next to it. Lint count doesn't go up.
+- **Maintainability.** Pure logic (`cards`, `selection`, `moves`, `tagedits`, `taskfilter`, `later`, `linkState` in `urihandler`, from 0.5 `blockIdOf`, `withoutBlockId`, `editableBody`, `setEditableBody`, and from 0.6 `projectlinks` and `manager/projects`) imports no values from `obsidian` and has `node:test` tests next to it. Lint count doesn't go up.
 - **Compatibility.** Desktop and mobile. All APIs used exist in `minAppVersion` 1.13.0.
 
 ---
@@ -1223,6 +1428,22 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 81. Type a task in an editor in a split pane, then click into the view within 1 s: the task shows without waiting for the editor's autosave (catch-up on focus).
 82. No list change without a parse other than those in §4.5 W9; a review of the 0.5 diff confirms it.
 
+
+**0.6: projects**
+
+83. `- [ ] Offerte opvragen [[2612-verbouwing]] \20 #werk` shows "Offerte opvragen \20" with the `werk` pill, and below it "2612-verbouwing" with a folder icon. A task without a project link has no second line.
+84. A subtask of that task shows no project line while the parent is listed right above it; with a query that hides the parent, it shows "2612-verbouwing" faint. A task under a plain bullet with a project link shows it faint.
+85. `p` on three selected tasks, "verb", Enter: each line gets ` [[2612-verbouwing]]` before its estimate, tags and block id; `- [ ] Bel \20 #prio ^abc` becomes `- [ ] Bel [[2612-verbouwing]] \20 #prio ^abc`, and the status bar's estimate total still counts the 20. The tasks stay selected; one Mod+Z puts every note back.
+86. `p` on a task with `[[2611-tuin]]` in the middle of its text, to 2612-verbouwing: the tuin link goes with one space, the verbouwing link goes in after the text. `p` to the project it has already writes nothing.
+87. **No project** on `- [ ] [[2612-verbouwing]] #werk` writes nothing and says "left alone: nothing but its project". On a subtask with only an inherited project: "inherits it, left alone".
+88. Neither modal offers a klaar or geannuleerd project. `p` lists the last picked project first.
+89. `P`, "verb", Enter: only the tasks of 2612-verbouwing show, subtasks that inherit it included, with the chip "2612-verbouwing ✕". **Without project** shows the tasks with no project, own or inherited. The tag and GTD chip counts follow the filter.
+90. A click on a project below a task filters on it; a second click clears it; Mod+click opens the project note. On the phone a tap filters without selecting the task.
+91. `0` clears the project filter with the others. It is back after a restart. `obsidian://ronald-task-manager?project=2612-verbouwing` and `?notes=inbox&project=-` open the view so filtered.
+92. Changing a note's frontmatter to `type: project` while the view is open shows links to it as a project within a second.
+93. On the phone, the bar's **Project** button opens the `p` modal, and the bar still fits at 390px wide.
+94. `npm test` covers `linkSpans`, `removeLinks`, `insertLink` and `setProjectLink` (start, middle, end, estimate, tags, block id, display text, heading, embed, two projects, nothing but a project, tags after the checkbox), `taskProjects`, `matchesProject`, `displayText`, `projectOrder`, `projectChoices`, the inherited-project rule in `buildCards`, and `linkState` with `project`.
+
 ---
 
 ## 12. Scope
@@ -1247,6 +1468,10 @@ Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later sectio
 
 Empty headings while unfiltered, toggled with `e` (§2.14); `0` and a `filter-x` header action to clear every filter (§2.15); block ids kept last in every change, shown as a faint icon, left out of edit mode, with a warning when a move or delete leaves links behind (§2.16); ticked tasks leave the list at once (§3.7); heading lines without a fill, so they differ from the cursor (§7.1); the consistency windows and catch-up on focus (§4.5).
 
+### 0.6 (implemented)
+
+Projects: a task's project shown below it instead of in its text (§2.17), `p` to set or remove it (§3.11), `P` and a click on a project to filter on it, with **Without project** (§2.18), the `project` link parameter, and the bar's **Project** button.
+
 ### Future
 
 - Redo.
@@ -1258,6 +1483,9 @@ Empty headings while unfiltered, toggled with `e` (§2.14); `0` and a `filter-x`
 - Reordering within a card (Alt+↑/↓) and drag and drop.
 - Estimates as their own cell, and a total per card.
 - Several heading filters at once.
+- Creating a project from the `p` modal.
+- `p` adding a second project instead of replacing (0.6 keeps one per task).
+- The project line in **Search tasks**.
 - **Move open tasks to overview** leaving Later alone, so that Later keeps tasks for tomorrow. Kept out of 0.4 on purpose: the command stays as it is.
 
 ### Out of scope
@@ -1273,6 +1501,16 @@ Empty headings while unfiltered, toggled with `e` (§2.14); `0` and a `filter-x`
 ## 13. Implementation sequence
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
+
+### 13.0a Version 0.6 (done)
+
+1. **Project links, pure.** `tasks/projectlinks.ts` with its tests first: every case of criterion 94 for lines. *Deliverable:* `setProjectLink` on every form in §8.
+2. **The source.** `ProjectSource` through `main.ts`, `tasks/index.ts` and **New task**, `projectSourceOf` in `projects/`. *Deliverable:* **New task** unchanged; lint shows no new dependency problem.
+3. **Rows and filter, pure.** `manager/projects.ts`, `Narrowing`, `text` and `projects` on rows, the inherited rule, `projectChoices`, with tests. *Deliverable:* criteria 83–84 in tests.
+4. **Display.** The lookup in `view.ts`, the project line in `render.ts` and `styles.css`, the project events. *Deliverable:* criteria 83, 84, 92 in the TestVault.
+5. **Setting.** `setProject` in `actions.ts`, `ProjectModal`, `p`, the bar button. *Deliverable:* criteria 85–88.
+6. **Filtering.** `ProjectFilterModal`, `P`, the chip and state in `header.ts`, clicks on projects, `project` in the URI. *Deliverable:* criteria 89–91.
+7. **Documentation.** The overview in `manager/index.ts`, `docs/taskmanager.md`, `README.md`, `AGENTS.md`, and the TestVault's `testvault-handleiding.md` with tasks linking to open and closed projects, a subtask under a project task, and a task that is only a project link.
 
 ### 13.0 Version 0.5 (done)
 

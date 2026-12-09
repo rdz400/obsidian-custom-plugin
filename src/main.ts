@@ -6,7 +6,7 @@ import { registerLinkFeatures } from './links';
 import { registerNaming } from './naming';
 import { registerNavigation } from './navigation';
 import { TabRecency } from './shared/tabrecency';
-import { activeProjectsOf, registerProjectFeatures } from './projects';
+import { projectSourceOf, registerProjectFeatures } from './projects';
 import {
     DEFAULT_SETTINGS,
     RonaldSettingTab,
@@ -27,9 +27,10 @@ export default class RonaldPlugin extends Plugin {
         this.tabRecency.register(this);
 
         registerEditingCommands(this);
-        // The tasks' "New task" links to a project; which are active is for
-        // projects/ to say, so it is handed over here.
-        registerTaskFeatures(this, this.tabRecency, activeProjectsOf(this));
+        // The tasks' "New task" and task manager link to projects; which notes
+        // are projects, and which are active, is for projects/ to say, so it
+        // is handed over here.
+        registerTaskFeatures(this, this.tabRecency, projectSourceOf(this));
         registerProjectFeatures(this);
         registerLinkFeatures(this);
         registerNavigation(this, this.tabRecency);

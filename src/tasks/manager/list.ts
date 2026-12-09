@@ -1,5 +1,13 @@
 import type { Card, TaskKey } from './cards';
-import { type HeadingClick, type HeadingLine, type OpenNote, paintRows, renderCards, renderEmpty } from './render';
+import {
+    type HeadingClick,
+    type HeadingLine,
+    type OpenNote,
+    paintRows,
+    type ProjectClick,
+    renderCards,
+    renderEmpty,
+} from './render';
 import type { Selection } from './selection';
 
 /**
@@ -46,6 +54,7 @@ export class TaskList {
         empty: Parameters<typeof renderEmpty>[1],
         open: OpenNote,
         onHeading: HeadingClick,
+        onProject: ProjectClick,
         selection: Selection,
         layout: () => void,
     ): void {
@@ -54,7 +63,7 @@ export class TaskList {
         const offset = anchor ? anchor.offsetTop - this.el.scrollTop : undefined;
 
         if (cards.length > 0) {
-            ({ rows: this.rows, keys: this.keys, headings: this.headings } = renderCards(this.el, cards, open, onHeading));
+            ({ rows: this.rows, keys: this.keys, headings: this.headings } = renderCards(this.el, cards, open, onHeading, onProject));
         } else {
             this.rows = new Map();
             renderEmpty(this.el, empty);

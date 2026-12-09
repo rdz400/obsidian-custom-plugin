@@ -13,6 +13,10 @@ export interface KeyCommands {
     clearSelection(): void;
     move(): void;
     tag(): void;
+    /** Ask which project the targets belong to. */
+    project(): void;
+    /** Ask which project to filter on. */
+    projectFilter(): void;
     remove(): void;
     /** Clear today: to overview (c) or to its Later section (b). */
     clear(to: ClearTo): void;
@@ -82,6 +86,8 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     leaving([], 'Escape', () => run.clearSelection());
     bind([], 'v', () => run.move());
     bind([], 't', () => run.tag());
+    bind([], 'p', () => run.project());
+    bind(['Shift'], 'p', () => run.projectFilter());
     bind([], 'h', () => run.heading());
     bind([], 'c', () => run.clear('overview'));
     bind([], 'b', () => run.clear('later'));

@@ -60,7 +60,7 @@ A task without text isn't added. An estimate that isn't a positive whole number,
 
 ## Projects and the dependency rules
 
-Which projects are active rests on the project statuses, a setting of `projects/`, and `tasks/` may not import from another feature. So `main.ts` passes `activeProjectsOf(plugin)` from `projects/` to `registerTaskFeatures`, the way it passes the tab history. Without it the modal has no project field, so `tasks/` stays separable.
+Which projects are active rests on the project statuses, a setting of `projects/`, and `tasks/` may not import from another feature. So `main.ts` passes `activeProjectsOf(plugin)` from `projects/` to `registerTaskFeatures`, the way it passes the tab history. (Since task manager 0.6 that is `projectSourceOf(plugin)`, whose `active` the modal uses.) Without it the modal has no project field, so `tasks/` stays separable.
 
 ## Templates
 

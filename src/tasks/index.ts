@@ -125,6 +125,7 @@
  * - checkbox.ts       the checkbox cycle
  * - estimate/         time estimates
  * - newtask/          "New task" and obsidian://ronald-new-task
+ * - projectlinks.ts   project links on a task line: finding, removing, adding
  * - taskcount.ts      the task count in the status bar
  * - urihandler.ts     obsidian://ronald-tasks
  *
@@ -132,11 +133,12 @@
  * with the tags and links they inherit live in shared/, because the project
  * search counts open tasks too. So do the tab history and the tab
  * helpers the GTD switcher uses, which the tab switcher in navigation/ shares.
- * Which projects are active is for projects/ to say: main.ts passes that in
- * for the project field of "New task".
+ * Which notes are projects, and which of them are open, is for projects/ to
+ * say: main.ts passes that in (`ProjectSource`) for the project field of
+ * "New task" and the projects in the task manager.
  */
 
-import type { Editor, TFile } from 'obsidian';
+import type { Editor } from 'obsidian';
 
 import type RonaldPlugin from '../main';
 import { isTaskNote } from '../shared/tasknotes';
@@ -149,6 +151,7 @@ import { goToGtdNote, showGtdSwitcher } from './gtdswitcher';
 import { moveLinesToHeading } from './headingmodal';
 import { moveFinishedTasksToKlaar, openKlaar } from './klaar';
 import { moveTasksToGtdNotes } from './movetonotes';
+import type { ProjectSource } from './projectlinks';
 import { registerTaskManager } from './manager';
 import { registerNewTask } from './newtask';
 import { searchTasks } from './search';
@@ -163,13 +166,14 @@ import { registerTasksUriHandler } from './urihandler';
  * Register the task features. `recency` is the plugin's tab history, which the
  * GTD switcher and the "Open …" commands for the GTD notes use to find a tab
  * already showing the note.
- * `projects` lists the active projects, for the project field of "New task";
- * without it that field is left out.
+ * `projects` tells the projects and the open ones, for the project field of
+ * "New task" and the projects in the task manager; without it neither has
+ * projects.
  */
 export function registerTaskFeatures(
     plugin: RonaldPlugin,
     recency: TabRecency,
-    projects?: () => TFile[],
+    projects?: ProjectSource,
 ): void {
     plugin.addCommand({
         id: 'open-klaar',
@@ -330,8 +334,8 @@ export function registerTaskFeatures(
     });
 
     registerTasksUriHandler(plugin, () => plugin.settings);
-    registerNewTask(plugin, projects);
-    registerTaskManager(plugin, recency);
+    registerNewTask(plugin, projects && (() => projects.active()));
+    registerTaskManager(plugin, recency, projects);
 
     registerTaskCount(plugin);
     registerEstimates(plugin);

@@ -1,6 +1,6 @@
 # Task manager
 
-The task manager is a tab that lists every open task in your task notes, so you can sort, tag, edit, tick off and delete them from one screen, mostly with single keys. It stays open while you work and keeps itself up to date: change a task in a note, or let Sync bring in a change, and the list follows without a refresh.
+The task manager is a tab that lists every open task in your task notes, so you can sort, tag, link to a project, edit, tick off and delete them from one screen, mostly with single keys. It stays open while you work and keeps itself up to date: change a task in a note, or let Sync bring in a change, and the list follows without a refresh.
 
 Your notes are the only place your tasks live. The task manager doesn't keep a copy or a database of its own. Each change it makes is written straight into the task's line in its note.
 
@@ -9,7 +9,7 @@ Your notes are the only place your tasks live. The task manager doesn't keep a c
 - Run **Open task manager** from the command palette, or select the clipboard icon in the ribbon.
 - It opens in a new tab called **Tasks**. If it's already open, the command brings that tab forward instead of opening a second one.
 - You can drag the tab to a sidebar. It works there too, with the chips scrolling sideways to save room.
-- Your search, the active chips and the heading filter are kept when you close and reopen Obsidian. The selection isn't.
+- Your search, the active chips, the heading filter and the project filter are kept when you close and reopen Obsidian. The selection isn't.
 
 ### From a link
 
@@ -23,6 +23,7 @@ obsidian://ronald-task-manager?tags=prio&notes=today&heading=Werk
 - `tags`: tag chips to switch on, separated by commas: `tags=prio,vandaag`.
 - `notes`: GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
 - `heading`: the heading to filter on: `heading=Werk`.
+- `project`: the project to filter on, by its note's name: `project=2612-verbouwing`. Use `project=-` for the tasks without a project.
 
 A link with filters replaces the filters you had, so the same link always shows the same list. A link without any filters keeps them, just like the command.
 
@@ -33,7 +34,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 │ Search tasks…                                    │
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)      │   tag chips
 │ [today 6] [someday 9] [overview 14] [inbox 5]    │   GTD note chips
-│ › Werk ✕                                         │   heading filter (only when set)
+│ › Werk ✕  ▢ 2612-verbouwing ✕                    │   heading and project filter (only when set)
 ├──────────────────────────────────────────────────┤
 │ ☀ today                                          │   one card per note
 │ ╭──────────────────────────────────────────────╮ │
@@ -41,6 +42,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 │ │ ↳ Nummer opzoeken                       prio │ │   subtask; faint tag = inherited
 │ │ Werk                                         │ │   heading of the note
 │ │▌Offerte sturen                  werk vandaag │ │   selected
+│ │▌▢ 2612-verbouwing                            │ │   its project
 │ │ Tandarts bellen                    vandaag ⛓ │ │   ⛓ = block id
 │ │ Thuis                                        │ │   heading without tasks
 │ ╰──────────────────────────────────────────────╯ │
@@ -56,6 +58,7 @@ A link with filters replaces the filters you had, so the same link always shows 
   - **Without a filter**, every heading shows, also one with no open tasks under it. You see the whole structure of your notes, and a note with headings but no tasks gets a card too. The GTD chips don't count as a filter here: with only `a` on, you see all of today's headings.
   - **With a search, a tag chip or the heading filter**, only headings with tasks in the list show.
   - Press **`e`** to hide the headings without tasks, and again to show them. The task manager remembers it.
+- **Projects.** A link to a project note (a note with `type: project`) isn't shown in the task's text. The project shows on a small line below the task instead, with a folder icon. A subtask belongs to its parent's project too; it shows that project, faint, only when the task right above it in the list doesn't already show it, for example when a filter hides the parent. Click a project to filter on it (see **Project filter**); Mod+click opens the project.
 - **Block ids.** A block id at the end of a line (`^abc123`, which links like `[[inbox#^abc123]]` point to) isn't shown as text. A faint link icon after the tags says the task has one; hover over it to see the id.
 - **The cursor** is the task with a light grey background: the one keys like Enter and `o` act on. Headings never have a background, so the two don't look alike.
 - **Selected tasks** have a coloured bar on the left and a light tint.
@@ -89,11 +92,21 @@ Press `h` to filter on a heading. A list shows every heading name in your task n
 - **Click a heading line** in the list to filter on that heading. Click it again to clear the filter. The heading you filter on is shown in the accent colour.
 - One heading at a time: picking another one replaces the first.
 
-Search, chips and heading filter all work together: a task has to pass every one of them.
+### Project filter (`P`)
+
+Press `P` (Shift+P) to show only the tasks of one project. A list shows **Without project** first, then the open projects your tasks belong to, each with how many tasks it would show. Type to narrow it, then press Enter.
+
+- A task counts for a project when it links to it, or its parent does.
+- **Without project** shows the tasks that belong to no project: handy for sorting the inbox.
+- Finished projects (klaar, geannuleerd, or another status that closes a project in **Project statuses**) aren't offered.
+- While the filter is on, a chip with a folder icon and the project's name shows next to the heading chip. Select it to clear the filter, or press `P` and pick **All projects**.
+- **Click a project** below a task to filter on it, and again to clear the filter. The project you filter on is shown in the accent colour.
+
+Search, chips, heading filter and project filter all work together: a task has to pass every one of them.
 
 ### Clear every filter (`0`)
 
-Press `0` in the list, or the ⊘ button at the top right of the tab, to clear the search, every chip and the heading filter at once. The button is greyed out while there is nothing to clear. Your selection stays. On the phone the button is the quick way back to the whole list.
+Press `0` in the list, or the ⊘ button at the top right of the tab, to clear the search, every chip, the heading filter and the project filter at once. The button is greyed out while there is nothing to clear. Your selection stays. On the phone the button is the quick way back to the whole list.
 
 ## Moving around
 
@@ -160,6 +173,16 @@ How to use it:
 - **Escape** closes without changing anything.
 
 Only the tasks' own lines change; subtasks inherit a parent's tags anyway. A new tag goes at the end of the line, before a block id (`^abc`) if there is one, so links to the task keep working. The selection stays, so you can tag again right away.
+
+### Project (`p`)
+
+Press `p` to link the tasks to a project. A list shows your open projects: the one you picked last first, then the ones with the most open tasks, then the rest by name. A ✓ marks the project all the tasks already have. Type a few letters and press Enter: `p`, `verb`, Enter.
+
+- The link goes after the task's text, before its estimate, tags and block id, where **New task** puts it too: `- [ ] Bel Jan [[2612-verbouwing]] \20 #prio`. The estimate still counts.
+- A task has one project. A link to another project on the line is taken out, wherever it stands, so picking a project replaces the old one. Other links stay.
+- **No project**, at the bottom of the list, takes the project off. A task that is nothing but its project link (`- [ ] [[2612-verbouwing]]`) keeps it, so it isn't left empty. A project a subtask inherits from its parent can't be taken off here: change the parent.
+- Finished projects aren't offered.
+- The selection stays, so you can move the same tasks next with `v`. Mod+Z undoes it.
 
 ### Edit text (Enter)
 
@@ -229,7 +252,7 @@ The task manager's own tab stays where it is, so you can switch back to it.
 
 ## Undo (Mod+Z)
 
-Mod+Z, or the ↶ button at the top right of the tab, undoes the last change the task manager made: a move, tag, edit, tick or delete, or clearing today. Press it again to undo the one before, up to 20 changes back.
+Mod+Z, or the ↶ button at the top right of the tab, undoes the last change the task manager made: a move, tag, project, edit, tick or delete, or clearing today. Press it again to undo the one before, up to 20 changes back.
 
 Undo is all-or-nothing. If a note it would change was edited since (by you, in another tab, or by Sync), it refuses and says which note changed, rather than undoing half a move. The undo history lasts while the tab is open.
 
@@ -242,7 +265,8 @@ On a phone the task manager works by touch, and it's laid out compactly:
 - **Tap** a task to select or deselect it.
 - **Long press** a task to open its note at its line.
 - **Tap** a heading line to filter on it; **long press** it to open the note at that heading.
-- While tasks are selected, a bar floats at the bottom with the count and the buttons **Move**, **Tag**, **Edit** (only with exactly one task selected), **Done** (✓), **Delete** (trash can) and **Clear** (✕).
+- **Tap** a project below a task to filter on it, without selecting the task.
+- While tasks are selected, a bar floats at the bottom with the count and the buttons **Move**, **Tag**, **Project** (the folder icon), **Edit** (only with exactly one task selected), **Done** (✓), **Delete** (trash can) and **Clear** (✕).
 - Undo is the ↶ button at the top of the tab. Next to it are the buttons that clear today: ☼ to overview (`c`) and ⤓ to Later (`b`). They work with or without a selection. The ⊘ button clears every filter.
 - Headings without tasks show unless you hid them with `e` on a keyboard; the phone has no button for it.
 
@@ -259,6 +283,7 @@ These keys work while the list has the focus. In the search field and the edit f
 | Escape | Clear the selection |
 | `v` | Move |
 | `t` | Tag |
+| `p` | Set or remove the project |
 | `#` | Delete |
 | `c` | Move tasks in today to overview |
 | `b` | Move tasks in today to its Later section |
@@ -269,7 +294,8 @@ These keys work while the list has the focus. In the search field and the edit f
 | Mod+Z | Undo |
 | `/` | Go to the search field |
 | `h` | Filter on a heading |
-| `0` | Clear the search, every chip and the heading filter |
+| `P` | Filter on a project |
+| `0` | Clear the search, every chip, the heading and the project filter |
 | `e` | Hide or show the headings without tasks |
 | `1`…`9` | Toggle a tag chip |
 | `a`, `s`, `d`, `f` | Toggle the today, someday, overview or inbox chip |
@@ -282,4 +308,4 @@ Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit o
 - **Safe writes.** Each change first finds the task again in the note as it is now. If the task changed in the meantime, it's left alone and the notice says "not found (changed meanwhile)". Nothing is overwritten.
 - **Which notes.** Only notes directly in the **Task notes folder** are listed, not notes in its subfolders. Finished tasks aren't listed.
 - **Tasks in a quote or callout** can be tagged, edited and ticked off, but not moved or deleted from here: the notice says they were left alone.
-- **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line** and the GTD tags. After changing the folder or the chip tags, close and reopen the tab.
+- **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line**, the GTD tags, and **Project statuses** to tell which projects are finished. After changing the folder or the chip tags, close and reopen the tab.

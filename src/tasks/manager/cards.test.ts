@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { cacheOf, testFile } from '../../shared/testcache';
 import type { GtdNote } from '../gtdlist';
 import { normaliseQuery, type TaskFilter } from '../taskfilter';
-import { buildCards, type Card, headingChoices, headingsAbove, isUnfiltered, occurrenceOf, snapshotOf, taskKey } from './cards';
+import { buildCards, type Card, headingsAbove, isUnfiltered, occurrenceOf, snapshotOf, taskKey } from './cards';
+import { headingChoices } from './choices';
 
 const snapshot = (path: string, text: string, gtd?: GtdNote['id']) =>
     snapshotOf(testFile(path), gtd, text, cacheOf(text));
@@ -48,7 +49,7 @@ test('snapshotOf keys tasks by path, line text and occurrence', () => {
 });
 
 test('buildCards orders the cards and shows headings whose section has a visible task', () => {
-    const cards = buildCards([other, today], filter(), undefined, new Set());
+    const cards = buildCards([other, today], filter(), {}, new Set());
     assert.deepEqual(
         cards.map((card) => card.file.basename),
         ['vandaag', 'auto'],
@@ -64,32 +65,32 @@ test('buildCards orders the cards and shows headings whose section has a visible
 });
 
 test('buildCards keeps a heading whose tasks all sit under a deeper one', () => {
-    const cards = buildCards([today], filter('bijlage'), undefined, new Set());
+    const cards = buildCards([today], filter('bijlage'), {}, new Set());
     assert.deepEqual(show(cards[0]!), ['# Vandaag', '  # Werk', '    # Mails', 'Bijlage']);
 });
 
 test('buildCards leaves out notes without visible tasks', () => {
     assert.deepEqual(
-        buildCards([today, other], filter('offerte'), undefined, new Set()).map((c) => c.file.basename),
+        buildCards([today, other], filter('offerte'), {}, new Set()).map((c) => c.file.basename),
         ['vandaag'],
     );
-    assert.equal(buildCards([today], filter('niets'), undefined, new Set()).length, 0);
+    assert.equal(buildCards([today], filter('niets'), {}, new Set()).length, 0);
 });
 
 test('buildCards never lists a finished task', () => {
-    assert.equal(buildCards([today], filter('afwas'), undefined, new Set()).length, 0);
+    assert.equal(buildCards([today], filter('afwas'), {}, new Set()).length, 0);
 });
 
 test('buildCards leaves out a task ticked in the view before its note is read again', () => {
     const bel = today.keys[today.tasks.findIndex((t) => t.text === 'Bel Jan')]!;
-    const card = buildCards([today], filter(), undefined, new Set([bel]))[0]!;
+    const card = buildCards([today], filter(), {}, new Set([bel]))[0]!;
     assert.ok(!show(card).includes('Bel Jan'));
     assert.ok(show(card).includes('Offerte'));
 });
 
 test('buildCards gives a task row the block id on its own line', () => {
     const note = snapshot('1-taken/a.md', ['- [ ] Bel #prio ^abc123', '- [ ] Mail'].join('\n'));
-    const rows = buildCards([note], filter(), undefined, new Set())[0]!.rows;
+    const rows = buildCards([note], filter(), {}, new Set())[0]!.rows;
     assert.deepEqual(
         rows.map((row) => (row.kind === 'task' ? [row.task.text, row.blockId] : [])),
         [['Bel', 'abc123'], ['Mail', undefined]],
@@ -98,7 +99,7 @@ test('buildCards gives a task row the block id on its own line', () => {
 
 test('buildCards tells own tags from inherited ones', () => {
     const note = snapshot('1-taken/a.md', ['- [ ] Ouder #werk', '\t- [ ] Kind #prio #werk', '\t- [ ] Ander'].join('\n'));
-    const rows = buildCards([note], filter(), undefined, new Set())[0]!.rows.flatMap((row) =>
+    const rows = buildCards([note], filter(), {}, new Set())[0]!.rows.flatMap((row) =>
         row.kind === 'task' ? [[row.ownTags, row.inheritedTags]] : [],
     );
     assert.deepEqual(rows, [
@@ -126,7 +127,7 @@ test('headingsAbove gives the nearest heading and the higher ones above it', () 
 });
 
 test('buildCards with a heading shows its sections in every note, subheadings included', () => {
-    const cards = buildCards([overview, today, other], filter(), 'Werk', new Set());
+    const cards = buildCards([overview, today, other], filter(), { heading: 'Werk' }, new Set());
     assert.deepEqual(cards.map(show), [
         ['# Vandaag', '  # Werk', '    # Mails', 'Offerte', 'Bijlage'],
         ['# werk', 'Factuur'],
@@ -136,7 +137,7 @@ test('buildCards with a heading shows its sections in every note, subheadings in
 });
 
 test('buildCards with a heading in no note shows nothing', () => {
-    assert.equal(buildCards([today], filter(), 'Nergens', new Set()).length, 0);
+    assert.equal(buildCards([today], filter(), { heading: 'Nergens' }, new Set()).length, 0);
 });
 
 test('headingChoices names each heading once, in card order, with what it would show', () => {
@@ -156,15 +157,15 @@ const plain = snapshot('1-taken/plain.md', 'Alleen tekst, geen taken of koppen.'
 const headed = snapshot('1-taken/headed.md', ['## Ooit', '- [x] Klaar', '## Nooit'].join('\n'), 'someday');
 
 test('isUnfiltered ignores GTD chips but not a query, a tag chip or a heading', () => {
-    assert.ok(isUnfiltered(filter(), undefined));
-    assert.ok(isUnfiltered({ ...filter(), notes: new Set(['today']) }, undefined));
-    assert.ok(!isUnfiltered(filter('bel'), undefined));
-    assert.ok(!isUnfiltered(filter('', ['prio']), undefined));
-    assert.ok(!isUnfiltered(filter(), 'Werk'));
+    assert.ok(isUnfiltered(filter(), {}));
+    assert.ok(isUnfiltered({ ...filter(), notes: new Set(['today']) }, {}));
+    assert.ok(!isUnfiltered(filter('bel'), {}));
+    assert.ok(!isUnfiltered(filter('', ['prio']), {}));
+    assert.ok(!isUnfiltered(filter(), { heading: 'Werk' }));
 });
 
 test('buildCards with empty headings, unfiltered, shows every heading', () => {
-    const card = buildCards([today], filter(), undefined, new Set(), true)[0]!;
+    const card = buildCards([today], filter(), {}, new Set(), true)[0]!;
     assert.deepEqual(show(card), [
         '# Vandaag',
         'Bel Jan',
@@ -178,27 +179,27 @@ test('buildCards with empty headings, unfiltered, shows every heading', () => {
 });
 
 test('buildCards with empty headings gives a note with headings only a card, a note with neither none', () => {
-    const cards = buildCards([today, headed, plain], filter(), undefined, new Set(), true);
+    const cards = buildCards([today, headed, plain], filter(), {}, new Set(), true);
     assert.deepEqual(cards.map((c) => c.file.basename), ['vandaag', 'headed']);
     assert.deepEqual(show(cards[1]!), ['# Ooit', '# Nooit']);
 });
 
 test('buildCards with empty headings and a GTD chip shows only the chosen notes, with all their headings', () => {
-    const cards = buildCards([today, headed, other], { ...filter(), notes: new Set(['someday']) }, undefined, new Set(), true);
+    const cards = buildCards([today, headed, other], { ...filter(), notes: new Set(['someday']) }, {}, new Set(), true);
     assert.deepEqual(cards.map((c) => c.file.basename), ['headed']);
     assert.deepEqual(show(cards[0]!), ['# Ooit', '# Nooit']);
 });
 
 test('buildCards with empty headings but a filter shows only headings with visible tasks', () => {
     for (const [f, heading] of [[filter('offerte'), undefined], [filter('', ['werk']), undefined], [filter(), 'Werk']] as const) {
-        const cards = buildCards([today, headed], f, heading, new Set(), true);
+        const cards = buildCards([today, headed], f, { heading }, new Set(), true);
         assert.deepEqual(cards.map((c) => c.file.basename), ['vandaag']);
         assert.ok(!show(cards[0]!).some((line) => line.includes('Leeg') || line.includes('Thuis')));
     }
 });
 
 test('buildCards without empty headings leaves them out unfiltered too', () => {
-    const cards = buildCards([today, headed], filter(), undefined, new Set(), false);
+    const cards = buildCards([today, headed], filter(), {}, new Set(), false);
     assert.deepEqual(cards.map((c) => c.file.basename), ['vandaag']);
     assert.ok(!show(cards[0]!).includes('  # Leeg'));
 });
