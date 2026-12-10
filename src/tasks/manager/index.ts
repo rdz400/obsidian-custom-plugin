@@ -24,7 +24,7 @@
  *   filters, as the command does.
  * - The search field and the chips filter as in "Search tasks". While the
  *   list has the focus, 1…9 toggle the tags in "Task filter tags" and a, s,
- *   d, f the GTD notes (today, someday, overview, inbox), as in "Switch to
+ *   d, f the GTD notes (today, overview, inbox, someday), as in "Switch to
  *   GTD note". No Mod or Alt chord is the view's, so Mod+1…9 goes to a tab
  *   here as everywhere. 0, or the filter-x action in the view's header,
  *   clears every filter at once: the query, the chips, the heading and the
@@ -52,8 +52,8 @@
  * - A command acts on the selection, or on the cursor task when nothing is
  *   selected:
  *   - v asks where to move the tasks, with their subtasks: the end of a task
- *     note or of a heading's section. Alt+A/S/D/F picks today, someday,
- *     overview or inbox straight away.
+ *     note or of a heading's section. Alt+A/S/D/F picks today, overview,
+ *     inbox or someday straight away.
  *   - t shows the tags with a checkbox each: ticked when every task has it
  *     on its own line, mixed when some do. Space toggles, Enter applies every
  *     change at once. A tag inherited from a parent is shown faint; it can't

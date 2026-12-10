@@ -37,7 +37,7 @@ The plugin handles seven `obsidian://` actions, for links in notes and for short
 
 - `query`: text to put in the search field.
 - `tags`: comma-separated tag chips to switch on, such as `tags=prio,vandaag`. Only tags in **Task filter tags** have a chip; others are ignored.
-- `notes`: comma-separated GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
+- `notes`: comma-separated GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
 - `done=true`: also lists finished tasks.
 
 ```
@@ -49,7 +49,7 @@ obsidian://ronald-tasks?query=bel&tags=prio,vandaag&notes=today,inbox&done=true
 Always opens the modal, so the task is checked before **Add** (or Enter) writes it to the end of the GTD note.
 
 - `text`: the task's text.
-- `note`: the GTD note to add to: `today`, `someday`, `overview` or `inbox`. Without it, or with another value, the inbox.
+- `note`: the GTD note to add to: `today`, `overview`, `inbox` or `someday`. Without it, or with another value, the inbox.
 - `tags`: comma-separated tags, such as `tags=prio,werk`. A tag in **Task filter tags** switches its chip on; any other goes in the **Other tags** field.
 - `project`: an active project, by its note's name. Part of the name will do when only one project has it, so `project=tuin-opknappen` finds `260901-tuin-opknappen`.
 - `estimate`: the estimate in minutes, such as `estimate=20`.
@@ -64,7 +64,7 @@ Shows the task manager tab, or opens it in a new tab when none is open.
 
 - `query`: text to put in the search field.
 - `tags`: comma-separated tag chips to switch on, such as `tags=prio,vandaag`. Only tags in **Task filter tags** have a chip; others are ignored.
-- `notes`: comma-separated GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
+- `notes`: comma-separated GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
 - `heading`: a heading name to filter on, such as `heading=Werk`, as `h` does in the view.
 - `project`: a project to filter on by its note's name, such as `project=2612-verbouwing`, as `P` does in the view; `project=-` for the tasks without a project.
 

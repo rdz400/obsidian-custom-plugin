@@ -10,7 +10,7 @@ A modal to capture a task quickly and add it to one of the GTD notes, with tags,
   | Parameter | Value |
   | --- | --- |
   | `text` | The task's text. |
-  | `note` | `today`, `someday`, `overview` or `inbox`; anything else falls back to the inbox. |
+  | `note` | `today`, `overview`, `inbox` or `someday`; anything else falls back to the inbox. |
   | `tags` | Comma-separated tags. One in **Task filter tags** switches its chip on; any other goes in the **Other tags** field. |
   | `project` | An active project by its note's name. Part of the name will do when only one project has it (`tuin-opknappen` finds `260901-tuin-opknappen`). |
   | `estimate` | Minutes, such as `20`. |
@@ -31,7 +31,7 @@ From top to bottom:
 | --- | --- |
 | Enter | Adds the task, shows a notice, closes the modal. |
 | Mod+Enter, or the add another button | Adds the task, shows a notice, clears the text and estimate for the next one. The note, tags and project stay. |
-| Alt+A / S / D / F | Picks today / someday / overview / inbox, the letters of **Switch to GTD note**. Alt because plain letters would be typed into the field. |
+| Alt+A / S / D / F | Picks today / overview / inbox / someday, the letters of **Switch to GTD note**. Alt because plain letters would be typed into the field. |
 | Mod+1…9 | Toggles a tag chip, as in the task search. |
 
 On a phone the chips are tapped, and are a little bigger there. Tapping a chip or button keeps the keyboard up.

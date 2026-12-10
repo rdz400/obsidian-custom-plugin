@@ -11,7 +11,7 @@ export const NEW_TASK_URI_ACTION = 'ronald-new-task';
 interface NewTaskUriParams extends Record<string, string> {
     /** The task's text. */
     text: string;
-    /** The GTD note to add to: `today`, `someday`, `overview` or `inbox`. */
+    /** The GTD note to add to: `today`, `overview`, `inbox` or `someday`. */
     note: string;
     /** Comma-separated tags, e.g. `tags=prio,werk`. */
     tags: string;

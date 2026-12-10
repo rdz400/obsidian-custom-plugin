@@ -38,7 +38,7 @@ export function newTask(
 ): void {
     const notes = GTD_NOTES.filter((note) => app.vault.getFileByPath(settings[note.key]));
     if (notes.length === 0) {
-        new Notice('Set the today, someday, overview or inbox note in settings first');
+        new Notice('Set the today, overview, inbox or someday note in settings first');
         return;
     }
     new NewTaskModal(app, settings, notes, projects?.(), preset).open();

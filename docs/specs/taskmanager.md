@@ -56,7 +56,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ Search tasks…                                      │   search field
 ├────────────────────────────────────────────────────┤
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, 1…9
-│ [today 6] [someday 9] [overview 14] [inbox 5]      │   GTD note chips, a/s/d/f
+│ [today 6] [overview 14] [inbox 5] [someday 9]      │   GTD note chips, a/s/d/f
 │ › Werk ✕   ▢ 2612-verbouwing ✕                     │   heading chip, h; project chip, P (0.6); only while active
 ├────────────────────────────────────────────────────┤
 │ ☀ today                                            │   sticky group title
@@ -69,7 +69,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ │ Factuur nakijken \20                    werk ⛓ │ │   cursor row (hover shade); ⛓ = block id (0.5)
 │ │ Thuis                                          │ │   empty heading, unfiltered only (0.5)
 │ ╰────────────────────────────────────────────────╯ │
-│ ▤ inbox                                            │
+│ ▤ overview                                         │
 │ ╭────────────────────────────────────────────────╮ │
 │ │ Fiets naar de maker                            │ │
 │ ╰────────────────────────────────────────────────╯ │
@@ -141,7 +141,7 @@ The keys work while the list has focus. The view binds no Mod+digit or Alt+digit
 | `/` | Focuses the search field. |
 | Mod+Z | Undoes the view's last action (§3.9). |
 | `1`…`9` | Toggles a tag chip: the digit is the chip's place in the row. |
-| `a`, `s`, `d`, `f` | Toggles the GTD note chip of today, someday, overview or inbox: the `letter`s in `GTD_NOTES`, as in **Switch to GTD note**. |
+| `a`, `s`, `d`, `f` | Toggles the GTD note chip of today, overview, inbox or someday: the `letter`s in `GTD_NOTES`, as in **Switch to GTD note**. |
 
 In the search field, ↓, Enter and Escape move focus to the list. Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "prio 2" searches, and ↓ then `2` toggles the second tag chip.
 
@@ -184,11 +184,11 @@ A `SuggestModal` that lists where the tasks can go. It is the only place a move 
 │ ☀ today                        ⌥A        │  end of note
 │     Werk                                 │  end of section
 │     Thuis                                │
-│ ⌛ someday                      ⌥S        │
-│ ▤ overview                      ⌥D        │
+│ ▤ overview                      ⌥S        │
 │     Uit vandaag                          │
 │       [[20261204]]                       │  deeper heading, further in
-│ ▤ inbox                         ⌥F        │
+│ ▤ inbox                         ⌥D        │
+│ ⌛ someday                      ⌥F        │
 │ 2612-verbouwing                          │  other task note, by name
 │     Offertes                             │
 └──────────────────────────────────────────┘
@@ -197,7 +197,7 @@ A `SuggestModal` that lists where the tasks can go. It is the only place a move 
 
 - **Targets.** Every task note (it goes to the end of the note) and every heading in a task note (it goes to the end of that heading's section). The notes come in card order, each followed by its headings, indented by level as in **Move line(s) to heading**.
 - **Typing narrows the list.** Every word must appear in "GTD role + note name + heading text" (`matchesQuery` in `shared/bullets.ts`); a GTD note is matched on its role ("today") and its file name both. So "ov uit" finds "overview › Uit vandaag", and "tod" finds today and its headings.
-- **Alt+A/S/D/F** moves the tasks to the end of today, someday, overview or inbox straight away. These are the `letter`s in `GTD_NOTES`, shared with **New task** and **Switch to GTD note**.
+- **Alt+A/S/D/F** moves the tasks to the end of today, overview, inbox or someday straight away. These are the `letter`s in `GTD_NOTES`, shared with **New task** and **Switch to GTD note**.
 - Enter or a tap moves the tasks to the highlighted target. Escape cancels.
 - When it is done, a notice says "Moved 3 tasks to overview › Werk". The selection is cleared, and the cursor goes to the task that followed the first moved one.
 
@@ -283,7 +283,7 @@ obsidian://ronald-task-manager?query=bel&tags=prio,vandaag&notes=today,inbox&hea
 - Every parameter is optional:
   - `query`: the text in the search field, as typed.
   - `tags`: comma-separated tag chips to switch on. Only tags in **Task filter tags** have a chip; others are ignored.
-  - `notes`: comma-separated GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
+  - `notes`: comma-separated GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
   - `heading`: the heading name to filter on, trimmed, as `h` sets it (§2.10).
   - `project` (0.6): the project's name to filter on, trimmed, as `P` sets it (§2.18); `-` for the tasks without a project.
 - `tags` and `notes` are read as in the other links (`parseValues` in `shared/uri.ts`): a leading `#` is dropped and capitals are folded, so `tags=#Prio` works.
@@ -1247,7 +1247,7 @@ No new settings. The view uses existing ones, read when needed:
 | Setting | Used for |
 |---|---|
 | **Task notes folder** | Which notes are listed and offered as move targets. |
-| **Note for today / someday / overview / inbox** | The GTD roles, the card order, the GTD chips, Alt+A/S/D/F in the move modal. Today and overview for `c` and `b` (0.4). |
+| **Note for today / overview / inbox / someday** | The GTD roles, the card order, the GTD chips, Alt+A/S/D/F in the move modal. Today and overview for `c` and `b` (0.4). |
 | **Task filter tags** | The tag chips, and the first tag candidates. |
 | **Tags to insert at end of line** | Tag candidates. |
 | **Tag for today** (and the others) | Tag candidates. **Tag for today** is also the tag `c` removes (0.4). |
@@ -1280,7 +1280,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 **Opening and display**
 
 1. **Open task manager** opens a "Tasks" tab in the main area. Running it again with the view open shows that tab and doesn't open a second one.
-2. The cards come in the order today, someday, overview, inbox, then the other task notes by name. Each has the same tasks, in the same order, as **Search tasks** shows with no query.
+2. The cards come in the order today, overview, inbox, someday, then the other task notes by name. Each has the same tasks, in the same order, as **Search tasks** shows with no query.
 3. A task under `## Werk` in today is shown below a "Werk" heading line in today's card. With a filter set, a heading whose section has no visible tasks isn't shown (0.5: unfiltered, see criterion 63).
 4. The cursor can't land on a heading line with ↓/↑, `j`/`k` or a click.
 5. An inherited tag is shown faint. An own tag is shown as a normal pill.
@@ -1301,7 +1301,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 **Moving**
 
-14. `v`, then Alt+F, moves the selected tasks with their subtasks to the end of inbox. They disappear from their old cards and show at the end of inbox's card.
+14. `v`, then Alt+D, moves the selected tasks with their subtasks to the end of inbox. They disappear from their old cards and show at the end of inbox's card.
 15. `v`, typing "werk", then Enter, moves the tasks to the end of that heading's section, above the blank line before the next heading.
 16. A selected subtask without its parent arrives outdented to the top level.
 17. A parent and its child selected together arrive once, nested as before.

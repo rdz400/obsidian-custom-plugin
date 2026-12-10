@@ -47,7 +47,7 @@ function targetsOf(notes: readonly NoteSnapshot[]): Target[] {
  * Where to move tasks to: every task note (to its end) and every heading in
  * one (to the end of its section), in card order and indented by level.
  * Typing narrows the list: every word must be in the note's name or the
- * heading. Alt+A/S/D/F moves to the end of today, someday, overview or inbox
+ * heading. Alt+A/S/D/F moves to the end of today, overview, inbox or someday
  * straight away.
  */
 export class MoveModal extends SuggestModal<Target> {

@@ -129,7 +129,7 @@ export function showGtdSwitcher(
 ): void {
     const items = collectGtdNotes(app, settings);
     if (items.length === 0) {
-        new Notice('Set the today, someday, overview or inbox note in settings first');
+        new Notice('Set the today, overview, inbox or someday note in settings first');
         return;
     }
     new GtdSwitcherModal(app, items, recency).open();

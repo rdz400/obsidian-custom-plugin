@@ -21,7 +21,7 @@ obsidian://ronald-task-manager?tags=prio&notes=today&heading=Werk
 
 - `query`: the text in the search field. Write a space as `%20`.
 - `tags`: tag chips to switch on, separated by commas: `tags=prio,vandaag`.
-- `notes`: GTD note chips to switch on: `today`, `someday`, `overview`, `inbox`.
+- `notes`: GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
 - `heading`: the heading to filter on: `heading=Werk`.
 - `project`: the project to filter on, by its note's name: `project=2612-verbouwing`. Use `project=-` for the tasks without a project.
 
@@ -33,7 +33,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 ┌─ Tasks ───────────────────────────────── ⊘ ☼ ⤓ ↶ ┐   clear filters, to overview, to Later, undo
 │ Search tasks…                                    │
 │ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)      │   tag chips
-│ [today 6] [someday 9] [overview 14] [inbox 5]    │   GTD note chips
+│ [today 6] [overview 14] [inbox 5] [someday 9]    │   GTD note chips
 │ › Werk ✕  ▢ 2612-verbouwing ✕                    │   heading and project filter (only when set)
 ├──────────────────────────────────────────────────┤
 │ ☀ today                                          │   one card per note
@@ -51,7 +51,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 └──────────────────────────────────────────────────┘
 ```
 
-- **Cards.** One card per task note that has open tasks, or headings (see **Heading lines**). Each card has the note's name above it, or its GTD role with an icon (today, someday, overview, inbox). The GTD notes come first, then the other task notes by name, the same order as **Search tasks**.
+- **Cards.** One card per task note that has open tasks, or headings (see **Heading lines**). Each card has the note's name above it, or its GTD role with an icon (today, overview, inbox, someday). The GTD notes come first, then the other task notes by name, the same order as **Search tasks**.
 - **Task lines.** A task's text, with links in place, and its tags as pills on the right. A subtask starts with an arrow and is set in by its depth.
 - **Own and inherited tags.** A normal pill is a tag on the task's own line. A faint pill is a tag the task inherits from a parent. You can remove only own tags here; to remove an inherited tag, remove it from the parent.
 - **Heading lines.** The headings of the note, in bold with some space and a line above them, so you can see which section a task is in.
@@ -80,7 +80,7 @@ The number on each chip is how many tasks you would see if you pressed it now.
 
 ### GTD note chips
 
-The second row holds the GTD notes: today, someday, overview and inbox. Select one, or press `a`, `s`, `d` or `f` in the list, to show only that note's tasks. With several on, you see the tasks of each of them.
+The second row holds the GTD notes: today, overview, inbox and someday. Select one, or press `a`, `s`, `d` or `f` in the list, to show only that note's tasks. With several on, you see the tasks of each of them.
 
 ### Heading filter
 
@@ -142,7 +142,7 @@ Press `v` to move the tasks to another note or heading. A list shows every task 
 
 - Type to narrow it. Every word you type has to appear in the note's name or the heading, so "ov uit" finds "overview › Uit vandaag".
 - Press Enter to move. Picking a note puts the tasks at its end. Picking a heading puts them at the end of that section, above any blank lines before the next heading.
-- **Alt+A, Alt+S, Alt+D, Alt+F** (Option on a Mac) move straight to the end of today, someday, overview or inbox.
+- **Alt+A, Alt+S, Alt+D, Alt+F** (Option on a Mac) move straight to the end of today, overview, inbox or someday.
 
 What moves along:
 
@@ -298,7 +298,7 @@ These keys work while the list has the focus. In the search field and the edit f
 | `0` | Clear the search, every chip, the heading and the project filter |
 | `e` | Hide or show the headings without tasks |
 | `1`…`9` | Toggle a tag chip |
-| `a`, `s`, `d`, `f` | Toggle the today, someday, overview or inbox chip |
+| `a`, `s`, `d`, `f` | Toggle the today, overview, inbox or someday chip |
 
 Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit or Alt+digit, so Mod+1…9 switches tabs as usual, also while the task manager has the focus.
 

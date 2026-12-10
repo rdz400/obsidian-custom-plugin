@@ -19,7 +19,7 @@
  *   in the row below filter on the GTD note a task is in (Alt+1…Alt+4); with
  *   more than one on, a task can be in any of them. The tasks are listed in
  *   cards, one per note: the GTD notes first under their role ("today",
- *   "someday", "overview", "inbox"), then the other task notes by name. A
+ *   "overview", "inbox", "someday"), then the other task notes by name. A
  *   subtask starts with an arrow, set in further the deeper it is nested. Mod+L, or a long press on
  *   the phone, ticks the highlighted task off or back on and writes straight
  *   to the note; a finished task is tinted green. Enter opens the task's
@@ -38,7 +38,7 @@
  * Adding tasks
  * - "New task" (also a ribbon icon) adds a task to the end of a GTD note,
  *   inbox unless another is picked: Alt+A/S/D/F, or a tap, picks today,
- *   someday, overview or inbox. Below the text are the chips of "Task filter
+ *   overview, inbox or someday. Below the text are the chips of "Task filter
  *   tags" (Mod+1…Mod+9), a field for other tags, an active project to link
  *   to, and an estimate in minutes. Enter adds the task and closes; Mod+Enter
  *   or the plus button adds it and clears the text for the next one.
@@ -47,8 +47,8 @@
  *
  * Getting to the notes
  * - "Switch to GTD note" lists the GTD notes set in settings, without a
- *   search field: a, s, d, f go straight to today, someday, overview, inbox.
- * - "Open today" (and someday, overview, inbox), each also a ribbon icon,
+ *   search field: a, s, d, f go straight to today, overview, inbox, someday.
+ * - "Open today" (and overview, inbox, someday), each also a ribbon icon,
  *   opens that GTD note. These and the switcher go to the tab already
  *   showing the note, or open it.
  * - "Open taken" opens every task note in its own tab.
@@ -62,7 +62,7 @@
  *   Changing that list needs a plugin reload.
  *
  * Moving tasks
- * - "Move line(s) to today" (and someday, overview, inbox) sends the selected
+ * - "Move line(s) to today" (and overview, inbox, someday) sends the selected
  *   list items, with their subtasks, to the end of that GTD note.
  * - "Move line(s) to heading" (in a note with headings) asks for a heading in
  *   the same note and moves the selected list items, with their subtasks, to

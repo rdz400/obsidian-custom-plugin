@@ -16,9 +16,9 @@ import type { TaskSettings } from './settings';
  */
 export const GTD_NOTES = [
     { id: 'today', name: 'today', key: 'todayNote', tagKey: 'todayTag', icon: 'sun', letter: 'a' },
-    { id: 'someday', name: 'someday', key: 'somedayNote', tagKey: 'somedayTag', icon: 'hourglass', letter: 's' },
-    { id: 'overview', name: 'overview', key: 'overviewNote', tagKey: 'overviewTag', icon: 'list-tree', letter: 'd' },
-    { id: 'inbox', name: 'inbox', key: 'inboxNote', tagKey: 'inboxTag', icon: 'inbox', letter: 'f' },
+    { id: 'overview', name: 'overview', key: 'overviewNote', tagKey: 'overviewTag', icon: 'list-tree', letter: 's' },
+    { id: 'inbox', name: 'inbox', key: 'inboxNote', tagKey: 'inboxTag', icon: 'inbox', letter: 'd' },
+    { id: 'someday', name: 'someday', key: 'somedayNote', tagKey: 'somedayTag', icon: 'hourglass', letter: 'f' },
 ] as const satisfies readonly {
     id: string;
     name: string;
@@ -28,7 +28,7 @@ export const GTD_NOTES = [
     letter: string;
 }[];
 
-/** One of the GTD notes: today, someday, overview or inbox. */
+/** One of the GTD notes: today, overview, inbox or someday. */
 export type GtdNote = (typeof GTD_NOTES)[number];
 
 /** The GTD note `file` is set as in settings, if any. */
