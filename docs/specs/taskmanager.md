@@ -60,19 +60,19 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ › Werk ✕   ▢ 2612-verbouwing ✕                     │   heading chip, h; project chip, P (0.6); only while active
 ├────────────────────────────────────────────────────┤
 │ ☀ today                                            │   sticky group title
-│ ╭────────────────────────────────────────────────╮ │
-│ │ Bel Jan over de tuin                      prio │ │   task
-│ │ ↳ Nummer opzoeken                         prio │ │   subtask; "prio" faint = inherited
-│ │ Werk                                           │ │   heading line, not selectable
-│ │▌Offerte sturen [[Tuin]]          werk vandaag  │ │   selected (accent bar + tint)
-│ │▌ ▢ 2612-verbouwing                             │ │   its project, below the text (0.6)
-│ │ Factuur nakijken \20                    werk ⛓ │ │   cursor row (hover shade); ⛓ = block id (0.5)
-│ │ Thuis                                          │ │   empty heading, unfiltered only (0.5)
-│ ╰────────────────────────────────────────────────╯ │
+│ ────────────────────────────────────────────────── │
+│   Bel Jan over de tuin                      prio   │   task
+│   ↳ Nummer opzoeken                         prio   │   subtask; "prio" faint = inherited
+│   Werk                                             │   heading line, not selectable
+│  ▌Offerte sturen [[Tuin]]          werk vandaag    │   selected (accent bar + tint)
+│  ▌ ▢ 2612-verbouwing                               │   its project, below the text (0.6)
+│   Factuur nakijken \20                    werk ⛓   │   cursor row (hover shade); ⛓ = block id (0.5)
+│   Thuis                                            │   empty heading, unfiltered only (0.5)
+│ ────────────────────────────────────────────────── │
 │ ▤ overview                                         │
-│ ╭────────────────────────────────────────────────╮ │
-│ │ Fiets naar de maker                            │ │
-│ ╰────────────────────────────────────────────────╯ │
+│ ────────────────────────────────────────────────── │
+│   Fiets naar de maker                              │
+│ ────────────────────────────────────────────────── │
 │ …                                                  │
 ├────────────────────────────────────────────────────┤
 │ 1 selected  x select · v move · t tag · # delete ·…│   hint line (desktop only; cut off when narrow)
@@ -100,7 +100,7 @@ From top to bottom:
 
 **Heading line.** A heading of the note, shown in the card as a line of its own:
 
-- It shows the heading's text in bold, in the normal text colour, on a band of its own background, so it stands out from the task lines. It is indented one step per level below the note's highest heading level. Notes don't use `#`, so in a note with `##` and `###`, the `##` headings sit flush and the `###` headings get one step. Nothing depends on a heading being level 1.
+- It shows the heading's text in bold, in the normal text colour, on a fill of its own, so it stands out from the task lines. Every heading starts at the left edge, whatever its level, and the task lines start a small step further in (§7.1).
 - It isn't selectable. The cursor skips it and `x` never lands on it.
 - A click (a tap on the phone) filters the list on that heading (§2.10). A click on the heading of the active filter clears it. Mod+click, or a long press on the phone, opens the note at that heading. The card title still opens the note at its top.
 - **Which headings show.** While the list is unfiltered and **empty headings** are on (0.5, §2.14), every heading of every card. Otherwise a heading shows when its section has at least one visible task. The section runs to the next heading of the same or a higher level, so a `##` whose tasks all sit under its `###` is shown too, which keeps the structure readable.
@@ -686,7 +686,7 @@ The pure function that turns snapshots into what is drawn:
 type TaskKey = string;
 
 type Row =
-    | { kind: 'heading'; line: number; level: number; text: string; indent: number; active: boolean }
+    | { kind: 'heading'; line: number; level: number; text: string; active: boolean }
     | { kind: 'task'; key: TaskKey; task: TaskItem; ownTags: string[]; inheritedTags: string[] };
 
 interface Card {
@@ -1112,18 +1112,20 @@ function noteCounts(tasks: readonly TaskItem[], filter: TaskFilter, chips: reado
 
 ### 7.1 Cards and rows
 
-- The cards follow `docs/searchcards.md` in look: the background, border and radius, the line between rows (as strong as the card's edge), the sticky group title, the GTD icon and the task pills. Cards are flat, without a shadow. A view isn't bound to a suggestion list, so a card **is** an element here (`.ronald-task-manager-card`), not drawn by its rows. The visual tokens are the same.
-- **Task line:** the flex layout of `.ronald-task-body`: one line, the pills straight after the text. A text too long for the line is cut off with an ellipsis rather than wrapped; the pills take at most half the row.
+- The cards follow `docs/searchcards.md` in look: the sticky group title, the GTD icon and the task pills. They differ in three ways, because these cards hold headings: no sides, another background in light, and an inset line between tasks (all below). Cards are flat, without a shadow. A view isn't bound to a suggestion list, so a card **is** an element here (`.ronald-task-manager-card`), not drawn by its rows.
+- **Card edge:** a 1px line above and below, which shows where a note begins and ends, also one without headings. No left or right border and no rounded corners: the headings' fill already shows how wide the card is, and without sides the list looks calmer, less boxed off.
+- **Card background:** `--background-primary` in light, `--background-secondary` in dark: in each theme the surface furthest from the headings' `--background-secondary-alt`, so their fill shows.
+- **Task line:** the flex layout of `.ronald-task-body`: one line, the pills straight after the text. A text too long for the line is cut off with an ellipsis rather than wrapped; the pills take at most half the row. The text starts 8px in from the headings (`--ronald-task-inset`, 20px from the card's edge), so the headings have the left edge to themselves. With the fill, 8px is enough; at 6px it looks like a mistake in the alignment, and more only costs width on the phone. The line between two tasks starts where the text starts; there is none between a heading and its first task.
 - **Own tag pill:** as in the search. **Inherited tag pill:** the same, at `--text-faint` with a transparent background.
-- **Heading line (0.5):** no fill. `--text-normal`, bold (`--font-bold`), as large as the task lines (`--font-ui-medium`), with room above it (14px, 10px on the phone; less right under the card's top or another heading) and a 1px `--background-modifier-border-hover` line over it, one step stronger than the lines between rows, so a section starts there when you scan the list. A first try at `--font-ui-small` with a line under it was too muted: smaller than the tasks, the headings didn't read as headings at a glance. Until 0.4 it sat on a band of `--text-normal` at 9% into `--background-secondary`, which looked nearly the same as the cursor's `--background-modifier-hover`. **The rule from 0.5: a fill always means a state (cursor, selection); structure never has one.** Muted and smaller without a band was too faint; normal colour and bold with a line is the fix, not a fill. A left rule is not an option: the selection uses one. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
+- **Heading line:** `--text-normal`, bold (`--font-bold`), as large as the task lines (`--font-ui-medium`), on a fill of `--background-secondary-alt`, with 5px above and below. A full-width 1px `--background-modifier-border-hover` line only between two headings in a row, which would otherwise run together into one block. So inside a card a line always separates two rows of the same kind; where a task meets a heading, the fill does it. The fill must not be taken for the cursor: it is a warm, deeper surface, where the cursor is a neutral shade in light and goes lighter in dark. Earlier versions fell short: the band until 0.4 was nearly the cursor's colour, and 0.5, bold with room and a line above but no fill, didn't stand out enough from the tasks to scan the list. A left rule is not an option: the selection uses one. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
 - **Heading chip:** drawn like an active `FilterBar` chip, with `›` before the name and an `x` icon button (`aria-label` "Clear heading filter") after it, on a row of its own under the chip rows. The row is taken out of the DOM, not hidden, while no heading is filtered on.
 - **Tag modal:** a `Modal` with the classes of a suggestion prompt (`prompt`, `prompt-input`, `prompt-results`, `suggestion-item`), not a `SuggestModal`, which closes on a choice and keeps its highlighted row to itself. Each row is an Obsidian checkbox (`input[type=checkbox]`, `indeterminate` for mixed) before the tag. The footer holds the change count in `--text-muted` and a **Apply** button with `mod-cta`.
-- **Cursor row:** `--background-modifier-hover`, the selected row's shade of the searches, laid over the row as a background image (`--ronald-task-cursor-layer`), so it lies on top of a selected or done row's own tint and never hides it. No ring: one clashed with the card's rounded corners. It looks the same whether or not the list has focus.
+- **Cursor row:** `--background-modifier-hover`, the selected row's shade of the searches, laid over the row as a background image (`--ronald-task-cursor-layer`), so it lies on top of a selected or done row's own tint and never hides it. No ring. It looks the same whether or not the list has focus.
 - **Selected row:** a 3px `--interactive-accent` bar on the left, an inset box shadow so nothing shifts, and `--interactive-accent` mixed 12% into transparent behind it.
 - The selection uses `box-shadow` and `background-color`, the cursor a `background-image` layer (`--ronald-task-cursor-layer`), so a row can show both. (Until 0.4 the done tint was a second layer.)
 - **Done row:** the green tint of the search (`--ronald-success` at 12%), with the text muted. 0.5: no finished row is drawn any more (§3.7); the rule and its layer go.
 - **Block icon (0.5):** `link-2` at `--icon-xs`, `--text-faint`, after the tag pills, never shrunk away by a long text (it is part of the meta, which takes at most half the row).
-- **Project line (0.6):** a line of its own at the bottom of the row (the row wraps; the line takes the full width), starting where the task's text starts, so it lines up under it, past the subtask arrow. `folder` at `--icon-xs` and the name, in `--font-ui-smaller`, `--text-muted`, one line, cut off with an ellipsis. An inherited project in `--text-faint`. The project filtered on in `--text-accent`, as the active heading. A pointer cursor on the project, no fill and no hover state of its own: a fill means a state (§7.1). Several projects sit side by side on the line.
+- **Project line (0.6):** a line of its own at the bottom of the row (the row wraps; the line takes the full width), starting where the task's text starts, so it lines up under it, past the subtask arrow. `folder` at `--icon-xs` and the name, in `--font-ui-smaller`, `--text-muted`, one line, cut off with an ellipsis. An inherited project in `--text-faint`. The project filtered on in `--text-accent`, as the active heading. A pointer cursor on the project, no fill and no hover state of its own. Several projects sit side by side on the line.
 - **Project chip (0.6):** drawn as the heading chip, with a `folder` icon before the name and an `x` (`aria-label` "Clear project filter").
 
 ### 7.2 Header area
@@ -1135,11 +1137,12 @@ The header, the cards and the hint line keep to a centred column of at most 800p
 ### 7.3 Responsive behaviour
 
 - **Narrow** (sidebar or phone, under 400px of view width, a container query): the chip rows scroll sideways instead of wrapping, without a scrollbar. The pills stay on the task's line, so a task is one line. The hint line stays on one line and is cut off with an ellipsis (0.4, when `c` and `b` make it longer).
-- **Mobile:** compact, following the compact-UI preference. Rows have no minimum touch height (5px padding, about 27px high at 390px), and the group titles and headings have little padding. Headings are a size up (`--font-ui-medium`). The floating bar sits 12px above whatever covers the bottom of the view: the home indicator, and Obsidian's own toolbar where it floats over the view (on iOS). That is Obsidian's `--view-bottom-spacing` with the floating navigation bar (as Bases uses it), or `--native-toolbar-clearance` with the native iOS toolbar, kept in `--ronald-bottom-clearance`. The list gets bottom padding as tall as the bar plus that clearance, so the last task can scroll out from under both.
+- **Phone:** the list runs from edge to edge (`.is-phone`), which gives a line 20px more; the text keeps its distance to the edge, and the group titles start in line with the headings.
+- **Mobile:** compact, following the compact-UI preference. Rows have no minimum touch height (5px padding, about 27px high at 390px), and the group titles and headings have little padding. Headings are as large as on the desktop (`--font-ui-medium`). The floating bar sits 12px above whatever covers the bottom of the view: the home indicator, and Obsidian's own toolbar where it floats over the view (on iOS). That is Obsidian's `--view-bottom-spacing` with the floating navigation bar (as Bases uses it), or `--native-toolbar-clearance` with the native iOS toolbar, kept in `--ronald-bottom-clearance`. The list gets bottom padding as tall as the bar plus that clearance, so the last task can scroll out from under both.
 
 ### 7.4 Theme
 
-Only Obsidian CSS variables are used. Light and dark both work without extra rules. Classes are prefixed `ronald-task-manager-`.
+Only Obsidian CSS variables are used. Light and dark need one rule apart: the card's background (§7.1). Classes are prefixed `ronald-task-manager-`.
 
 ### 7.5 Accessibility
 
@@ -1421,7 +1424,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 **0.5: headings and cursor**
 
-80. In light and dark, on the desktop and the phone, the cursor on the task right below a heading line is told apart from the heading at a glance: the heading has no fill, the cursor has. Screenshots in the TestVault.
+80. In light and dark, on the desktop and the phone, the cursor on the task right below a heading line is told apart from the heading at a glance: the heading's fill is warm and deeper, the cursor's neutral (and lighter than the card in dark). Screenshots in the TestVault.
 
 **0.5: consistency**
 

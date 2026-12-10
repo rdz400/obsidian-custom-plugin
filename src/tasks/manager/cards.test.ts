@@ -16,10 +16,10 @@ const filter = (query = '', tags: string[] = []): TaskFilter => ({
     notes: new Set(),
 });
 
-/** A card as text: headings as "## text" indented, tasks by their text. */
+/** A card as text: headings as "# text", tasks by their text. */
 const show = (card: Card) =>
     card.rows.map((row) =>
-        row.kind === 'heading' ? `${'  '.repeat(row.indent)}# ${row.text}` : row.task.text,
+        row.kind === 'heading' ? `# ${row.text}` : row.task.text,
     );
 
 const today = snapshot(
@@ -57,8 +57,8 @@ test('buildCards orders the cards and shows headings whose section has a visible
     assert.deepEqual(show(cards[0]!), [
         '# Vandaag',
         'Bel Jan',
-        '  # Werk',
-        '    # Mails',
+        '# Werk',
+        '# Mails',
         'Offerte',
         'Bijlage',
     ]);
@@ -66,7 +66,7 @@ test('buildCards orders the cards and shows headings whose section has a visible
 
 test('buildCards keeps a heading whose tasks all sit under a deeper one', () => {
     const cards = buildCards([today], filter('bijlage'), {}, new Set());
-    assert.deepEqual(show(cards[0]!), ['# Vandaag', '  # Werk', '    # Mails', 'Bijlage']);
+    assert.deepEqual(show(cards[0]!), ['# Vandaag', '# Werk', '# Mails', 'Bijlage']);
 });
 
 test('buildCards leaves out notes without visible tasks', () => {
@@ -129,7 +129,7 @@ test('headingsAbove gives the nearest heading and the higher ones above it', () 
 test('buildCards with a heading shows its sections in every note, subheadings included', () => {
     const cards = buildCards([overview, today, other], filter(), { heading: 'Werk' }, new Set());
     assert.deepEqual(cards.map(show), [
-        ['# Vandaag', '  # Werk', '    # Mails', 'Offerte', 'Bijlage'],
+        ['# Vandaag', '# Werk', '# Mails', 'Offerte', 'Bijlage'],
         ['# werk', 'Factuur'],
     ]);
     const heading = cards[0]!.rows[1]!;
@@ -169,12 +169,12 @@ test('buildCards with empty headings, unfiltered, shows every heading', () => {
     assert.deepEqual(show(card), [
         '# Vandaag',
         'Bel Jan',
-        '  # Werk',
-        '    # Mails',
+        '# Werk',
+        '# Mails',
         'Offerte',
         'Bijlage',
-        '  # Thuis',
-        '  # Leeg',
+        '# Thuis',
+        '# Leeg',
     ]);
 });
 
@@ -201,5 +201,5 @@ test('buildCards with empty headings but a filter shows only headings with visib
 test('buildCards without empty headings leaves them out unfiltered too', () => {
     const cards = buildCards([today, headed], filter(), {}, new Set(), false);
     assert.deepEqual(cards.map((c) => c.file.basename), ['vandaag']);
-    assert.ok(!show(cards[0]!).includes('  # Leeg'));
+    assert.ok(!show(cards[0]!).includes('# Leeg'));
 });

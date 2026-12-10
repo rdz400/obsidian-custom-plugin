@@ -1074,50 +1074,69 @@ body {
     margin-top: 12px;
 }
 
+/*
+ * A line above and below shows where a note begins and ends; none at the
+ * sides, as the headings' fill already shows how wide the card is.
+ */
 .ronald-task-manager-card {
-    border: var(--border-width) solid var(--ronald-border);
-    border-radius: var(--radius-m);
-    background: var(--background-secondary);
-    overflow: hidden;
+    border-block: var(--border-width) solid var(--ronald-border);
+    background: var(--background-primary);
 }
 
-/* Within a card, a rule between one line and the next, as strong as its edge. */
-.ronald-task-manager-card > :not(:first-child) {
-    border-top: var(--border-width) solid var(--ronald-border);
+/*
+ * The card and its headings' fill (below) are the two surfaces furthest apart
+ * in each theme: page and deepest surface in light, raised and deepest in dark.
+ */
+.theme-dark .ronald-task-manager-card {
+    background: var(--background-secondary);
 }
 
 .ronald-task-manager-task {
+    position: relative;
     display: flex;
     align-items: center;
-    padding: 4px 12px;
+    /* A step in from the headings, so those have the left edge to themselves. */
+    padding: 4px 12px 4px var(--ronald-task-inset);
+    --ronald-task-inset: 20px;
     font-size: var(--font-ui-medium);
     scroll-margin-top: 3em;
     scroll-margin-bottom: 1em;
 }
 
 /*
+ * Between one task and the next, a rule from where the text starts. Drawn on the row, as a border can't be
+ * inset.
+ */
+.ronald-task-manager-task + .ronald-task-manager-task::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--ronald-task-inset);
+    right: 0;
+    border-top: var(--border-width) solid var(--ronald-border);
+}
+
+/*
  * A heading of the note: structure, not something to select. As large as
- * the tasks, in the text colour and bold, with room above it and a stronger
- * rule over it, so a section starts there when you scan the list. No fill:
- * in this list a fill means a state (the cursor, the selection), and a band
- * looked too much like the cursor's hover colour. No left rule either: the
- * selection has it.
+ * the tasks, in the text colour and bold, on a fill of its own, so the
+ * sections stand out when you scan the list. The fill is a warm, deeper
+ * surface, so it isn't taken for the cursor's neutral shade, which in dark
+ * goes the other way (lighter). No left rule: the selection has it.
  */
 .ronald-task-manager-heading {
-    padding: 14px 12px 4px calc(12px + var(--ronald-heading-indent, 0) * 12px);
+    padding: 5px 12px;
+    background: var(--background-secondary-alt);
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
     color: var(--text-normal);
 }
 
-.ronald-task-manager-card > .ronald-task-manager-heading:not(:first-child) {
-    border-top-color: var(--background-modifier-border-hover);
-}
-
-/* A heading right under the card's top, or right under another: no gap. */
-.ronald-task-manager-card > .ronald-task-manager-heading:first-child,
-.ronald-task-manager-card > .ronald-task-manager-heading + .ronald-task-manager-heading {
-    padding-top: 6px;
+/*
+ * Two headings in a row would run together into one block, so a rule between
+ * them. Under a task there is none: the fill starts there already.
+ */
+.ronald-task-manager-heading + .ronald-task-manager-heading {
+    border-top: var(--border-width) solid var(--background-modifier-border-hover);
 }
 
 /* A click filters on the heading; the one filtered on is in the accent colour. */
@@ -1145,8 +1164,7 @@ body {
  * on a row that is both. Selected: a bar on the left in the accent colour,
  * and a tint. The cursor: the selected row's colour of the searches
  * (docs/searchcards.md), a shade laid over whatever the row already has
- * (selected), so it never hides it. Only colour, no ring, so the card's
- * rounded corners clip it like any other row.
+ * (selected), so it never hides it. Only colour, no ring.
  */
 .ronald-task-manager-task {
     background-image: var(--ronald-task-cursor-layer, none);
@@ -1175,7 +1193,7 @@ body {
  * further in from depth 3 on, as .ronald-task-nest is). Small and muted; an
  * inherited one faint, as an inherited tag; the one filtered on in the
  * accent colour, as the active heading. A click filters, so a pointer, but
- * no fill: in this list a fill means a state.
+ * no fill, which would weigh more than the task itself.
  */
 .ronald-task-manager-task {
     flex-wrap: wrap;
@@ -1373,6 +1391,11 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     padding-bottom: calc(72px + var(--ronald-bottom-clearance, 0px));
 }
 
+/* The phone: from edge to edge, as the cards have no sides. */
+.is-phone .ronald-task-manager-list {
+    padding-inline: 0;
+}
+
 .is-mobile .ronald-task-manager-header {
     padding-top: 6px;
 }
@@ -1385,6 +1408,11 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     margin-top: 6px;
 }
 
+/* In line with the headings, now the list has no room at the sides. */
+.is-phone .ronald-task-manager-group {
+    padding-inline: 12px;
+}
+
 .is-mobile :is(.ronald-task-manager-task, .ronald-task-manager-heading) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -1392,21 +1420,10 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 }
 
 .is-mobile .ronald-task-manager-task {
-    padding: 5px 12px;
+    padding-block: 5px;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
-}
-
-/* Less room above it on the phone, where space is short. */
-.is-mobile .ronald-task-manager-heading {
-    padding-top: 10px;
-    padding-bottom: 4px;
-}
-
-.is-mobile .ronald-task-manager-card > .ronald-task-manager-heading:first-child,
-.is-mobile .ronald-task-manager-card > .ronald-task-manager-heading + .ronald-task-manager-heading {
-    padding-top: 5px;
 }
 
 /* A sidebar or a phone: the chips scroll sideways, without a scrollbar. */

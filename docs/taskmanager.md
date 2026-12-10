@@ -37,15 +37,15 @@ A link with filters replaces the filters you had, so the same link always shows 
 │ › Werk ✕  ▢ 2612-verbouwing ✕                    │   heading and project filter (only when set)
 ├──────────────────────────────────────────────────┤
 │ ☀ today                                          │   one card per note
-│ ╭──────────────────────────────────────────────╮ │
-│ │ Bel Jan over de tuin                    prio │ │
-│ │ ↳ Nummer opzoeken                       prio │ │   subtask; faint tag = inherited
-│ │ Werk                                         │ │   heading of the note
-│ │▌Offerte sturen                  werk vandaag │ │   selected
-│ │▌▢ 2612-verbouwing                            │ │   its project
-│ │ Tandarts bellen                    vandaag ⛓ │ │   ⛓ = block id
-│ │ Thuis                                        │ │   heading without tasks
-│ ╰──────────────────────────────────────────────╯ │
+│ ──────────────────────────────────────────────── │
+│   Bel Jan over de tuin                    prio   │
+│   ↳ Nummer opzoeken                       prio   │   subtask; faint tag = inherited
+│   Werk                                           │   heading of the note
+│  ▌Offerte sturen                  werk vandaag   │   selected
+│  ▌▢ 2612-verbouwing                              │   its project
+│   Tandarts bellen                    vandaag ⛓   │   ⛓ = block id
+│   Thuis                                          │   heading without tasks
+│ ──────────────────────────────────────────────── │
 ├──────────────────────────────────────────────────┤
 │ 1 selected   x select · v move · t tag · # del…  │   hint line (desktop)
 └──────────────────────────────────────────────────┘
@@ -54,13 +54,13 @@ A link with filters replaces the filters you had, so the same link always shows 
 - **Cards.** One card per task note that has open tasks, or headings (see **Heading lines**). Each card has the note's name above it, or its GTD role with an icon (today, overview, inbox, someday). The GTD notes come first, then the other task notes by name, the same order as **Search tasks**.
 - **Task lines.** A task's text, with links in place, and its tags as pills on the right. A subtask starts with an arrow and is set in by its depth.
 - **Own and inherited tags.** A normal pill is a tag on the task's own line. A faint pill is a tag the task inherits from a parent. You can remove only own tags here; to remove an inherited tag, remove it from the parent.
-- **Heading lines.** The headings of the note, in bold with some space and a line above them, so you can see which section a task is in.
+- **Heading lines.** The headings of the note, in bold on a darker band, with the tasks a small step further in, so you can see at a glance which section a task is in.
   - **Without a filter**, every heading shows, also one with no open tasks under it. You see the whole structure of your notes, and a note with headings but no tasks gets a card too. The GTD chips don't count as a filter here: with only `a` on, you see all of today's headings.
   - **With a search, a tag chip or the heading filter**, only headings with tasks in the list show.
   - Press **`e`** to hide the headings without tasks, and again to show them. The task manager remembers it.
 - **Projects.** A link to a project note (a note with `type: project`) isn't shown in the task's text. The project shows on a small line below the task instead, with a folder icon. A subtask belongs to its parent's project too; it shows that project, faint, only when the task right above it in the list doesn't already show it, for example when a filter hides the parent. Click a project to filter on it (see **Project filter**); Mod+click opens the project.
 - **Block ids.** A block id at the end of a line (`^abc123`, which links like `[[inbox#^abc123]]` point to) isn't shown as text. A faint link icon after the tags says the task has one; hover over it to see the id.
-- **The cursor** is the task with a light grey background: the one keys like Enter and `o` act on. Headings never have a background, so the two don't look alike.
+- **The cursor** is the task with a light grey background: the one keys like Enter and `o` act on. A heading's band is a warmer colour, so the two don't look alike.
 - **Selected tasks** have a coloured bar on the left and a light tint.
 - **The hint line** at the bottom (desktop only) shows how many tasks are selected and the main keys.
 

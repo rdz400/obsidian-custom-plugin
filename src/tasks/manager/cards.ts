@@ -96,7 +96,7 @@ export function headingsOf(cache: SectionCache): NoteHeading[] {
 
 /** A line of a card: a task, or a heading of the note; `active` when it is the heading filtered on. */
 export type Row =
-    | { kind: 'heading'; line: number; level: number; text: string; indent: number; active: boolean }
+    | { kind: 'heading'; line: number; level: number; text: string; active: boolean }
     | {
           kind: 'task';
           key: TaskKey;
@@ -244,8 +244,7 @@ export function listedUnder(
  * The headings of `note` to show above `visible`, its visible tasks: those
  * whose section holds one, or all of them with `all`. A section runs to the
  * next heading of the same or a higher level, so a heading shows when its
- * tasks all sit under a deeper one. Each is indented a step per level below
- * the note's highest.
+ * tasks all sit under a deeper one.
  */
 function visibleHeadings(
     note: NoteSnapshot,
@@ -253,13 +252,12 @@ function visibleHeadings(
     active: string | undefined,
     all: boolean,
 ): Row[] {
-    const top = Math.min(...note.headings.map((h) => h.level));
     return note.headings.flatMap((heading, i): Row[] => {
         const next = note.headings.slice(i + 1).find((h) => h.level <= heading.level);
         const end = next?.line ?? Infinity;
         const holds = all || visible.some(({ task }) => task.line > heading.line && task.line < end);
         const isActive = active !== undefined && headingName(heading.text) === active;
-        return holds ? [{ kind: 'heading', ...heading, indent: heading.level - top, active: isActive }] : [];
+        return holds ? [{ kind: 'heading', ...heading, active: isActive }] : [];
     });
 }
 

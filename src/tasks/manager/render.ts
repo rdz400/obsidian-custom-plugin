@@ -106,7 +106,6 @@ function renderHeading(
     click: (event: MouseEvent) => void,
 ): HTMLElement {
     const el = card.createDiv({ cls: 'ronald-task-manager-heading', attr: { role: 'presentation' } });
-    el.style.setProperty('--ronald-heading-indent', String(row.indent));
     el.toggleClass('is-active', row.active);
     el.createSpan({ cls: 'ronald-task-manager-heading-text', text: row.text });
     el.addEventListener('click', click);
