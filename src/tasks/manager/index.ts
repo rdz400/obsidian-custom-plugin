@@ -45,11 +45,16 @@
  *   on an open project, or on the tasks without one; a click on a project
  *   below a task does too, or clears it; Mod+click opens the project. Its
  *   chip sits next to the heading chip, and it is kept with the view.
- * - ↓/↑ or j/k move the cursor over the tasks, →/← (or PageDown/PageUp) a
- *   page at a time. x selects or deselects the
- *   cursor task, Mod+A selects every visible task, Escape clears the
- *   selection. A selected task stays selected when the filter hides it.
- * - A command acts on the selection, or on the cursor task when nothing is
+ * - The focus is one task, marked with a ring, or none: the view opens
+ *   without it. ↓/↑ or j/k move it over the tasks, →/← (or PageDown/PageUp)
+ *   a page at a time; without a focus, each of them focuses the first task.
+ *   Escape dismisses the focus, and with no task focused clears the
+ *   selection. A press outside the focused row, or the keyboard focus going
+ *   to another control or pane, dismisses it too; a modal the view opens
+ *   doesn't. Focus and selection are independent: x selects or deselects
+ *   the focused task, Mod+A selects every visible task, and a selected task
+ *   stays selected when the filter hides it.
+ * - A command acts on the selection, or on the focused task when nothing is
  *   selected:
  *   - v asks where to move the tasks, with their subtasks: the end of a task
  *     note or of a heading's section. Alt+A/S/D/F picks today, overview,
@@ -69,20 +74,20 @@
  *     written; Mod+Z brings them back.
  * - c and b clear today, on the selected tasks in today, or without a
  *   selection on every open task in today the list shows, outside Later
- *   (never on the cursor task alone). c moves them to the end of overview
+ *   (never on the focused task alone). c moves them to the end of overview
  *   under "## Uit vandaag [[<daily note>]]", without the today tag, and leaves
  *   finished hierarchies for klaar; b moves them to today's Later section
  *   (the first heading "Later"), adding "## Later" when today has none. The
  *   sunset and arrow-down-to-line actions in the view's header do the same,
  *   also on the phone. "Move open tasks to overview" still clears all of
  *   today, Later included.
- * - Enter edits the cursor task's text after its checkbox; Enter saves,
+ * - Enter edits the focused task's text after its checkbox; Enter saves,
  *   Escape cancels. A block id (^abc123) at the end of the line isn't in the
  *   field: saving puts it back last, so links to it keep working.
  * - A block id shows as a faint link icon, not as text. Every change keeps it
  *   last on its line. Moving a task to another note, or deleting it, says
  *   when notes link to its block: those links still point at the old note.
- * - o opens the cursor task's note at its line, Mod+Enter in a new tab; / goes
+ * - o opens the focused task's note at its line, Mod+Enter in a new tab; / goes
  *   to the search field. A click on a card title opens the note.
  * - Mod+Z, or the undo action in the view's header, undoes the view's last
  *   change, but only while every note it changed is still as it left it.
@@ -99,17 +104,17 @@
  *
  * Where the code is
  * -----------------
- * - view.ts        the view: layout, drawing, cursor and selection, wiring
+ * - view.ts        the view: layout, drawing, focus and selection, wiring
  * - header.ts      the search field and chips, and what is kept of them on restart
  * - list.ts        the list element, its rows by task key, and paging
  * - keys.ts        the keys
- * - commands.ts    v, t, # and Mod+L on the selection or cursor task; c and b
+ * - commands.ts    v, t, # and Mod+L on the selection or focused task; c and b
  * - clearing.ts    which tasks c and b act on
  * - later.ts       today's Later section
  * - store.ts       the task notes as last read, kept in step with the metadata cache
  * - cards.ts       snapshots of the notes, task keys, the cards and rows to draw,
  *                  and the heading and project filters
- * - selection.ts   the cursor and the selection by task key
+ * - selection.ts   the focus and the selection by task key
  * - render.ts      the DOM of the cards, rows and hint line
  * - touch.ts       long press and the floating bar on the phone
  * - editrow.ts     the field that edits a task in its row

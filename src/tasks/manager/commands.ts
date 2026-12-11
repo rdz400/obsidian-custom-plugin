@@ -19,7 +19,7 @@ import { tagCandidates } from './tagedits';
 import { TagModal } from './tagmodal';
 
 /**
- * The task manager's commands on its targets (the selection, or the cursor
+ * The task manager's commands on its targets (the selection, or the focused
  * task): v, t, p, # and Mod+L, with the modal each asks through; and c and
  * b, which clear today, on targets of their own (clearing.ts).
  */
@@ -34,7 +34,7 @@ export interface CommandView {
     taskOf(key: TaskKey): TaskItem | undefined;
     /** The visible tasks, in list order. */
     visible(): TaskKey[];
-    /** Mark the cursor and selection again. */
+    /** Mark the focus and selection again. */
     paint(): void;
     /** The projects feature; without it no link is a project. */
     projects: ProjectSource | undefined;
@@ -62,7 +62,8 @@ function withSubtasks(view: CommandView, targets: readonly KeyedTask[]): TaskKey
 
 /**
  * Ask where to move the targets and move them. Afterwards the selection is
- * cleared and the cursor is on the task that followed the first moved one.
+ * cleared, and the focus, if a task had it, is on the task that followed
+ * the first moved one.
  */
 export function openMove(view: CommandView): void {
     const targets = view.targets();
@@ -73,7 +74,7 @@ export function openMove(view: CommandView): void {
             const next = view.selection.after(withSubtasks(view, targets));
             if (!(await moveTasks(host, targets, file, target, name))) return;
             view.selection.clear();
-            if (next !== undefined) view.selection.setCursor(next);
+            if (next !== undefined) view.selection.refocus(next);
             view.paint();
         })();
     }).open();
@@ -133,8 +134,8 @@ export function openProject(view: CommandView): void {
 
 /**
  * Delete the targets with their subtasks, without asking. Afterwards the
- * selection is cleared and the cursor is on the task that followed the
- * first deleted one.
+ * selection is cleared, and the focus, if a task had it, is on the task that
+ * followed the first deleted one.
  */
 export async function remove(view: CommandView): Promise<void> {
     const targets = view.targets();
@@ -144,13 +145,14 @@ export async function remove(view: CommandView): Promise<void> {
     const next = view.selection.after(withSubtasks(view, targets));
     if (!(await deleteTasks(view.host, targets, hidden))) return;
     view.selection.clear();
-    if (next !== undefined) view.selection.setCursor(next);
+    if (next !== undefined) view.selection.refocus(next);
     view.paint();
 }
 
 /**
- * Tick the targets off. They leave the list and the selection, and the cursor
- * goes to the task that followed the first one, or else the one before it.
+ * Tick the targets off. They leave the list and the selection, and the focus,
+ * if a task had it, goes to the task that followed the first one, or else
+ * the one before it.
  */
 export async function tick(view: CommandView): Promise<void> {
     const targets = view.targets();
@@ -160,7 +162,7 @@ export async function tick(view: CommandView): Promise<void> {
     const next = view.selection.after(keys) ?? before(visible, keys);
     const ticked = await tickTasks(view.host, targets);
     for (const key of ticked) view.selection.selected.delete(key);
-    if (next !== undefined && ticked.some((key) => visible.includes(key))) view.selection.setCursor(next);
+    if (next !== undefined && ticked.some((key) => visible.includes(key))) view.selection.refocus(next);
     view.paint();
 }
 
@@ -198,7 +200,7 @@ function gtdFile(view: CommandView, note: GtdNote['id'], setting: string): TFile
  * They act on the selected tasks in today, or without a selection on every
  * open task in today the list shows, outside Later. Afterwards those tasks
  * are deselected, selected tasks in other notes stay selected, and the
- * cursor is on the task that followed the first moved one.
+ * focus, if a task had it, is on the task that followed the first moved one.
  */
 export async function clear(view: CommandView, to: ClearTo): Promise<void> {
     const { host, settings } = view;
@@ -237,6 +239,6 @@ export async function clear(view: CommandView, to: ClearTo): Promise<void> {
         : await moveTasks(host, targets, today, { kind: 'later' }, 'Later', problems);
     if (!moved) return;
     for (const { key } of targets) view.selection.selected.delete(key);
-    if (next !== undefined) view.selection.setCursor(next);
+    if (next !== undefined) view.selection.refocus(next);
     view.paint();
 }

@@ -10,7 +10,7 @@ import type { ProjectRef } from './projects';
  * The DOM of the task manager's list: a sticky title and a card per note,
  * task lines and heading lines in it, a task's projects below its text, and
  * the hint line under the list. The
- * view draws the cursor and the selection on the rows (`paintRows`), so
+ * view draws the focus and the selection on the rows (`paintRows`), so
  * moving them needs no redraw.
  */
 
@@ -151,7 +151,7 @@ function renderTask(card: HTMLElement, row: Extract<Row, { kind: 'task' }>, onPr
 /**
  * A task's projects, on a line of their own below its text: a folder icon
  * and the name each, an inherited one faint. A click on one filters on it;
- * it never reaches the row, so the cursor and the selection stay.
+ * it never reaches the row, so it neither focuses nor selects the task.
  */
 function renderProjects(
     row: HTMLElement,
@@ -182,21 +182,21 @@ function renderBlockId(meta: HTMLElement, id: string): void {
     setTooltip(mark, label);
 }
 
-/** Mark the cursor row and the selected rows; one cue each. */
+/** Mark the focused row and the selected rows; one cue each. */
 export function paintRows(
     list: HTMLElement,
     rows: ReadonlyMap<TaskKey, HTMLElement>,
-    cursor: TaskKey | undefined,
+    focused: TaskKey | undefined,
     selected: ReadonlySet<TaskKey>,
 ): void {
     for (const [key, el] of rows) {
         const isSelected = selected.has(key);
-        el.toggleClass('is-cursor', key === cursor);
+        el.toggleClass('is-focused', key === focused);
         el.toggleClass('is-selected', isSelected);
         el.setAttribute('aria-selected', String(isSelected));
     }
-    const cursorEl = cursor === undefined ? undefined : rows.get(cursor);
-    if (cursorEl) list.setAttribute('aria-activedescendant', cursorEl.id);
+    const focusedEl = focused === undefined ? undefined : rows.get(focused);
+    if (focusedEl) list.setAttribute('aria-activedescendant', focusedEl.id);
     else list.removeAttribute('aria-activedescendant');
 }
 

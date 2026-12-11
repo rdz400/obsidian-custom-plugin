@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.6 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18) |
+| Version | 0.7 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4) |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -25,7 +25,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ### 1.3 Main concept
 
 - It looks like **Search tasks**: the same search field, the same chips and the same cards in the same order. Inside each card the note's headings are shown as lines too.
-- Single keys act on the task under the cursor, or on the selected tasks: `x` selects, `v` moves, `t` tags, `p` sets the project (0.6), `#` deletes, Enter edits. `c` and `b` clear today: to overview, or to the Later section of today (0.4).
+- Single keys act on the focused task, or on the selected tasks: `x` selects, `v` moves, `t` tags, `p` sets the project (0.6), `#` deletes, Enter edits. `c` and `b` clear today: to overview, or to the Later section of today (0.4).
 - The Markdown is the only data. The view keeps no state of its own about tasks. It reads the notes, shows them, writes changes back to the lines, and redraws when a note changes, whoever changed it.
 
 ### 1.4 Principles
@@ -47,7 +47,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 - There is at most one task manager. When one is open, the command shows it (`workspace.revealLeaf`) and focuses its list. Otherwise it opens in a new tab in the main area (`getLeaf('tab')`). You can drag it to a sidebar. It works there too, with the narrow layout (§7.3).
 - A link can open it too, filtered (§2.12).
 - The tab title is "Tasks" and its icon is `clipboard-list`.
-- The query, the active chips, the heading filter, (0.5) **empty headings** and (0.6) the project filter are part of the view state. They survive closing and reopening Obsidian. The selection and the cursor don't.
+- The query, the active chips, the heading filter, (0.5) **empty headings** and (0.6) the project filter are part of the view state. They survive closing and reopening Obsidian. The selection and the focus don't.
 
 ### 2.2 Layout
 
@@ -66,7 +66,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │   Werk                                             │   heading line, not selectable
 │  ▌Offerte sturen [[Tuin]]          werk vandaag    │   selected (accent bar + tint)
 │  ▌ ▢ 2612-verbouwing                               │   its project, below the text (0.6)
-│   Factuur nakijken \20                    werk ⛓   │   cursor row (hover shade); ⛓ = block id (0.5)
+│   Factuur nakijken \20                    werk ⛓   │   focused row (focus ring, 0.7); ⛓ = block id (0.5)
 │   Thuis                                            │   empty heading, unfiltered only (0.5)
 │ ────────────────────────────────────────────────── │
 │ ▤ overview                                         │
@@ -101,29 +101,35 @@ From top to bottom:
 **Heading line.** A heading of the note, shown in the card as a line of its own:
 
 - It shows the heading's text in bold, in the normal text colour, on a fill of its own, so it stands out from the task lines. Every heading starts at the left edge, whatever its level, and the task lines start a small step further in (§7.1).
-- It isn't selectable. The cursor skips it and `x` never lands on it.
+- It isn't selectable. The focus skips it and `x` never lands on it.
 - A click (a tap on the phone) filters the list on that heading (§2.10). A click on the heading of the active filter clears it. Mod+click, or a long press on the phone, opens the note at that heading. The card title still opens the note at its top.
 - **Which headings show.** While the list is unfiltered and **empty headings** are on (0.5, §2.14), every heading of every card. Otherwise a heading shows when its section has at least one visible task. The section runs to the next heading of the same or a higher level, so a `##` whose tasks all sit under its `###` is shown too, which keeps the structure readable.
 
-### 2.4 Cursor and selection
+### 2.4 Focus and selection
 
-- The **cursor** is one task line, marked with the hover shade of the searches' selected row. Opening the view puts it on the first task.
+- The **focus** is one task line, or none. It is marked with a focus ring (§7.1). The view opens with no task focused. (0.7: until 0.6 this was the **cursor**, a shade that was always on some task. "Focus" is the term web UIs use for the element the keys act on.) The list itself keeps the **keyboard focus** (DOM focus) and points at the focused task with `aria-activedescendant` (§6.3), so "focus" in this spec is the task and "keyboard focus" the element.
+- **Getting the focus.** ↓, ↑, `j`, `k`, →, ←, PageDown or PageUp with no task focused focuses the first task, whatever the direction. ↓ in the search field goes to the list and does the same. A click on a task line focuses it. On the phone a tap never focuses (§2.6), so no ring shows there.
+- **Dismissing the focus** removes the ring and leaves the selection and every task as they are:
+  - **Escape.** With no task focused, Escape clears the selection instead, so each press takes off one layer: first the focus, then the selection.
+  - **A press outside the focused row**, with the mouse or a finger: elsewhere in the list (a heading line, the empty part), the header, another pane. A press on another task line focuses that one instead. A press on the focused row itself, its project line included, keeps it. So does a press in a modal or menu, on a notice, or on the list's scrollbar.
+  - **The keyboard focus moving from the list to another element**: the search field (`/` or a click), a chip, a header action, another tab or pane. It stays for a modal the view opens (`v`, `t`, `p`, `h`, `P`), which acts on the focused task and shows it behind; for the edit field in the focused row (§2.9); and when you switch to another app, which moves the keyboard focus nowhere inside Obsidian.
+- **Design decision (0.7): leaving the view dismisses the focus.** Opening a note with `o`, switching to another tab, or clicking into an editor dismisses it. Back in the view, no task is focused and ↓ starts at the first task again. This follows the rule "moving focus to another interactive element dismisses it" to the letter. The alternative was to keep the focus while the keyboard focus is outside the view, and dismiss it only for elements inside the view (the search field, a chip, a header action); that is close to how the cursor behaved until 0.6, when the keys went on where they left off. To change to it: in `wireDismiss` in `view.ts`, dismiss on `focusout` only when the new element is inside the view (`this.contentEl.contains(to)`), and on `pointerdown` only for targets inside the view; then update this paragraph, §8, criterion 99 and `docs/taskmanager.md`.
 - The **selection** is any set of tasks, marked with an accent bar on the left and a light accent tint. Following the compact-UI preference, there is one cue per state and no checkboxes.
-- The two cues are drawn separately, so a selected cursor row shows both: the tint and bar of the selection, and the cursor's shade laid over that tint, so it never hides it.
-- A command (`v`, `t`, `#`, Mod+L) acts on **the selection, or the cursor task when nothing is selected**. Enter always acts on the cursor task.
+- **Focus and selection are independent.** Focusing a task never selects it, and dismissing the focus never deselects one. A selected focused row shows both cues: the tint and bar of the selection, and the ring, which is drawn apart from them so it never hides them.
+- A command (`v`, `t`, `p`, `#`, Mod+L) acts on **the selection, or the focused task when nothing is selected**; with neither, it does nothing. Enter, `x` and `o` always act on the focused task, and do nothing without one.
 - The selection survives filtering. A selected task that is filtered out stays selected, and the hint line says so: "3 selected (1 hidden)". A command acts on hidden selected tasks too. The modal title says how many tasks it will change ("Move 3 tasks to…"), so nothing happens unseen. `#` has no modal: its notice says how many it deleted, hidden ones included, and Mod+Z puts them back.
 
 ### 2.5 Keyboard (desktop)
 
-The keys work while the list has focus. The view binds no Mod+digit or Alt+digit and doesn't listen for them, so the app's own hotkeys keep working while it has focus: Mod+1…9 goes to a tab, as everywhere else.
+The keys work while the list has the keyboard focus. The view binds no Mod+digit or Alt+digit and doesn't listen for them, so the app's own hotkeys keep working while it has focus: Mod+1…9 goes to a tab, as everywhere else.
 
 | Key | Does |
 |---|---|
-| ↓ / `j`, ↑ / `k` | Moves the cursor to the next or previous task line, skipping heading lines and moving across cards. |
-| → / ←, PageDown / PageUp | Moves the cursor a page down or up (below). |
-| `x` | Selects or deselects the cursor task. The cursor stays put. |
+| ↓ / `j`, ↑ / `k` | Moves the focus to the next or previous task line, skipping heading lines and moving across cards. With no task focused, focuses the first task (0.7). |
+| → / ←, PageDown / PageUp | Moves the focus a page down or up (below). With no task focused, focuses the first task (0.7). |
+| `x` | Selects or deselects the focused task. The focus stays put. |
 | Mod+A | Selects every visible task. |
-| Escape | Clears the selection. With nothing selected, it does nothing. |
+| Escape | Dismisses the focus and leaves the selection (0.7). With no task focused, clears the selection; with neither, does nothing. |
 | `v` | Opens the move modal (§2.7). |
 | `t` | Opens the tag modal (§2.8). |
 | `p` | Opens the project modal: sets or removes the targets' project (0.6, §2.17). |
@@ -132,28 +138,28 @@ The keys work while the list has focus. The view binds no Mod+digit or Alt+digit
 | `h` | Opens the heading filter (§2.10). |
 | `c` | Moves tasks in today to overview: the selected ones, or all of today you can see (§2.13). |
 | `b` | Moves tasks in today to its Later section: the selected ones, or all of today you can see (§2.13). |
-| Enter | Edits the cursor task's text (§2.9). |
+| Enter | Edits the focused task's text (§2.9). |
 | Mod+L | Ticks the targets off; their rows leave the list at once (§3.7). |
 | `e` | Shows or hides empty headings while the list is unfiltered (0.5, §2.14). |
 | `0` | Clears every filter: query, tag chips, GTD chips, heading filter (0.5, §2.15). |
-| `o` | Opens the cursor task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
+| `o` | Opens the focused task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
 | Mod+Enter | The same, in a new tab. |
 | `/` | Focuses the search field. |
 | Mod+Z | Undoes the view's last action (§3.9). |
 | `1`…`9` | Toggles a tag chip: the digit is the chip's place in the row. |
 | `a`, `s`, `d`, `f` | Toggles the GTD note chip of today, overview, inbox or someday: the `letter`s in `GTD_NOTES`, as in **Switch to GTD note**. |
 
-In the search field, ↓, Enter and Escape move focus to the list. Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "prio 2" searches, and ↓ then `2` toggles the second tag chip.
+In the search field, ↓, Enter and Escape move the keyboard focus to the list, and ↓ also focuses the first task (0.7). Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "prio 2" searches, and ↓ then `2` toggles the second tag chip.
 
 **`#`** is matched on the character typed, with or without Shift, so it is Shift+3 on a US or Dutch keyboard and whatever gives `#` on another layout.
 
-**Paging.** A page is the list's visible height less one row. → puts the cursor on the task line nearest one page below it (heading lines are skipped), and scrolls the list by as much, so the cursor keeps its place on screen. ← does the same upwards. Past the end of the list the cursor goes to the last task, past the top to the first; where the list can't scroll that far, the cursor still moves the whole page. The selection doesn't change. PageDown and PageUp do the same, so they move the cursor instead of only scrolling under it.
+**Paging.** A page is the list's visible height less one row. → moves the focus to the task line nearest one page below it (heading lines are skipped), and scrolls the list by as much, so the focused task keeps its place on screen. ← does the same upwards. Past the end of the list the focus goes to the last task, past the top to the first; where the list can't scroll that far, the focus still moves the whole page. With no task focused, → and ← focus the first task. The selection doesn't change. PageDown and PageUp do the same, so they move the focus instead of only scrolling under it.
 
-**Mouse.** A click on a task line puts the cursor there and focuses the list. A click on a project below a task filters on it; Mod+click opens the project (0.6, §2.17). Mod+click toggles the task in the selection. A double click edits the task. A click on a card title opens that note; Mod+click, or a middle click, opens it in a new tab. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
+**Mouse.** A click on a task line focuses that task and gives the list the keyboard focus. A press anywhere else dismisses the focus (§2.4). A click on a project below a task filters on it; Mod+click opens the project (0.6, §2.17). Mod+click focuses the task and toggles it in the selection. A double click edits the task. A click on a card title opens that note; Mod+click, or a middle click, opens it in a new tab. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
 
 ### 2.6 Mobile
 
-- **Tap** a task line: selects or deselects it. Selecting is what the view is for, so it gets the quick gesture.
+- **Tap** a task line: selects or deselects it, without focusing it, so the phone shows no focus ring (0.7: a tap moved the cursor too). Selecting is what the view is for, so it gets the quick gesture.
 - **Long press** (500 ms, 10 px slop, the constants from `search.ts`): opens the task's note at its line. This is the other way round from **Search tasks**, where a tap opens.
 - **Heading lines** work the same way: a tap filters on the heading, a long press opens the note there.
 - **A project below a task** (0.6): a tap filters on it, without selecting the task. A long press opens the task's note, as anywhere on the row.
@@ -166,7 +172,7 @@ In the search field, ↓, Enter and Escape move focus to the list. Every other k
   ╰───────────────────────────────────────────╯
   ```
 
-  The count, then **Move** (`v`), **Tag** (`t`), **Project** (`p`, icon `folder`), **Edit** (only shown when exactly one task is selected; it edits that task, wherever the cursor is), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Every button is an icon only, with an `aria-label` ("Move", "Tag", "Project", "Edit", "Done", "Delete", "Clear selection"), and their side padding shrinks with the view, so the whole bar fits on a phone down to 320px (0.6: Move, Tag and Edit had a short label too, and Obsidian's wider phone button padding pushed Clear off the bar). Done, Delete and Clear sit at the right end of the bar.
+  The count, then **Move** (`v`), **Tag** (`t`), **Project** (`p`, icon `folder`), **Edit** (only shown when exactly one task is selected; it edits that task, whichever task has the focus), **Done** (Mod+L), **Delete** (`#`, icon `trash-2`) and **Clear** (Escape). Every button is an icon only, with an `aria-label` ("Move", "Tag", "Project", "Edit", "Done", "Delete", "Clear selection"), and their side padding shrinks with the view, so the whole bar fits on a phone down to 320px (0.6: Move, Tag and Edit had a short label too, and Obsidian's wider phone button padding pushed Clear off the bar). Done, Delete and Clear sit at the right end of the bar.
 - **Undo** is the `undo-2` action in the view header. It is visible on every platform and enabled only while there is something to undo.
 - **Clearing today** (0.4) is two more actions in the view header, next to undo: `sunset` for `c` and `arrow-down-to-line` for `b` (§2.13). They are in the header rather than the floating bar, because they also work with nothing selected, when the bar is hidden, and the bar has no room for two more buttons. They are never behind a menu.
 - **Clearing filters** (0.5) is a fourth header action, `filter-x`, left of `sunset` (§2.15). It is how the phone clears every filter at once. With four actions it must still not go behind a menu on a 390px-wide phone (criterion 79).
@@ -199,7 +205,7 @@ A `SuggestModal` that lists where the tasks can go. It is the only place a move 
 - **Typing narrows the list.** Every word must appear in "GTD role + note name + heading text" (`matchesQuery` in `shared/bullets.ts`); a GTD note is matched on its role ("today") and its file name both. So "ov uit" finds "overview › Uit vandaag", and "tod" finds today and its headings.
 - **Alt+A/S/D/F** moves the tasks to the end of today, overview, inbox or someday straight away. These are the `letter`s in `GTD_NOTES`, shared with **New task** and **Switch to GTD note**.
 - Enter or a tap moves the tasks to the highlighted target. Escape cancels.
-- When it is done, a notice says "Moved 3 tasks to overview › Werk". The selection is cleared, and the cursor goes to the task that followed the first moved one.
+- When it is done, a notice says "Moved 3 tasks to overview › Werk". The selection is cleared, and the focus, if a task had it, goes to the task that followed the first moved one.
 
 ### 2.8 Tag modal (`t`)
 
@@ -232,7 +238,7 @@ A list of tags with a checkbox each. You tick several on or off, then apply them
 
 ### 2.9 Edit mode (Enter)
 
-- The cursor task's row turns into a one-line text field. It holds the line as written after the checkbox, with tags, links and estimate exactly as they are: for `  - [ ] Bel [[Jan]] \20 #prio` it holds `Bel [[Jan]] \20 #prio`. The cursor goes to the end of the text.
+- The focused task's row turns into a one-line text field. It holds the line as written after the checkbox, with tags, links and estimate exactly as they are: for `  - [ ] Bel [[Jan]] \20 #prio` it holds `Bel [[Jan]] \20 #prio`. The caret goes to the end of the text.
 - **A block id is not in the field** (0.5): for `- [ ] Bel #prio ^abc123` it holds `Bel #prio`, and saving puts ` ^abc123` back at the end (§2.16). So a tag typed at the end lands before the id, and the id can't be changed or lost from the view.
 - **Enter** or leaving the field (blur) saves. **Escape** cancels and puts the row back. Focus then returns to the list on the same task.
 - The indentation, list marker and checkbox are never edited.
@@ -270,7 +276,7 @@ Narrows the list to the tasks under one heading name, in every task note at once
 - `#` deletes the targets at once, without a confirmation, as Gmail does. Mod+Z, or the header's undo action, puts them back (§3.9).
 - A task goes with its whole subtree, as in a move (§3.4, §3.8).
 - A notice says what went: "Deleted 3 tasks", "Deleted 2 tasks with 3 subtasks", or "Deleted 3 tasks (1 hidden)" when hidden selected tasks were among them. The hidden count counts only the hidden tasks that were deleted, not those that couldn't be found.
-- The selection is cleared, and the cursor goes to the task that followed the first deleted one.
+- The selection is cleared, and the focus, if a task had it, goes to the task that followed the first deleted one.
 - On the phone, the floating bar's **Delete** button does the same (§2.6).
 
 ### 2.12 Opening from a link (0.3)
@@ -302,11 +308,11 @@ Today is cleared task by task: you decide what leaves and what stays. **Move ope
 | `c` | The selected tasks in today go to the end of overview, under `## Uit vandaag [[<daily note>]]`, without the today tag, as the command does. | Every visible open task in today outside Later goes there. |
 | `b` | The selected tasks in today go to the end of today's **Later** section. | Every visible open task in today outside Later goes there. |
 
-- **Without a selection, "all of today" is what you can see.** The keys act as if every visible open task in today's card were selected, Later excluded. So the filters choose what is cleared: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, `c` and `b` never fall back on the cursor task alone.
+- **Without a selection, "all of today" is what you can see.** The keys act as if every visible open task in today's card were selected, Later excluded. So the filters choose what is cleared: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, `c` and `b` never fall back on the focused task alone.
 - **Only tasks in today.** Selected tasks in other notes are left alone and stay selected; the notice counts them.
 - **Later** is the heading "Later" in today (§3.10). It is a parking place: tasks you keep in today. `c` without a selection leaves it alone; a Later task you select does go with `c`. When today has no Later, `b` adds one at the end of today.
 - **Finished tasks.** `c` leaves a task whose whole subtree is finished for **Move finished tasks to klaar**, as the command does. `b` moves a selected finished task like any other. Without a selection, only open tasks count, as only those are listed.
-- A task goes with its whole subtree, as in a move (§3.4). The selection is cleared, the cursor goes to the task that followed the first moved one, and Mod+Z puts it all back.
+- A task goes with its whole subtree, as in a move (§3.4). The selection is cleared, the focus, if a task had it, goes to the task that followed the first moved one, and Mod+Z puts it all back.
 - **Notices:** "Moved 3 tasks to overview", "Moved 2 tasks to Later". Problems follow as in a move: "; 2 not in today, left alone", "; 1 finished, left for klaar", "; 1 already in Later", "; 1 not found (changed meanwhile)". When there is nothing to do: "No selected tasks in today", "No open tasks in today", or "Already in Later".
 - **Header actions** do the same on every platform (§2.6): `sunset`, "Move today to overview (c)", and `arrow-down-to-line`, "Move today to Later (b)".
 - **Hint line:** `x select · v move · t tag · # delete · c clear · b later`.
@@ -319,15 +325,15 @@ Shows a note's whole structure, so you see where tasks can go and which sections
 - **While unfiltered and on**, every heading of a note shows in its card: also one with no tasks under it, or only finished ones. A task note gets a card when it has a visible task **or at least one heading**; a note with neither still has none. Active GTD chips still limit the cards to their notes.
 - **While filtered**, or off, the rule of 0.4 holds: only headings whose section has a visible task (§2.3).
 - **`e`** toggles it. It is on by default, kept in the view state (`emptyHeadings`, §2.1) and survives a restart. It is not a filter: `0` and links leave it alone.
-- An empty heading line looks and acts like any heading line (§2.3): a click filters on its name (the list then says "No tasks match" when the name has no tasks), Mod+click or a long press opens the note there. The cursor, `x`, paging and Mod+A skip it as they skip every heading line.
-- With only heading lines in the list, there is no cursor task, and commands that need a target do nothing (§3.3). "No open tasks" shows only when no card is drawn.
+- An empty heading line looks and acts like any heading line (§2.3): a click filters on its name (the list then says "No tasks match" when the name has no tasks), Mod+click or a long press opens the note there. The focus, `x`, paging and Mod+A skip it as they skip every heading line.
+- With only heading lines in the list, there is no task to focus, and commands that need a target do nothing (§3.3). "No open tasks" shows only when no card is drawn.
 - **Hint line:** adds `e headings · 0 no filters` at the end; it is cut off when narrow (§7.3).
 
 ### 2.15 Clearing all filters (`0`) (0.5)
 
 - **`0`** in the list, or the header action `filter-x` ("Clear filters (0)"), clears the query, every tag chip, every GTD chip and the heading filter at once: one redraw, and the view state is saved (`requestSaveLayout`), as for any filter change.
 - While no filter is set, the action is disabled (`is-disabled`, `aria-disabled`, as undo) and `0` does nothing. No notice either way.
-- It leaves alone: the selection (it survives filtering, §2.4; hidden selected tasks become visible), the cursor (its task is still listed, since clearing only adds rows; the list keeps it in view), **empty headings**, and the undo stack.
+- It leaves alone: the selection (it survives filtering, §2.4; hidden selected tasks become visible), the focus (its task is still listed, since clearing only adds rows; the list keeps it in view), **empty headings**, and the undo stack.
 - In the search field `0` types a 0, as every digit does (§2.5).
 
 ### 2.16 Block ids (0.5)
@@ -364,9 +370,9 @@ A task belongs to a project through a link to the project's note on its line: `-
 - Below the text, on a line of its own within the row, each project the row shows: a `folder` icon and the project's name (its file name), small and muted. Tags and the block icon stay on the first line.
 - **Own** projects always show. An **inherited** project shows faint, and only when it isn't obvious: when the row the task hangs under in the list (the nearest task line above it in the same card with a smaller depth, no heading line in between) doesn't carry that project, own or inherited. Under a parent that shows `2612-verbouwing`, its subtasks show no project line. When a filter hides the parent, or the project comes from a plain bullet, which is never a row, the subtask shows it faint.
 - A row without a project to show has no second line, so it keeps its height.
-- **A click on a project** (a tap on the phone) filters on it (§2.18), or clears the filter when it is the project filtered on. Mod+click opens the project's note. The click doesn't move the cursor or change the selection. A long press on the phone opens the task's note, as anywhere on the row.
+- **A click on a project** (a tap on the phone) filters on it (§2.18), or clears the filter when it is the project filtered on. Mod+click opens the project's note. The click doesn't focus the task or change the selection; on a row other than the focused one it dismisses the focus, as any press outside the focused row does (0.7, §2.4). A long press on the phone opens the task's note, as anywhere on the row.
 
-**`p` sets the project** of the targets (§3.3): the selection, or the cursor task.
+**`p` sets the project** of the targets (§3.3): the selection, or the focused task.
 
 ```
 ┌──────────────────────────────────────────┐
@@ -444,8 +450,8 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 ### 3.3 Targets of a command
 
-- **Targets** = the selection, or the cursor task when the selection is empty.
-- With no cursor task and an empty selection (an empty list), `v`, `t`, `p`, `#`, Enter and Mod+L do nothing.
+- **Targets** = the selection, or the focused task when the selection is empty.
+- With no focused task and an empty selection, `v`, `t`, `p`, `#`, Enter and Mod+L do nothing. Until 0.6 that happened only in an empty list; since 0.7 also before an arrow key or click has focused a task, and after the focus was dismissed (§2.4).
 - `c` and `b` have targets of their own: without a selection, the visible open tasks in today outside Later (§3.10).
 
 ### 3.4 Moving
@@ -492,7 +498,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 ### 3.6 Editing
 
-- **Input:** the cursor task and the new text.
+- **Input:** the focused task and the new text.
 - **Output:** the line becomes `prefix + newText`, where `prefix` is the original line up to and including the checkbox and the one space after it (`/^(\s*[-*+]\s+\[[^\]]\]\s?)/`).
 - The line is found with `findTaskLine` against the note as it is when saving. If it is gone, nothing is written, the text you typed is put on the clipboard, and a notice says "Task changed in inbox; your text is on the clipboard". Your typing is never silently lost.
 
@@ -505,7 +511,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 
 **Leaving the list at once (0.5).**
 
-- When a note's write succeeds, its ticked tasks leave the list right away, without waiting for the metadata cache: the view puts their old keys in a set `ticked`, and `buildCards` leaves those out. They leave the selection (hidden selected ones too). The cursor goes to the task that followed the first ticked one, or else the one before it.
+- When a note's write succeeds, its ticked tasks leave the list right away, without waiting for the metadata cache: the view puts their old keys in a set `ticked`, and `buildCards` leaves those out. They leave the selection (hidden selected ones too). The focus, if a task had it, goes to the task that followed the first ticked one, or else the one before it.
 - **No optimistic removal.** A row goes only after its note's write has returned success. When a note's write fails (guard), its rows stay as they were, open, and count as not found.
 - The `ticked` keys of a note are dropped **every time the store rebuilds that note** (its `changed` event, or a full reload), whatever the new text holds. From then on the parse decides. So an undo, or Mod+Z in the editor before it saved, brings the task back with its next parse.
 - Open subtasks of a ticked parent stay, as they are, with the tags they inherit. A ticked subtask goes; its parent stays.
@@ -601,7 +607,7 @@ All events are registered with `this.registerEvent` on the view, so they are dro
 ### 4.3 Rendering
 
 - A render is debounced to 50 ms after the last event, so a move that touches three notes draws once.
-- The whole list is redrawn (no virtual list). The scroll position is kept: the view remembers the cursor task's offset from the top of the list and restores it after the redraw.
+- The whole list is redrawn (no virtual list). The scroll position is kept: the view remembers the focused task's offset from the top of the list and restores it after the redraw. With no task focused, the list keeps its scroll offset.
 - **During edit mode** a render is held back until the field closes, so your typing never jumps. Saving checks the line again anyway (§3.6).
 - **While the move or tag modal is open**, the view goes on rendering behind it. The modal acts on the targets it was opened with, by key, and every write checks its lines.
 
@@ -616,8 +622,8 @@ key = path + "\n" + raw line + "\n" + occurrence
 `occurrence` is the index of the line among the lines with exactly the same text in that note (0 for nearly every task). After a redraw:
 
 - The selection keeps the keys that still exist. Others drop out silently, because the task is gone or changed outside the view.
-- The cursor keeps its key if it still exists. Otherwise it goes to the task now at the cursor's old position in the visible list, or the last one.
-- **Changes made by the view rekey right away.** A tag, a project (0.6) or an edit knows the new raw line, so the view replaces the old key with the new one in the selection and the cursor before the `changed` event arrives. A tagged task stays selected. A tick hides the old key instead (0.5, §3.7).
+- The focus keeps its key if it still exists. Otherwise it goes to the task now at the focus's old position in the visible list, or the last one. With no task focused, a redraw focuses none (0.7).
+- **Changes made by the view rekey right away.** A tag, a project (0.6) or an edit knows the new raw line, so the view replaces the old key with the new one in the selection and the focus before the `changed` event arrives. A tagged task stays selected. A tick hides the old key instead (0.5, §3.7).
 
 The `line` of a `TaskItem` stays what it is today: a hint for `findTaskLine`, which trusts it only when the raw text still matches there.
 
@@ -969,7 +975,7 @@ src/tasks/manager/
   cards.ts        snapshotOf, task keys; buildCards: rows and visible headings;
                   headingsAbove, headingChoices for the heading filter     [tested]
   headingmodal.ts the heading filter modal
-  selection.ts    cursor and selection by key, rekeying after a redraw     [tested]
+  selection.ts    focus and selection by key, rekeying after a redraw      [tested]
   render.ts       DOM of cards, rows, heading lines, the hint line
   touch.ts        long press, floating bar
   movemodal.ts    the move target modal
@@ -1003,7 +1009,7 @@ src/tasks/manager/
 | `cards.ts` | `ticked` in place of `keepVisible`; `emptyHeadings` and `isUnfiltered`; cards for notes with headings only; `blockId` on task rows. Tested. |
 | `header.ts` | `emptyHeadings` in the view state; `isFiltered()` and `clearFilters()` (one change event, not four). |
 | `keys.ts` | `e` and `0`, both letting the key through in a text field. |
-| `view.ts` | The `ticked` set and its drop per rebuilt note; cursor after a tick; the `filter-x` action and its disabled state; catch-up on focus (§4.5). |
+| `view.ts` | The `ticked` set and its drop per rebuilt note; focus after a tick; the `filter-x` action and its disabled state; catch-up on focus (§4.5). |
 | `actions.ts` | `tickTasks` without the reopen branch, reporting the ticked keys per written note; `editTask` with `setEditableBody`. |
 | `editrow.ts`, `view.ts` `startEdit` | The field gets `editableBody`. |
 | `render.ts` | The block icon; the hint line. |
@@ -1086,8 +1092,8 @@ export class TaskManagerView extends ItemView {
 - **Chip keys:** list keys in the scope, like the others: `1`…`9` for the tag chips (the tag bar is made with modifier `'none'`, §6.2) and `a`/`s`/`d`/`f` for the GTD chips. The GTD bar gets no digit keys, and each GTD chip's tooltip names its letter. The view has no capture-phase `keydown` listener and binds no Mod+digit or Alt+digit, so those reach the app's hotkeys (0.1 bound Mod+1…9 here, which took the app's go-to-tab keys away).
 - **`#`:** registered in the scope once for the key `#` with any modifiers (`null`), since most layouts need Shift for it, or Alt. The handler lets the key through when Mod, Ctrl or Meta is held, so the app keeps those chords.
 - **State:** `setState` before `onOpen` has loaded the store keeps the state until it has; on an open view it sets the header and redraws, which the URI needs (§2.12). `openTaskManager` in `index.ts` gives a new view its state through `setViewState`, and an open one through `setState`.
-- **Paging:** →/← and PageDown/PageUp are list keys. `TaskList.page` takes the task line nearest one page (the visible height less a row) below or above the cursor's, and scrolls the list by as much as the cursor moved, so the cursor keeps its place on screen. The cursor always moves a whole page, also where the list can scroll less than that.
-- **Focus:** the list container has `tabindex="0"`. The cursor is drawn by the view (a class plus `aria-activedescendant`), not by moving DOM focus row by row.
+- **Paging:** →/← and PageDown/PageUp are list keys. `TaskList.page` takes the task line nearest one page (the visible height less a row) below or above the focused one's, and scrolls the list by as much as the focus moved, so the focused task keeps its place on screen. The focus always moves a whole page, also where the list can scroll less than that. With no task focused, it gives the first task.
+- **Focus:** the list container has `tabindex="0"` and keeps the keyboard focus. The focused task is drawn by the view (`is-focused` plus `aria-activedescendant`), not by moving DOM focus row by row. `Selection.focused` is undefined while no task has the focus. `wireDismiss` in `view.ts` dismisses it (0.7, §2.4): a `pointerdown` on the view's document outside the focused row, and a `focusout` of the list to an element outside it; modals, menus and notices are left out, and so is a `focusout` with no new element (another app) and a press on the list's scrollbar.
 - **Header actions:** `this.addAction('undo-2', 'Undo', …)`, marked disabled (`is-disabled`, `aria-disabled`) while the stack is empty. 0.4 adds `sunset` ("Move today to overview (c)") and `arrow-down-to-line` ("Move today to Later (b)"), always enabled: with nothing to move, the notice says so. 0.5 adds `filter-x` ("Clear filters (0)"), left of `sunset`, disabled like undo while no filter is set.
 
 ### 6.4 Shared filter
@@ -1117,12 +1123,12 @@ function noteCounts(tasks: readonly TaskItem[], filter: TaskFilter, chips: reado
 - **Card background:** `--background-primary` in light, `--background-secondary` in dark: in each theme the surface furthest from the headings' `--background-secondary-alt`, so their fill shows.
 - **Task line:** the flex layout of `.ronald-task-body`: one line, the pills straight after the text. A text too long for the line is cut off with an ellipsis rather than wrapped; the pills take at most half the row. The text starts 8px in from the headings (`--ronald-task-inset`, 20px from the card's edge), so the headings have the left edge to themselves. With the fill, 8px is enough; at 6px it looks like a mistake in the alignment, and more only costs width on the phone. The line between two tasks starts where the text starts; there is none between a heading and its first task.
 - **Own tag pill:** as in the search. **Inherited tag pill:** the same, at `--text-faint` with a transparent background.
-- **Heading line:** `--text-normal`, bold (`--font-bold`), as large as the task lines (`--font-ui-medium`), on a fill of `--background-secondary-alt`, with 5px above and below. A full-width 1px `--background-modifier-border-hover` line only between two headings in a row, which would otherwise run together into one block. So inside a card a line always separates two rows of the same kind; where a task meets a heading, the fill does it. The fill must not be taken for the cursor: it is a warm, deeper surface, where the cursor is a neutral shade in light and goes lighter in dark. Earlier versions fell short: the band until 0.4 was nearly the cursor's colour, and 0.5, bold with room and a line above but no fill, didn't stand out enough from the tasks to scan the list. A left rule is not an option: the selection uses one. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
+- **Heading line:** `--text-normal`, bold (`--font-bold`), as large as the task lines (`--font-ui-medium`), on a fill of `--background-secondary-alt`, with 5px above and below. A full-width 1px `--background-modifier-border-hover` line only between two headings in a row, which would otherwise run together into one block. So inside a card a line always separates two rows of the same kind; where a task meets a heading, the fill does it. Since 0.7 the focus is a ring, not a shade, so the fill can't be taken for it; until then the fill was chosen as a warm, deeper surface against the cursor's neutral shade. Earlier versions fell short: the band until 0.4 was nearly the cursor's colour, and 0.5, bold with room and a line above but no fill, didn't stand out enough from the tasks to scan the list. A left rule is not an option: the selection uses one. It has a pointer cursor over the whole line, since a click filters on it, and no other hover state. The heading of the active filter has its text in `--text-accent`, so you can see which one a click would clear.
 - **Heading chip:** drawn like an active `FilterBar` chip, with `›` before the name and an `x` icon button (`aria-label` "Clear heading filter") after it, on a row of its own under the chip rows. The row is taken out of the DOM, not hidden, while no heading is filtered on.
 - **Tag modal:** a `Modal` with the classes of a suggestion prompt (`prompt`, `prompt-input`, `prompt-results`, `suggestion-item`), not a `SuggestModal`, which closes on a choice and keeps its highlighted row to itself. Each row is an Obsidian checkbox (`input[type=checkbox]`, `indeterminate` for mixed) before the tag. The footer holds the change count in `--text-muted` and a **Apply** button with `mod-cta`.
-- **Cursor row:** `--background-modifier-hover`, the selected row's shade of the searches, laid over the row as a background image (`--ronald-task-cursor-layer`), so it lies on top of a selected or done row's own tint and never hides it. No ring. It looks the same whether or not the list has focus.
+- **Focused row (0.7):** a 2px ring in `--text-muted`, drawn inside the row as an `outline` with `outline-offset: -2px`, so the card doesn't clip it, and it leaves the selection's `box-shadow` and `background-color` alone. `--text-muted`, not the accent, so it isn't taken for the selection; it is 4.3:1 or more against the card and the selected tint in both themes, where Obsidian's `--background-modifier-border-focus` is under 3:1. It looks the same whether or not the list has the keyboard focus, so it shows behind a modal the view opened. Until 0.6 the cursor was `--background-modifier-hover` laid over the row as a background-image layer, without a ring.
 - **Selected row:** a 3px `--interactive-accent` bar on the left, an inset box shadow so nothing shifts, and `--interactive-accent` mixed 12% into transparent behind it.
-- The selection uses `box-shadow` and `background-color`, the cursor a `background-image` layer (`--ronald-task-cursor-layer`), so a row can show both. (Until 0.4 the done tint was a second layer.)
+- The selection uses `box-shadow` and `background-color`, the focus an `outline`, so a row can show both.
 - **Done row:** the green tint of the search (`--ronald-success` at 12%), with the text muted. 0.5: no finished row is drawn any more (§3.7); the rule and its layer go.
 - **Block icon (0.5):** `link-2` at `--icon-xs`, `--text-faint`, after the tag pills, never shrunk away by a long text (it is part of the meta, which takes at most half the row).
 - **Project line (0.6):** a line of its own at the bottom of the row (the row wraps; the line takes the full width), starting where the task's text starts, so it lines up under it, past the subtask arrow. `folder` at `--icon-xs` and the name, in `--font-ui-smaller`, `--text-muted`, one line, cut off with an ellipsis. An inherited project in `--text-faint`. The project filtered on in `--text-accent`, as the active heading. A pointer cursor on the project, no fill and no hover state of its own. Several projects sit side by side on the line.
@@ -1147,7 +1153,7 @@ Only Obsidian CSS variables are used. Light and dark need one rule apart: the ca
 ### 7.5 Accessibility
 
 - The list is `role="listbox"` with `aria-multiselectable="true"`. A task line is `role="option"` with `aria-selected`. A heading line is `role="presentation"`, and the card title is `role="heading"`.
-- The cursor is announced through `aria-activedescendant`.
+- The focused task is announced through `aria-activedescendant`; with no task focused the attribute is removed.
 - Floating bar buttons, the heading chip's ✕, the undo action, the two clearing actions, the clear-filters action and the block icon have `aria-label`s.
 - A tag modal row has `aria-checked` `true`, `false` or `mixed`.
 - The selection doesn't rely on colour alone: the bar on the left is a shape too.
@@ -1179,7 +1185,7 @@ Only Obsidian CSS variables are used. Light and dark need one rule apart: the ca
 | The heading filter's name is in no note any more | The chip stays; the list says "No tasks match" (§2.10). |
 | A heading filter and a GTD chip that exclude each other | "No tasks match", as for any two filters. |
 | `1`…`9` while the search field has focus | The digit is typed. The chips take digits only in the list. |
-| → on the last page, ← on the first | The cursor goes to the last or the first task. Nothing scrolls. |
+| → on the last page, ← on the first | The focus goes to the last or the first task. Nothing scrolls. |
 | The view is closed during a write | The write completes. Nothing is rendered. |
 | Plugin unload | Events, DOM listeners and the scope go with the view (`registerEvent`, `registerDomEvent`). The view type and the URI handler (`registerObsidianProtocolHandler`) are unregistered by Obsidian on unload. |
 | A link names a tag or GTD note without a chip | That value is ignored; the other filters of the link still apply (§2.12). |
@@ -1240,6 +1246,14 @@ Only Obsidian CSS variables are used. Light and dark need one rule apart: the ca
 | `p` while the line changed in an editor | The line is found again by its text; when it is gone, the task counts as not found. Never written from the snapshot. |
 | Two projects with the same file name in different folders | Both show by name; the filter matches both. Not worth more: project names carry a date. |
 | The task manager without the projects feature | No link is a project; `p` and `P` do nothing. |
+| An arrow key, PageDown or PageUp with no task focused (0.7) | The first task gets the focus, whatever the direction. Nothing is selected. |
+| `x`, Enter, `o`, `v`, `t`, `p`, `#` or Mod+L with no task focused and nothing selected | Nothing happens. |
+| A modal of the view open (`v`, `t`, `p`, `h`, `P`) | The focus stays and shows behind the modal; a press in the modal or on its backdrop keeps it. |
+| `o` opens a note, or another tab or pane gets the keyboard focus | The focus is dismissed (design decision in §2.4). Back in the view, ↓ focuses the first task. |
+| Switching to another app and back | The focus stays: the keyboard focus moved nowhere inside Obsidian. |
+| Dragging the list's scrollbar, or scrolling with the wheel | The focus stays. |
+| The focused task is moved, ticked or deleted | The focus goes to the task that followed it. Tasks moved, ticked or deleted from the selection with no task focused leave no focus behind. |
+| Enter with a task focused | The edit field is inside the focused row, so the focus stays. A press outside saves the edit (§2.9) and dismisses the focus. |
 
 ---
 
@@ -1285,7 +1299,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 1. **Open task manager** opens a "Tasks" tab in the main area. Running it again with the view open shows that tab and doesn't open a second one.
 2. The cards come in the order today, overview, inbox, someday, then the other task notes by name. Each has the same tasks, in the same order, as **Search tasks** shows with no query.
 3. A task under `## Werk` in today is shown below a "Werk" heading line in today's card. With a filter set, a heading whose section has no visible tasks isn't shown (0.5: unfiltered, see criterion 63).
-4. The cursor can't land on a heading line with ↓/↑, `j`/`k` or a click.
+4. The focus can't land on a heading line with ↓/↑, `j`/`k` or a click.
 5. An inherited tag is shown faint. An own tag is shown as a normal pill.
 6. The query and active chips are back after Obsidian restarts with the view open.
 
@@ -1294,11 +1308,11 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 7. Typing a new task in an editor shows it in the view within 1 s of the editor saving, without any action in the view.
 8. Ticking a task off in an editor removes it from the view.
 9. Renaming a task note changes its card title. Moving a note out of the task folder removes its card.
-10. After an external edit above a selected task, that task is still selected, and the cursor is still on the same task.
+10. After an external edit above a selected task, that task is still selected, and the same task still has the focus.
 
 **Selection**
 
-11. `x` toggles the cursor task in the selection. Mod+A selects all visible tasks. Escape clears the selection.
+11. `x` toggles the focused task in the selection. Mod+A selects all visible tasks. Escape with no task focused clears the selection (0.7, criterion 96).
 12. With a selected task filtered out, the hint says "(1 hidden)", and `t` changes that task too.
 13. On the phone, a tap selects a task and the floating bar appears with the count. More taps toggle other tasks. Clearing the last one hides the bar. A long press opens the task's note at its line.
 
@@ -1345,7 +1359,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 **0.2: paging**
 
-34. With 100 visible tasks, → moves the cursor about one screen down and scrolls the list with it. ← brings it back to about the same task. → on the last page puts the cursor on the last task.
+34. With 100 visible tasks, → moves the focus about one screen down and scrolls the list with it. ← brings it back to about the same task. → on the last page puts the focus on the last task.
 35. Paging leaves the selection as it was.
 
 **0.2: heading filter**
@@ -1403,7 +1417,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 
 **0.5: ticking**
 
-68. Mod+L on the cursor task removes its row at once (without waiting for the editor to save); the cursor is on the next task. Mod+Z brings it back, open.
+68. Mod+L on the focused task removes its row at once (without waiting for the editor to save); the focus is on the next task. Mod+Z brings it back, open.
 69. Mod+L on three selected tasks in two notes: all three go, the selection is empty, the floating bar hides, one Mod+Z restores both notes.
 70. Mod+L on a parent with an open subtask: the parent goes, the subtask stays.
 71. A tick whose note changed between reading and writing leaves the row, open, and the notice says 1 not found.
@@ -1422,9 +1436,9 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 78. With a query, a tag chip, a GTD chip and a heading filter set, `0` clears all four in one redraw. The selection is unchanged and the state is saved.
 79. The `filter-x` header action does the same on the desktop and on a phone, where it isn't behind a menu. It is disabled with no filter set. In the search field `0` types a 0.
 
-**0.5: headings and cursor**
+**0.5: headings and focus**
 
-80. In light and dark, on the desktop and the phone, the cursor on the task right below a heading line is told apart from the heading at a glance: the heading's fill is warm and deeper, the cursor's neutral (and lighter than the card in dark). Screenshots in the TestVault.
+80. In light and dark, on the desktop and the phone, the focused task right below a heading line is told apart from the heading at a glance: the heading has a fill, the focus a ring (0.7; until 0.6 a neutral shade, against the heading's warm, deeper fill). Screenshots in the TestVault.
 
 **0.5: consistency**
 
@@ -1447,13 +1461,24 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 93. On the phone, the bar's **Project** button opens the `p` modal, and the bar still fits at 390px wide.
 94. `npm test` covers `linkSpans`, `removeLinks`, `insertLink` and `setProjectLink` (start, middle, end, estimate, tags, block id, display text, heading, embed, two projects, nothing but a project, tags after the checkbox), `taskProjects`, `matchesProject`, `displayText`, `projectOrder`, `projectChoices`, the inherited-project rule in `buildCards`, and `linkState` with `project`.
 
+**0.7: focus**
+
+95. Opening the view shows no focus ring; the list has the keyboard focus and no `aria-activedescendant`. Then ↓, ↑, `j`, `k`, → and ← each focus the first task.
+96. ↓ ↓ `x` Escape: the ring goes and the second task stays selected. Escape again clears the selection.
+97. With a task focused, a click on the header, a heading line, the empty part of the list or another pane dismisses the focus, and the selection doesn't change. A click on another task focuses that one. A press on the focused row's project line, or on the list's scrollbar, keeps it.
+98. With a task focused, `/` dismisses the focus, and ↓ in the search field focuses the first task. `t` keeps the focus while its modal is open and after it closes.
+99. With a task focused, `o` opens its note; back in the view, no task is focused (design decision in §2.4).
+100. A focused, selected row shows the bar, the tint and the ring, in light and dark. On the phone a tap selects without a ring.
+101. With nothing selected and no task focused, `v`, `t`, `p`, `#`, Mod+L, Enter, `x` and `o` do nothing.
+102. `npm test` covers the focus in `Selection`: none after `layout`, an arrow from none to the first task, `clearFocus` keeping the selection, `refocus` only with a focus, and the fallback when the focused task goes.
+
 ---
 
 ## 12. Scope
 
 ### MVP (0.1, implemented)
 
-The view; cards with heading lines; search and chips; live sync; cursor and selection; `x`, `v`, `t`, Enter, Mod+L, `o`, Mod+Z; the move and tag modals; edit mode; the undo stack; mobile long press and floating bar.
+The view; cards with heading lines; search and chips; live sync; cursor (since 0.7 the focus) and selection; `x`, `v`, `t`, Enter, Mod+L, `o`, Mod+Z; the move and tag modals; edit mode; the undo stack; mobile long press and floating bar.
 
 ### 0.2
 
@@ -1469,11 +1494,15 @@ Clearing today: `c` to overview under "Uit vandaag", `b` to today's Later sectio
 
 ### 0.5 (implemented)
 
-Empty headings while unfiltered, toggled with `e` (§2.14); `0` and a `filter-x` header action to clear every filter (§2.15); block ids kept last in every change, shown as a faint icon, left out of edit mode, with a warning when a move or delete leaves links behind (§2.16); ticked tasks leave the list at once (§3.7); heading lines without a fill, so they differ from the cursor (§7.1); the consistency windows and catch-up on focus (§4.5).
+Empty headings while unfiltered, toggled with `e` (§2.14); `0` and a `filter-x` header action to clear every filter (§2.15); block ids kept last in every change, shown as a faint icon, left out of edit mode, with a warning when a move or delete leaves links behind (§2.16); ticked tasks leave the list at once (§3.7); heading lines without a fill, so they differ from the cursor, now the focus (§7.1); the consistency windows and catch-up on focus (§4.5).
 
 ### 0.6 (implemented)
 
 Projects: a task's project shown below it instead of in its text (§2.17), `p` to set or remove it (§3.11), `P` and a click on a project to filter on it, with **Without project** (§2.18), the `project` link parameter, and the bar's **Project** button.
+
+### 0.7 (implemented)
+
+The focus in place of the cursor (§2.4): a focus ring instead of a shade (§7.1); no task focused when the view opens; an arrow key focusing the first task when none is; the focus dismissed by Escape, by a press outside the focused row, or by the keyboard focus moving to another element, the view's own modals and edit field excepted, without touching the selection; Escape with no task focused clearing the selection; a tap on the phone no longer focusing. Leaving the view dismisses the focus too (a design decision, §2.4).
 
 ### Future
 
@@ -1505,6 +1534,14 @@ Projects: a task's project shown below it instead of in its text (§2.17), `p` t
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 
+### 13.0b Version 0.7 (done)
+
+1. **Selection, pure.** `focused` in place of `cursor`, none after `layout`, `clearFocus`, `refocus`, with tests. *Deliverable:* criterion 102.
+2. **Keys and clicks.** Escape in two layers, ↓ from the search field, the phone's tap without focus, `refocus` in `commands.ts`. *Deliverable:* criteria 95, 96, 101.
+3. **Dismissing.** `wireDismiss` in `view.ts`. *Deliverable:* criteria 97–99.
+4. **Look.** The ring in `styles.css`, `is-focused` in place of `is-cursor`. *Deliverable:* criterion 100.
+5. **Documentation.** The overview in `manager/index.ts`, `docs/taskmanager.md` and this spec, with the design decision in §2.4.
+
 ### 13.0a Version 0.6 (done)
 
 1. **Project links, pure.** `tasks/projectlinks.ts` with its tests first: every case of criterion 94 for lines. *Deliverable:* `setProjectLink` on every form in §8.
@@ -1519,7 +1556,7 @@ Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 
 1. **Reproduce the block id bug** in the TestVault: the tag modal and edit mode on `- [ ] Bel #prio ^abc123`. Found: the tag modal writes correctly and only the row showed it wrong; edit mode wrote it wrong (§2.16).
 2. **Block ids, pure.** `blockIdOf` and `withoutBlockId` in `shared/markdown.ts`; `addTag` on them; `taskText` dropping the id; `editableBody` and `setEditableBody`. Tests first, including the form found in step 1. *Deliverable:* criterion 77, and 73 and 75 in the TestVault.
-3. **Ticking.** `ticked` in place of `keepVisible` in `cards.ts` (tests), `tickTasks` without reopening, the drop per rebuilt note in `view.ts`/`store.ts`, the cursor after a tick. *Deliverable:* criteria 68–71.
+3. **Ticking.** `ticked` in place of `keepVisible` in `cards.ts` (tests), `tickTasks` without reopening, the drop per rebuilt note in `view.ts`/`store.ts`, the focus after a tick. *Deliverable:* criteria 68–71.
 4. **Empty headings.** `isUnfiltered` and `emptyHeadings` in `buildCards` (tests: unfiltered, GTD chip only, each filter, notes with headings only, with neither), the view state in `header.ts`, `e` in `keys.ts`. *Deliverable:* criteria 63–67.
 5. **Clearing filters.** `isFiltered` and `clearFilters` in `header.ts`, `0` in `keys.ts`, the `filter-x` action. *Deliverable:* criteria 78–79, on a phone too.
 6. **Block ids in the view.** The icon in `render.ts`, edit mode on `editableBody`, `blocklinks.ts` and the notices of `movetasks.ts` and `deletetasks.ts`. *Deliverable:* criteria 72, 74, 76.
@@ -1548,7 +1585,7 @@ Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 
 1. **Refactor, no behaviour change.** Add `taskfilter.ts` and `taskorder.ts` with tests, and have `search.ts` use them. Add the start-line variant to `listblocks.ts` and extract the section rule from `headingmove.ts`, with tests. *Deliverable:* identical **Search tasks** and move commands; compare the command list before and after.
 2. **Read-only view.** `index.ts`, `view.ts`, `store.ts`, `cards.ts`, `render.ts`: the command, ribbon icon, cards with heading lines, search and chips, live sync, view state. *Deliverable:* criteria 1–10.
-3. **Cursor, selection, opening.** `selection.ts`, keys, mouse, `o`/Mod+Enter, hint line. *Deliverable:* criteria 11–12.
+3. **Cursor (now the focus), selection, opening.** `selection.ts`, keys, mouse, `o`/Mod+Enter, hint line. *Deliverable:* criteria 11–12.
 4. **Writing.** `writer.ts` and `undo.ts`, then Mod+L, the tag modal with `tagedits.ts`, and edit mode. *Deliverable:* criteria 20–26, 29.
 5. **Moving.** `moves.ts` and `movemodal.ts`, wired to the writer and the undo stack. *Deliverable:* criteria 14–19, 27–28.
 6. **Mobile.** `touch.ts`: tap to select, long press to open, floating bar, narrow layout. *Deliverable:* criterion 13 on a phone.

@@ -150,15 +150,16 @@ export class TaskManagerView extends ItemView {
         this.addAction('sunset', 'Move today to overview (c)', () => void clear(this.commands, 'overview'));
         this.filtersEl = this.addAction('filter-x', 'Clear filters (0)', () => this.header.clearFilters());
         this.wireClicks();
+        this.wireDismiss();
         this.wireCatchUp();
         this.wireProjects();
 
         this.scope = managerScope(this.app, this.header.search.inputEl, {
-            moveCursor: (delta) => this.moveCursor(delta),
+            moveFocus: (delta) => this.moveFocus(delta),
             page: (direction) => this.page(direction),
-            toggleSelected: () => this.toggleSelected(this.selection.cursor),
+            toggleSelected: () => this.toggleSelected(this.selection.focused),
             selectAll: () => this.paintAfter(() => this.selection.selectAll()),
-            clearSelection: () => this.clearSelection(),
+            escape: () => this.escape(),
             move: () => openMove(this.commands),
             tag: () => openTag(this.commands),
             project: () => openProject(this.commands),
@@ -168,7 +169,7 @@ export class TaskManagerView extends ItemView {
             heading: () => this.pickHeading(),
             edit: () => this.startEdit(),
             tick: () => void tick(this.commands),
-            open: (newTab) => this.openCursorTask(newTab),
+            open: (newTab) => this.openFocusedTask(newTab),
             undo: () => void this.runUndo(),
             focusSearch: () => this.header.search.inputEl.focus(),
             focusList: () => this.list.el.focus(),
@@ -334,7 +335,7 @@ export class TaskManagerView extends ItemView {
         this.paint();
     }
 
-    /** Mark the cursor and the selection, and bring the hint, bar and undo action up to date. */
+    /** Mark the focus and the selection, and bring the hint, bar and undo action up to date. */
     private paint(): void {
         this.list.paint(this.selection);
         const count = this.selection.selected.size;
@@ -349,16 +350,16 @@ export class TaskManagerView extends ItemView {
         this.paint();
     }
 
-    private moveCursor(delta: number): void {
+    private moveFocus(delta: number): void {
         this.paintAfter(() => this.selection.move(delta));
-        this.list.reveal(this.selection.cursor);
+        this.list.reveal(this.selection.focused);
     }
 
-    /** A page down or up: the list scrolls and the cursor keeps its place on screen. */
+    /** A page down or up: the list scrolls and the focus keeps its place on screen. */
     private page(direction: 1 | -1): void {
-        const key = this.list.page(this.selection.cursor, direction);
+        const key = this.list.page(this.selection.focused, direction);
         if (key === undefined) return;
-        this.paintAfter(() => this.selection.setCursor(key));
+        this.paintAfter(() => this.selection.setFocus(key));
         this.list.reveal(key);
     }
 
@@ -368,6 +369,18 @@ export class TaskManagerView extends ItemView {
 
     private clearSelection(): void {
         this.paintAfter(() => this.selection.clear());
+    }
+
+    /** Escape: dismiss the focus, or, with no task focused, clear the selection. */
+    private escape(): void {
+        this.paintAfter(() => {
+            if (!this.selection.clearFocus()) this.selection.clear();
+        });
+    }
+
+    /** Dismiss the focus, leaving the selection as it is. */
+    private dismissFocus(): void {
+        if (this.selection.clearFocus()) this.paint();
     }
 
     /** The task with `key`: as the store read it, or as the view last changed it. */
@@ -382,7 +395,7 @@ export class TaskManagerView extends ItemView {
         this.list.rekey(from, to);
     }
 
-    /** What a command acts on: the selection in list order, or the cursor task. */
+    /** What a command acts on: the selection in list order, or the focused task. */
     private targets(): KeyedTask[] {
         const keys = this.selection.targets((key) => this.order.get(key) ?? Number.MAX_SAFE_INTEGER);
         return keys.flatMap((key) => {
@@ -396,11 +409,11 @@ export class TaskManagerView extends ItemView {
         this.paint();
     }
 
-    /** Edit the cursor task's text in its row; the list isn't redrawn meanwhile. */
+    /** Edit the focused task's text in its row; the list isn't redrawn meanwhile. */
     private startEdit(): void {
         const key = this.selection.selected.size === 1 && Platform.isMobile
             ? [...this.selection.selected][0]!
-            : this.selection.cursor;
+            : this.selection.focused;
         const task = key === undefined ? undefined : this.taskOf(key);
         const row = this.list.row(key);
         if (key === undefined || !task || !row || this.editing) return;
@@ -502,26 +515,24 @@ export class TaskManagerView extends ItemView {
         });
     }
 
-    private openCursorTask(newTab: boolean): void {
-        const task = this.selection.cursor === undefined ? undefined : this.taskOf(this.selection.cursor);
+    private openFocusedTask(newTab: boolean): void {
+        const key = this.selection.focused;
+        const task = key === undefined ? undefined : this.taskOf(key);
         if (task) this.openAt(task.file, task.line, newTab);
     }
 
     /**
-     * A click puts the cursor on a task, Mod+click selects it, a double click
-     * edits it. On the phone a tap selects or deselects the task; a long
-     * press opens it.
+     * A click focuses a task, Mod+click selects it too, a double click edits
+     * it. On the phone a tap selects or deselects the task without focusing
+     * it, so no focus ring shows there; a long press opens it.
      */
     private wireClicks(): void {
         wireClicks(this, this.list.el, {
             keyOf: (row) => this.list.keyOf(row),
             click: (key, event) => {
                 if (this.editing) return;
-                if (Platform.isMobile) {
-                    this.selection.setCursor(key);
-                    return this.toggleSelected(key);
-                }
-                this.selection.setCursor(key);
+                if (Platform.isMobile) return this.toggleSelected(key);
+                this.selection.setFocus(key);
                 if (event.metaKey || event.ctrlKey) this.selection.toggle(key);
                 this.list.el.focus();
                 this.paint();
@@ -531,6 +542,34 @@ export class TaskManagerView extends ItemView {
                 event.preventDefault();
                 this.startEdit();
             },
+        });
+    }
+
+    /**
+     * The focus is dismissed, the selection kept, by a press anywhere but on
+     * the focused row (a press on another task focuses that one instead), and
+     * by the keyboard focus going from the list to another element: the
+     * search field, a chip, a header action, or another pane. That includes
+     * leaving the view, as `o` does (a design decision, spec §2.4). Not
+     * dismissed by a modal or menu the view opens, which act on the focused
+     * task, by the edit field in its row, by the list's scrollbar, or by
+     * switching to another app, which moves the focus nowhere in it.
+     */
+    private wireDismiss(): void {
+        const kept = (target: EventTarget | null) => {
+            if (!(target instanceof Node)) return false;
+            if (this.list.row(this.selection.focused)?.contains(target)) return true;
+            const el = target.nodeType === Node.ELEMENT_NODE ? (target as Element) : target.parentElement;
+            return el?.closest('.modal-container, .menu, .notice-container') != null;
+        };
+        this.registerDomEvent(this.contentEl.doc, 'pointerdown', (event) => {
+            const list = this.list.el;
+            const onScrollbar = event.target === list && event.offsetX >= list.clientWidth;
+            if (!kept(event.target) && !onScrollbar) this.dismissFocus();
+        });
+        this.registerDomEvent(this.list.el, 'focusout', (event) => {
+            const to = event.relatedTarget;
+            if (to instanceof Node && !this.list.el.contains(to) && !kept(to)) this.dismissFocus();
         });
     }
 

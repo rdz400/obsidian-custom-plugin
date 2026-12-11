@@ -1120,8 +1120,7 @@ body {
  * A heading of the note: structure, not something to select. As large as
  * the tasks, in the text colour and bold, on a fill of its own, so the
  * sections stand out when you scan the list. The fill is a warm, deeper
- * surface, so it isn't taken for the cursor's neutral shade, which in dark
- * goes the other way (lighter). No left rule: the selection has it.
+ * surface. No left rule: the selection has it.
  */
 .ronald-task-manager-heading {
     padding: 5px 12px;
@@ -1160,23 +1159,22 @@ body {
 }
 
 /*
- * The cursor and the selection each have a mark of their own, and both show
+ * The focus and the selection each have a mark of their own, and both show
  * on a row that is both. Selected: a bar on the left in the accent colour,
- * and a tint. The cursor: the selected row's colour of the searches
- * (docs/searchcards.md), a shade laid over whatever the row already has
- * (selected), so it never hides it. Only colour, no ring.
+ * and a tint. Focused: a ring, drawn inside the row so the card doesn't clip
+ * it, as an outline, so it leaves the selection's box-shadow and background
+ * alone. In --text-muted, not the accent, so it isn't taken for the
+ * selection; 4.3:1 or more on the card and the selected tint in both themes,
+ * where Obsidian's focus border is under 3:1.
  */
-.ronald-task-manager-task {
-    background-image: var(--ronald-task-cursor-layer, none);
-}
-
 .ronald-task-manager-task.is-selected {
     box-shadow: inset 3px 0 0 var(--interactive-accent);
     background-color: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
 }
 
-.ronald-task-manager-task.is-cursor {
-    --ronald-task-cursor-layer: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover));
+.ronald-task-manager-task.is-focused {
+    outline: 2px solid var(--text-muted);
+    outline-offset: -2px;
 }
 
 /* A block id on the task's line, which links can point to: a faint mark. */

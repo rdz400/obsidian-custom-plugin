@@ -5,12 +5,14 @@ import type { ClearTo } from './clearing';
 
 /** What the task manager's keys do; index.ts lists them. */
 export interface KeyCommands {
-    moveCursor(delta: number): void;
-    /** Move the cursor a page down (1) or up (-1). */
+    /** Move the focus `delta` tasks down or up; without a focus, to the first task. */
+    moveFocus(delta: number): void;
+    /** Move the focus a page down (1) or up (-1); without a focus, to the first task. */
     page(direction: 1 | -1): void;
     toggleSelected(): void;
     selectAll(): void;
-    clearSelection(): void;
+    /** Dismiss the focus; without a focus, clear the selection. */
+    escape(): void;
     move(): void;
     tag(): void;
     /** Ask which project the targets belong to. */
@@ -50,8 +52,9 @@ function inTextField(): HTMLElement | null {
  * The keys of the task manager, active while the view has the focus.
  *
  * In a text field every key types, except that in the search field ↓, Enter
- * and Escape move the focus to the list. Returning true lets a key through to
- * the field; false means it was handled here.
+ * and Escape move the focus to the list, and ↓ focuses the first task too.
+ * Returning true lets a key through to the field; false means it was
+ * handled here.
  */
 export function managerScope(app: App, search: HTMLInputElement, run: KeyCommands): Scope {
     const scope = new Scope(app.scope);
@@ -62,28 +65,31 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
             return false;
         });
     };
-    /** ↓, Enter and Escape leave the search field for the list. */
-    const leaving = (modifiers: Modifier[], key: string, action: () => void) => {
+    /**
+     * ↓, Enter and Escape leave the search field for the list; `alsoThere`
+     * says whether the key then acts in the list too.
+     */
+    const leaving = (modifiers: Modifier[], key: string, action: () => void, alsoThere = false) => {
         scope.register(modifiers, key, () => {
             const field = inTextField();
+            if (field && field !== search) return true;
             if (field === search) run.focusList();
-            else if (field) return true;
-            else action();
+            if (!field || alsoThere) action();
             return false;
         });
     };
 
-    leaving([], 'ArrowDown', () => run.moveCursor(1));
-    bind([], 'j', () => run.moveCursor(1));
-    bind([], 'ArrowUp', () => run.moveCursor(-1));
-    bind([], 'k', () => run.moveCursor(-1));
+    leaving([], 'ArrowDown', () => run.moveFocus(1), true);
+    bind([], 'j', () => run.moveFocus(1));
+    bind([], 'ArrowUp', () => run.moveFocus(-1));
+    bind([], 'k', () => run.moveFocus(-1));
     bind([], 'ArrowRight', () => run.page(1));
     bind([], 'PageDown', () => run.page(1));
     bind([], 'ArrowLeft', () => run.page(-1));
     bind([], 'PageUp', () => run.page(-1));
     bind([], 'x', () => run.toggleSelected());
     bind(['Mod'], 'a', () => run.selectAll());
-    leaving([], 'Escape', () => run.clearSelection());
+    leaving([], 'Escape', () => run.escape());
     bind([], 'v', () => run.move());
     bind([], 't', () => run.tag());
     bind([], 'p', () => run.project());

@@ -60,7 +60,7 @@ A link with filters replaces the filters you had, so the same link always shows 
   - Press **`e`** to hide the headings without tasks, and again to show them. The task manager remembers it.
 - **Projects.** A link to a project note (a note with `type: project`) isn't shown in the task's text. The project shows on a small line below the task instead, with a folder icon. A subtask belongs to its parent's project too; it shows that project, faint, only when the task right above it in the list doesn't already show it, for example when a filter hides the parent. Click a project to filter on it (see **Project filter**); Mod+click opens the project.
 - **Block ids.** A block id at the end of a line (`^abc123`, which links like `[[inbox#^abc123]]` point to) isn't shown as text. A faint link icon after the tags says the task has one; hover over it to see the id.
-- **The cursor** is the task with a light grey background: the one keys like Enter and `o` act on. A heading's band is a warmer colour, so the two don't look alike.
+- **The focused task** has a ring around it: the one keys like Enter and `o` act on. When the task manager opens, no task has the focus; press an arrow key to focus the first task.
 - **Selected tasks** have a coloured bar on the left and a light tint.
 - **The hint line** at the bottom (desktop only) shows how many tasks are selected and the main keys.
 
@@ -70,7 +70,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 
 Type in the search field to narrow the list. A task stays when its text, one of its tags (inherited ones too) or one of its links contains what you typed, ignoring case. A leading `#` is ignored, so `#prio` and `prio` find the same tasks.
 
-Press `/` to go to the search field from the list. Press ↓, Enter or Escape to go back to the list.
+Press `/` to go to the search field from the list. Press ↓, Enter or Escape to go back to the list; ↓ also focuses the first task.
 
 ### Tag chips
 
@@ -117,19 +117,29 @@ Press `0` in the list, or the ⊘ button at the top right of the tab, to clear t
 | → or PageDown | One screen down |
 | ← or PageUp | One screen up |
 
-The cursor skips heading lines and moves from one card to the next. → and ← move the cursor a whole screen and scroll the list with it, so the cursor stays at the same place on screen. That's the quick way through a long list.
+These keys move the focus, the ring around one task. When no task has the focus, any of them focuses the first task.
 
-Clicking a task also puts the cursor on it.
+The focus skips heading lines and moves from one card to the next. → and ← move the focus a whole screen and scroll the list with it, so the focused task stays at the same place on screen. That's the quick way through a long list.
+
+Clicking a task also focuses it.
+
+The focus goes away, and your selection stays, when you:
+
+- press Escape;
+- click anywhere outside the focused task;
+- go to another field, button or tab, for example with `/`, or when `o` opens a note. The modals of `v`, `t`, `p`, `h` and `P` keep it, so you can see which task they act on.
 
 ## Selecting tasks
 
-Most actions work on **the selected tasks, or on the cursor task when nothing is selected**. So for one task you don't need to select anything: put the cursor on it and press the key.
+Most actions work on **the selected tasks, or on the focused task when nothing is selected**. So for one task you don't need to select anything: focus it and press the key. With nothing selected and no task focused, they do nothing.
+
+Focus and selection are separate: focusing a task doesn't select it, and dismissing the focus doesn't deselect anything.
 
 | Key | Does |
 |---|---|
-| `x` | Select or deselect the cursor task |
+| `x` | Select or deselect the focused task |
 | Mod+A | Select every task in the list |
-| Escape | Clear the selection |
+| Escape | Dismiss the focus; press it again to clear the selection |
 | Mod+click | Select or deselect a task with the mouse |
 
 The selection survives searching and filtering. If you select a task and then search for something else, it stays selected, and the hint line says so: "3 selected (1 hidden)". Actions still apply to hidden selected tasks, so check the count before you act.
@@ -150,7 +160,7 @@ What moves along:
 - A subtask you move without its parent ends up at the top level.
 - If you select a task and also its subtask, they move once, nested as before.
 
-The tasks are written to the new place first and only then removed from the old one, so they are never lost in between. Afterwards the selection is cleared and the cursor goes to the next task.
+The tasks are written to the new place first and only then removed from the old one, so they are never lost in between. Afterwards the selection is cleared and, if a task had the focus, the focus goes to the next task.
 
 ### Tag (`t`)
 
@@ -195,11 +205,11 @@ Press Enter (or double-click a task) to edit its text in place. The field holds 
 - Empty text isn't saved. To get rid of a task, delete it with `#`.
 - If the task changed in its note while you were typing, nothing is written and your text is put on the clipboard, so you don't lose it.
 
-Enter always edits the cursor task, not the selection.
+Enter always edits the focused task, not the selection.
 
 ### Tick off (Mod+L)
 
-Mod+L ticks the tasks off. They leave the list right away, and the cursor goes to the next task. Ticked by mistake? Mod+Z brings them back.
+Mod+L ticks the tasks off. They leave the list right away, and the focus, if a task had it, goes to the next task. Ticked by mistake? Mod+Z brings them back.
 
 Open subtasks of a task you tick off stay in the list.
 
@@ -213,7 +223,7 @@ Moving a task to another note, or deleting it, takes its block id along or away,
 
 - A task is deleted with its subtasks and notes under it.
 - The notice says what went: "Deleted 2 tasks with 3 subtasks". If hidden selected tasks were deleted too, it says how many: "(1 hidden)".
-- Afterwards the cursor goes to the next task.
+- Afterwards the focus, if a task had it, goes to the next task.
 
 ### Clear today (`c`, `b`)
 
@@ -225,7 +235,7 @@ At the end of the day, or whenever today gets too full, clear it task by task: y
 What they act on:
 
 - **With a selection:** the selected tasks in today. Selected tasks in other notes are left alone and stay selected; the notice counts them ("2 not in today, left alone").
-- **Without a selection:** every open task in today that you can see, except those in Later. So the filters choose what goes: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, they never act on just the cursor task.
+- **Without a selection:** every open task in today that you can see, except those in Later. So the filters choose what goes: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, they never act on just the focused task.
 
 **Later** is the first heading in today called "Later", at any level and in any case (`## Later`, `### later`). "Later vandaag" isn't it. Its section runs to the next heading of the same or a higher level, so its subheadings belong to it. When today has no Later, `b` adds `## Later` at the end of today.
 
@@ -242,7 +252,7 @@ On every platform, the two buttons at the top right of the tab do the same: the 
 
 | Key | Does |
 |---|---|
-| `o` | Open the cursor task's note at its line, in the tab you used last |
+| `o` | Open the focused task's note at its line, in the tab you used last |
 | Mod+Enter | The same, in a new tab |
 
 - A click on a card's title opens that note.
@@ -276,18 +286,18 @@ These keys work while the list has the focus. In the search field and the edit f
 
 | Key | Does |
 |---|---|
-| ↓ / `j`, ↑ / `k` | Next / previous task |
+| ↓ / `j`, ↑ / `k` | Focus the next / previous task (the first, when none has the focus) |
 | → / PageDown, ← / PageUp | One screen down / up |
-| `x` | Select or deselect the cursor task |
+| `x` | Select or deselect the focused task |
 | Mod+A | Select every task in the list |
-| Escape | Clear the selection |
+| Escape | Dismiss the focus, or with no task focused, clear the selection |
 | `v` | Move |
 | `t` | Tag |
 | `p` | Set or remove the project |
 | `#` | Delete |
 | `c` | Move tasks in today to overview |
 | `b` | Move tasks in today to its Later section |
-| Enter | Edit the cursor task's text |
+| Enter | Edit the focused task's text |
 | Mod+L | Tick off |
 | `o` | Open the task's note |
 | Mod+Enter | Open the task's note in a new tab |

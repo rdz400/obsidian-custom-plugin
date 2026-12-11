@@ -1,29 +1,32 @@
 import type { TaskKey } from './cards';
 
 /**
- * The cursor and the selection of the task manager, by task key, so both
+ * The focus and the selection of the task manager, by task key, so both
  * outlive a redraw: after one, `layout` keeps what still exists and puts the
- * cursor back.
+ * focus back.
  *
- * The cursor is one visible task. The selection is any set of tasks, visible
- * or filtered out. A command acts on the selection, or on the cursor task
- * when nothing is selected.
+ * The focus is one visible task, or none: the view opens without it, and
+ * dismissing it (Escape, a click elsewhere, the focus going to another
+ * control) leaves the selection as it is. The selection is any set of tasks,
+ * visible or filtered out. The two are independent: focusing a task never
+ * selects it. A command acts on the selection, or on the focused task when
+ * nothing is selected.
  */
 export class Selection {
-    /** The task under the cursor; undefined while no task is visible. */
-    cursor: TaskKey | undefined = undefined;
+    /** The focused task; undefined while none is, or no task is visible. */
+    focused: TaskKey | undefined = undefined;
     readonly selected = new Set<TaskKey>();
     /** The visible tasks, in list order, as of the last layout. */
     private visible: TaskKey[] = [];
     private visibleSet = new Set<TaskKey>();
-    /** Where the cursor was in `visible`, to fall back on when its task goes. */
-    private cursorIndex = 0;
+    /** Where the focus was in `visible`, to fall back on when its task goes. */
+    private focusIndex = 0;
 
     /**
      * After a redraw: `visible` are the task lines in order, `exists` tells
      * whether a task is still in its note. Selected tasks that are gone drop
-     * out; the cursor stays on its task, or else goes to the task now at its
-     * old place, or the last one.
+     * out. The focus stays on its task, or else goes to the task now at its
+     * old place, or the last one; without a focus there is still none.
      */
     layout(visible: readonly TaskKey[], exists: (key: TaskKey) => boolean): void {
         for (const key of [...this.selected]) {
@@ -31,27 +34,46 @@ export class Selection {
         }
         this.visible = [...visible];
         this.visibleSet = new Set(visible);
-        if (this.cursor !== undefined && this.visibleSet.has(this.cursor)) {
-            this.cursorIndex = this.visible.indexOf(this.cursor);
+        if (this.focused === undefined) return;
+        if (this.visibleSet.has(this.focused)) {
+            this.focusIndex = this.visible.indexOf(this.focused);
             return;
         }
-        this.cursorIndex = Math.max(0, Math.min(this.cursorIndex, this.visible.length - 1));
-        this.cursor = this.visible[this.cursorIndex];
+        this.focusIndex = Math.max(0, Math.min(this.focusIndex, this.visible.length - 1));
+        this.focused = this.visible[this.focusIndex];
     }
 
-    /** Move the cursor `delta` tasks down (or up), stopping at either end. */
+    /**
+     * Move the focus `delta` tasks down (or up), stopping at either end.
+     * Without a focus, either way goes to the first task.
+     */
     move(delta: number): void {
         if (this.visible.length === 0) return;
-        const index = this.cursor === undefined ? -1 : this.visible.indexOf(this.cursor);
+        const index = this.focused === undefined ? -1 : this.visible.indexOf(this.focused);
         const next = index < 0 ? 0 : Math.max(0, Math.min(this.visible.length - 1, index + delta));
-        this.setCursor(this.visible[next]!);
+        this.setFocus(this.visible[next]!);
     }
 
-    /** Put the cursor on `key`, a visible task. */
-    setCursor(key: TaskKey): void {
+    /** Focus `key`, a visible task. */
+    setFocus(key: TaskKey): void {
         if (!this.visibleSet.has(key)) return;
-        this.cursor = key;
-        this.cursorIndex = this.visible.indexOf(key);
+        this.focused = key;
+        this.focusIndex = this.visible.indexOf(key);
+    }
+
+    /**
+     * After the focused task moved away: focus `key` instead, the task that
+     * followed it. Without a focus there is still none.
+     */
+    refocus(key: TaskKey): void {
+        if (this.focused !== undefined) this.setFocus(key);
+    }
+
+    /** Dismiss the focus, leaving the selection as it is; false when nothing had it. */
+    clearFocus(): boolean {
+        const had = this.focused !== undefined;
+        this.focused = undefined;
+        return had;
     }
 
     /** Select `key`, or deselect it when it is selected. */
@@ -79,12 +101,12 @@ export class Selection {
 
     /**
      * Give a task the key it has after the view changed its line, so it stays
-     * selected and under the cursor before the note is read again.
+     * selected and focused before the note is read again.
      */
     rekey(from: TaskKey, to: TaskKey): void {
         if (from === to) return;
         if (this.selected.delete(from)) this.selected.add(to);
-        if (this.cursor === from) this.cursor = to;
+        if (this.focused === from) this.focused = to;
         const index = this.visible.indexOf(from);
         if (index >= 0) {
             this.visible[index] = to;
@@ -95,15 +117,15 @@ export class Selection {
 
     /**
      * What a command acts on: the selection, in the order `rank` gives (the
-     * list order, hidden tasks included), or the cursor task when nothing is
+     * list order, hidden tasks included), or the focused task when nothing is
      * selected. Empty when there is neither.
      */
     targets(rank: (key: TaskKey) => number): TaskKey[] {
         if (this.selected.size > 0) return [...this.selected].sort((a, b) => rank(a) - rank(b));
-        return this.cursor === undefined ? [] : [this.cursor];
+        return this.focused === undefined ? [] : [this.focused];
     }
 
-    /** The visible task after the last of `keys`, for the cursor once they have moved away. */
+    /** The visible task after the last of `keys`, for the focus once they have moved away. */
     after(keys: readonly TaskKey[]): TaskKey | undefined {
         const moving = new Set(keys);
         const first = this.visible.findIndex((key) => moving.has(key));

@@ -12,7 +12,7 @@ import type { Selection } from './selection';
 
 /**
  * The task manager's list element and its rows by task key: drawing the
- * cards with the cursor row kept where it was on screen, marking the cursor
+ * cards with the focused row kept where it was on screen, marking the focus
  * and the selection, and following a task whose line the view changed.
  */
 export class TaskList {
@@ -46,8 +46,8 @@ export class TaskList {
 
     /**
      * Draw `cards`, or `empty` when there are none, then let `layout` place
-     * the cursor; when it stays on the same task, so does its row on screen.
-     * Marking the cursor and selection is left to `paint`.
+     * the focus; when it stays on the same task, so does its row on screen.
+     * Marking the focus and selection is left to `paint`.
      */
     draw(
         cards: readonly Card[],
@@ -58,7 +58,7 @@ export class TaskList {
         selection: Selection,
         layout: () => void,
     ): void {
-        const before = selection.cursor;
+        const before = selection.focused;
         const anchor = before === undefined ? undefined : this.rows.get(before);
         const offset = anchor ? anchor.offsetTop - this.el.scrollTop : undefined;
 
@@ -70,14 +70,14 @@ export class TaskList {
         }
 
         layout();
-        const cursor = selection.cursor === undefined ? undefined : this.rows.get(selection.cursor);
-        if (cursor && offset !== undefined && selection.cursor === before) {
-            this.el.scrollTop = cursor.offsetTop - offset;
+        const focused = selection.focused === undefined ? undefined : this.rows.get(selection.focused);
+        if (focused && offset !== undefined && selection.focused === before) {
+            this.el.scrollTop = focused.offsetTop - offset;
         }
     }
 
     paint(selection: Selection): void {
-        paintRows(this.el, this.rows, selection.cursor, selection.selected);
+        paintRows(this.el, this.rows, selection.focused, selection.selected);
     }
 
     /** The row of `key`, if it is visible. */
@@ -91,15 +91,16 @@ export class TaskList {
     }
 
     /**
-     * The task line a page below (`direction` 1) or above (-1) the cursor's,
-     * scrolling the list along by as much, so the cursor keeps its place on
-     * screen wherever the list can scroll that far. A page is the list's
-     * visible height less one row. Past either end, the last or first task.
+     * The task line a page below (`direction` 1) or above (-1) the focused
+     * one, scrolling the list along by as much, so the focus keeps its place
+     * on screen wherever the list can scroll that far. A page is the list's
+     * visible height less one row. Past either end, the last or first task;
+     * without a focus, the first task.
      */
-    page(cursor: TaskKey | undefined, direction: 1 | -1): TaskKey | undefined {
+    page(focused: TaskKey | undefined, direction: 1 | -1): TaskKey | undefined {
         const rows = [...this.rows];
         if (rows.length === 0) return undefined;
-        const current = this.row(cursor);
+        const current = this.row(focused);
         if (!current) return rows[0]![0];
         const step = this.el.clientHeight - current.offsetHeight;
         const target = current.offsetTop + direction * step;
