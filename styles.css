@@ -1111,13 +1111,12 @@ body {
  * the tasks, in the text colour and bold, drawn as the vault's kleur snippet
  * draws a heading: a tab on a fill of its own, with a 3px rule on the left in
  * the primary colour, so the sections stand out when you scan the list.
- * Square corners. A little room around it, and a gap at
- * the right, make it a tab rather than a band, which tells it apart from a
- * selected task (a full-width tint with the same bar). The text lines up
- * with the tasks'.
+ * Square corners, and the full width of the card. A little room above and
+ * below sets it apart from the tasks and from a selected task (a tint with
+ * the same kind of bar, in normal weight). The text lines up with the tasks'.
  */
 .ronald-task-manager-heading {
-    margin: 4px 6px 4px 0;
+    margin: 4px 0;
     padding: 5px 12px 5px calc(12px - var(--ronald-heading-rule));
     border-left: var(--ronald-heading-rule) solid var(--ant-primary, var(--color-accent));
     --ronald-heading-rule: var(--ant-rule-width, 3px);
@@ -1127,8 +1126,12 @@ body {
     color: var(--text-normal);
 }
 
-/* Two headings in a row: the gap of the first is enough. */
-.ronald-task-manager-heading + .ronald-task-manager-heading {
+/*
+ * Two headings in a row: the gap of the first is enough. The first row of a
+ * card: right under the card's top line, without a strip of card above it.
+ */
+.ronald-task-manager-heading + .ronald-task-manager-heading,
+.ronald-task-manager-heading:first-child {
     margin-top: 0;
 }
 
