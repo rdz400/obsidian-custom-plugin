@@ -1091,51 +1091,45 @@ body {
     background: var(--background-secondary);
 }
 
+/* Some room above and below, so a list of tasks doesn't read as a wall of text. */
 .ronald-task-manager-task {
-    position: relative;
     display: flex;
     align-items: center;
-    /* A step in from the headings, so those have the left edge to themselves. */
-    padding: 4px 12px 4px var(--ronald-task-inset);
-    --ronald-task-inset: 20px;
+    padding: 7px 12px;
     font-size: var(--font-ui-medium);
     scroll-margin-top: 3em;
     scroll-margin-bottom: 1em;
 }
 
-/*
- * Between one task and the next, a rule from where the text starts. Drawn on the row, as a border can't be
- * inset.
- */
-.ronald-task-manager-task + .ronald-task-manager-task::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: var(--ronald-task-inset);
-    right: 0;
+/* Between one task and the next, a line. */
+.ronald-task-manager-task + .ronald-task-manager-task {
     border-top: var(--border-width) solid var(--ronald-border);
 }
 
 /*
  * A heading of the note: structure, not something to select. As large as
- * the tasks, in the text colour and bold, on a fill of its own, so the
- * sections stand out when you scan the list. The fill is a warm, deeper
- * surface. No left rule: the selection has it.
+ * the tasks, in the text colour and bold, drawn as the vault's kleur snippet
+ * draws a heading: a tab on a fill of its own, with a 3px rule on the left in
+ * the primary colour, so the sections stand out when you scan the list.
+ * Square corners. A little room around it, and a gap at
+ * the right, make it a tab rather than a band, which tells it apart from a
+ * selected task (a full-width tint with the same bar). The text lines up
+ * with the tasks'.
  */
 .ronald-task-manager-heading {
-    padding: 5px 12px;
+    margin: 4px 6px 4px 0;
+    padding: 5px 12px 5px calc(12px - var(--ronald-heading-rule));
+    border-left: var(--ronald-heading-rule) solid var(--ant-primary, var(--color-accent));
+    --ronald-heading-rule: var(--ant-rule-width, 3px);
     background: var(--background-secondary-alt);
     font-size: var(--font-ui-medium);
     font-weight: var(--font-bold);
     color: var(--text-normal);
 }
 
-/*
- * Two headings in a row would run together into one block, so a rule between
- * them. Under a task there is none: the fill starts there already.
- */
+/* Two headings in a row: the gap of the first is enough. */
 .ronald-task-manager-heading + .ronald-task-manager-heading {
-    border-top: var(--border-width) solid var(--background-modifier-border-hover);
+    margin-top: 0;
 }
 
 /* A click filters on the heading; the one filtered on is in the accent colour. */
@@ -1418,7 +1412,6 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 }
 
 .is-mobile .ronald-task-manager-task {
-    padding-block: 5px;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;

@@ -54,7 +54,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 - **Cards.** One card per task note that has open tasks, or headings (see **Heading lines**). Each card has the note's name above it, or its GTD role with an icon (today, overview, inbox, someday). The GTD notes come first, then the other task notes by name, the same order as **Search tasks**.
 - **Task lines.** A task's text, with links in place, and its tags as pills on the right. A subtask starts with an arrow and is set in by its depth.
 - **Own and inherited tags.** A normal pill is a tag on the task's own line. A faint pill is a tag the task inherits from a parent. You can remove only own tags here; to remove an inherited tag, remove it from the parent.
-- **Heading lines.** The headings of the note, in bold on a darker band, with the tasks a small step further in, so you can see at a glance which section a task is in.
+- **Heading lines.** The headings of the note, in bold on a darker tab with a coloured mark on the left, as the `kleur` snippet shows headings in a note, so you can see at a glance which section a task is in.
   - **Without a filter**, every heading shows, also one with no open tasks under it. You see the whole structure of your notes, and a note with headings but no tasks gets a card too. The GTD chips don't count as a filter here: with only `a` on, you see all of today's headings.
   - **With a search, a tag chip or the heading filter**, only headings with tasks in the list show.
   - Press **`e`** to hide the headings without tasks, and again to show them. The task manager remembers it.
