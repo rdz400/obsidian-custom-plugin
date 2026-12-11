@@ -1,35 +1,27 @@
-import { ItemView, MarkdownView, Platform, TAbstractFile, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { ItemView, Platform, TFile, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
-import { isTaskNote } from '../../shared/tasknotes';
 import { wantsNewTab } from '../../shared/ui/openfile';
 import type { ProjectSource } from '../projectlinks';
 import { editableBody, type TaskItem } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
-import {
-    buildCards,
-    headingName,
-    type KeyedTask,
-    listedTasks,
-    listedUnder,
-    type Narrowing,
-    type TaskKey,
-} from './cards';
-import { headingChoices, projectChoices } from './choices';
+import { buildCards, type KeyedTask, listedTasks, listedUnder, type Narrowing, type TaskKey } from './cards';
+import { wireCatchUp } from './catchup';
 import { clear, type CommandView, openMove, openProject, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState, type ViewState } from './header';
-import { HeadingModal } from './headingmodal';
 import { managerScope } from './keys';
 import { TaskList } from './list';
+import { headingClicked, type NarrowingView, pickHeading, pickProject, projectClicked } from './narrowing';
 import { openNoteAt } from './opennote';
-import { ProjectFilterModal } from './projectmodal';
-import { NO_PROJECTS, type ProjectLookup, projectName, type ProjectRef } from './projects';
-import { type HeadingLine, renderHint } from './render';
+import { wirePointer } from './pointer';
+import { projectLookup, watchProjects } from './projectnotes';
+import type { ProjectLookup } from './projects';
+import { renderHint } from './render';
 import { Selection } from './selection';
 import { TaskNoteStore } from './store';
-import { FloatingBar, wireClicks, wireLongPress } from './touch';
+import { FloatingBar } from './touch';
 import { UndoStack } from './undo';
 
 export const TASK_MANAGER_VIEW = 'ronald-task-manager';
@@ -55,13 +47,14 @@ export class TaskManagerView extends ItemView {
     /** Whether every heading shows while the list is unfiltered. */
     private emptyHeadings = true;
     private pendingEmptyHeadings: boolean | undefined;
-    private catchingUp = false;
     /** Tasks the view changed, under their new key, until the store reads them. */
     private readonly changed = new Map<TaskKey, TaskItem>();
     private readonly host: ActionHost;
     private readonly commands: CommandView;
     private header!: FilterHeader;
     private list!: TaskList;
+    /** What the heading and project filters see of the view. */
+    private filterView!: NarrowingView;
     private hintEl: HTMLElement | undefined;
     private bar: FloatingBar | undefined;
     private undoEl!: HTMLElement;
@@ -106,7 +99,7 @@ export class TaskManagerView extends ItemView {
             visible: () => this.list.visible(),
             paint: () => this.paint(),
             projects,
-            lookup: () => this.lookup(),
+            lookup: () => projectLookup(this.app, projects),
             lastProject: undefined,
         };
     }
@@ -139,7 +132,6 @@ export class TaskManagerView extends ItemView {
                 remove: () => void remove(this.commands),
                 clear: () => this.clearSelection(),
             });
-            wireLongPress(this, this.list.el, (row) => this.longPress(row));
         } else {
             this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
         }
@@ -149,10 +141,18 @@ export class TaskManagerView extends ItemView {
         this.addAction('arrow-down-to-line', 'Move today to Later (b)', () => void clear(this.commands, 'later'));
         this.addAction('sunset', 'Move today to overview (c)', () => void clear(this.commands, 'overview'));
         this.filtersEl = this.addAction('filter-x', 'Clear filters (0)', () => this.header.clearFilters());
-        this.wireClicks();
-        this.wireDismiss();
-        this.wireCatchUp();
-        this.wireProjects();
+        this.filterView = {
+            app: this.app,
+            header: this.header,
+            list: this.list,
+            projects: this.projects,
+            editing: () => this.editing,
+            snapshots: () => this.store.snapshots(),
+            tickedKeys: () => this.tickedKeys(),
+            narrowing: () => this.narrowing(),
+            openAt: (file, line, newTab) => this.openAt(file, line, newTab),
+        };
+        this.wire();
 
         this.scope = managerScope(this.app, this.header.search.inputEl, {
             moveFocus: (delta) => this.moveFocus(delta),
@@ -163,10 +163,10 @@ export class TaskManagerView extends ItemView {
             move: () => openMove(this.commands),
             tag: () => openTag(this.commands),
             project: () => openProject(this.commands),
-            projectFilter: () => this.pickProject(),
+            projectFilter: () => pickProject(this.filterView),
             remove: () => void remove(this.commands),
             clear: (to) => void clear(this.commands, to),
-            heading: () => this.pickHeading(),
+            heading: () => pickHeading(this.filterView),
             edit: () => this.startEdit(),
             tick: () => void tick(this.commands),
             open: (newTab) => this.openFocusedTask(newTab),
@@ -219,6 +219,28 @@ export class TaskManagerView extends ItemView {
             this.pendingEmptyHeadings = emptyHeadings;
         }
         await super.setState(state, result);
+    }
+
+    /**
+     * Mouse and touch on the list (pointer.ts), and what keeps the list in
+     * step beyond the task notes' own changes: typing not saved yet
+     * (catchup.ts) and project notes (projectnotes.ts).
+     */
+    private wire(): void {
+        const folder = () => this.plugin.settings.taskFolder;
+        wirePointer(this, this.contentEl.doc, {
+            app: this.app,
+            leaf: this.leaf,
+            list: this.list,
+            selection: this.selection,
+            editing: () => this.editing,
+            paint: () => this.paint(),
+            startEdit: () => this.startEdit(),
+            taskOf: (key) => this.taskOf(key),
+            openAt: (file, line, newTab) => this.openAt(file, line, newTab),
+        });
+        wireCatchUp(this, this.app, this.leaf, this.list.el, folder);
+        watchProjects(this, this.app, this.projects, folder, () => this.projectPaths, () => this.schedule(false));
     }
 
     /** Put the list in focus, as the command does for a view already open. */
@@ -275,28 +297,8 @@ export class TaskManagerView extends ItemView {
         this.render();
     }
 
-    /**
-     * Which project a link goes to: through the metadata cache, to a note the
-     * projects feature calls a project. Each call starts a memo of its own,
-     * so a note that becomes a project or stops being one counts at the next
-     * draw. Without the projects feature, no link is a project.
-     */
-    private lookup(): ProjectLookup {
-        const source = this.projects;
-        if (!source) return NO_PROJECTS;
-        const memo = new Map<string, ProjectRef | undefined>();
-        return (link, from) => {
-            const id = `${from}\n${link}`;
-            if (memo.has(id)) return memo.get(id);
-            const file = this.app.metadataCache.getFirstLinkpathDest(link, from);
-            const ref = file && source.isProject(file) ? { path: file.path, name: file.basename } : undefined;
-            memo.set(id, ref);
-            return ref;
-        };
-    }
-
     /** The heading and project filters, and `lookup` to tell projects by. */
-    private narrowing(lookup: ProjectLookup = this.lookup()): Narrowing {
+    private narrowing(lookup: ProjectLookup = projectLookup(this.app, this.projects)): Narrowing {
         return { heading: this.header.headingFilter, project: this.header.projectFilter, projects: lookup };
     }
 
@@ -304,7 +306,7 @@ export class TaskManagerView extends ItemView {
     private render(): void {
         if (!this.ready || this.editing) return;
         const notes = this.store.snapshots();
-        const lookup = this.lookup();
+        const lookup = projectLookup(this.app, this.projects);
         const narrowing = this.narrowing(lookup);
         const ticked = this.tickedKeys();
         const listed = notes.flatMap((note) => listedTasks(note, ticked));
@@ -327,8 +329,8 @@ export class TaskManagerView extends ItemView {
             cards,
             empty,
             (file, line, event) => this.openAt(file, line, wantsNewTab(event)),
-            (line, event) => this.headingClicked(line, event),
-            (project, event) => this.projectClicked(project, event),
+            (heading, event) => headingClicked(this.filterView, heading, event),
+            (project, event) => projectClicked(this.filterView, project, event),
             this.selection,
             () => this.selection.layout(this.list.visible(), (key) => this.taskOf(key) !== undefined),
         );
@@ -378,11 +380,6 @@ export class TaskManagerView extends ItemView {
         });
     }
 
-    /** Dismiss the focus, leaving the selection as it is. */
-    private dismissFocus(): void {
-        if (this.selection.clearFocus()) this.paint();
-    }
-
     /** The task with `key`: as the store read it, or as the view last changed it. */
     private taskOf(key: TaskKey): TaskItem | undefined {
         return this.store.task(key) ?? this.changed.get(key);
@@ -429,83 +426,6 @@ export class TaskManagerView extends ItemView {
         });
     }
 
-    /** Ask which heading to filter on; "All headings" clears the filter. */
-    private pickHeading(): void {
-        const choices = headingChoices(this.store.snapshots(), this.header.filter(), this.tickedKeys(), this.narrowing());
-        const active = this.header.headingFilter !== undefined;
-        new HeadingModal(this.app, choices, active, (heading) => this.header.setHeading(heading)).open();
-    }
-
-    /** Ask which project to filter on, or on the tasks without one; "All projects" clears the filter. */
-    private pickProject(): void {
-        const source = this.projects;
-        if (!source) return;
-        const open = new Set(source.active().map((file) => file.path));
-        const choices = projectChoices(
-            this.store.snapshots(),
-            this.header.filter(),
-            this.tickedKeys(),
-            this.narrowing(),
-            (ref) => open.has(ref.path),
-        );
-        const active = this.header.projectFilter !== undefined;
-        new ProjectFilterModal(this.app, choices, active, (filter) => this.header.setProject(filter)).open();
-    }
-
-    /**
-     * A click on a project below a task filters on it, or clears the filter
-     * when it is the project filtered on; Mod+click opens the project.
-     */
-    private projectClicked(project: ProjectRef, event: MouseEvent): void {
-        if (this.editing) return;
-        if (!Platform.isMobile && (event.metaKey || event.ctrlKey)) {
-            const file = this.app.vault.getFileByPath(project.path);
-            if (file) this.openAt(file, undefined, false);
-            return;
-        }
-        const active = this.header.projectFilter;
-        const same = active?.kind === 'project' && projectName(active.name) === projectName(project.name);
-        this.header.setProject(same ? undefined : { kind: 'project', name: project.name });
-        if (!Platform.isMobile) this.list.el.focus();
-    }
-
-    /**
-     * Draw again when a note that is a project, or was one at the last
-     * draw, changes or goes: whether a link is a project is read from it
-     * (§4.5 W11). A rename reloads the whole list already.
-     */
-    private wireProjects(): void {
-        const source = this.projects;
-        if (!source) return;
-        const folder = () => this.plugin.settings.taskFolder;
-        this.registerEvent(
-            this.app.metadataCache.on('changed', (file) => {
-                if (isTaskNote(file, folder())) return;
-                if (this.projectPaths.has(file.path) || source.isProject(file)) this.schedule(false);
-            }),
-        );
-        this.registerEvent(
-            this.app.vault.on('delete', (file: TAbstractFile) => {
-                if (this.projectPaths.has(file.path)) this.schedule(false);
-            }),
-        );
-    }
-
-    /**
-     * A click on a heading line filters on it, or clears the filter when it
-     * is the heading filtered on; Mod+click opens the note there.
-     */
-    private headingClicked(heading: HeadingLine, event: MouseEvent): void {
-        if (this.editing) return;
-        if (!Platform.isMobile && (event.metaKey || event.ctrlKey)) {
-            return this.openAt(heading.file, heading.line, false);
-        }
-        const active = this.header.headingFilter;
-        const same = active !== undefined && headingName(active) === headingName(heading.text);
-        this.header.setHeading(same ? undefined : heading.text);
-        this.list.el.focus();
-    }
-
     /** Open `file` at `line`: in a new tab, or in the tab used last other than this one. */
     private openAt(file: TFile, line: number | undefined, newTab: boolean): void {
         openNoteAt(this.app, file, line, {
@@ -521,95 +441,6 @@ export class TaskManagerView extends ItemView {
         if (task) this.openAt(task.file, task.line, newTab);
     }
 
-    /**
-     * A click focuses a task, Mod+click selects it too, a double click edits
-     * it. On the phone a tap selects or deselects the task without focusing
-     * it, so no focus ring shows there; a long press opens it.
-     */
-    private wireClicks(): void {
-        wireClicks(this, this.list.el, {
-            keyOf: (row) => this.list.keyOf(row),
-            click: (key, event) => {
-                if (this.editing) return;
-                if (Platform.isMobile) return this.toggleSelected(key);
-                this.selection.setFocus(key);
-                if (event.metaKey || event.ctrlKey) this.selection.toggle(key);
-                this.list.el.focus();
-                this.paint();
-            },
-            doubleClick: (_key, event) => {
-                if (Platform.isMobile) return;
-                event.preventDefault();
-                this.startEdit();
-            },
-        });
-    }
-
-    /**
-     * The focus is dismissed, the selection kept, by a press anywhere but on
-     * the focused row (a press on another task focuses that one instead), and
-     * by the keyboard focus going from the list to another element: the
-     * search field, a chip, a header action, or another pane. That includes
-     * leaving the view, as `o` does (a design decision, spec §2.4). Not
-     * dismissed by a modal or menu the view opens, which act on the focused
-     * task, by the edit field in its row, by the list's scrollbar, or by
-     * switching to another app, which moves the focus nowhere in it.
-     */
-    private wireDismiss(): void {
-        const kept = (target: EventTarget | null) => {
-            if (!(target instanceof Node)) return false;
-            if (this.list.row(this.selection.focused)?.contains(target)) return true;
-            const el = target.nodeType === Node.ELEMENT_NODE ? (target as Element) : target.parentElement;
-            return el?.closest('.modal-container, .menu, .notice-container') != null;
-        };
-        this.registerDomEvent(this.contentEl.doc, 'pointerdown', (event) => {
-            const list = this.list.el;
-            const onScrollbar = event.target === list && event.offsetX >= list.clientWidth;
-            if (!kept(event.target) && !onScrollbar) this.dismissFocus();
-        });
-        this.registerDomEvent(this.list.el, 'focusout', (event) => {
-            const to = event.relatedTarget;
-            if (to instanceof Node && !this.list.el.contains(to) && !kept(to)) this.dismissFocus();
-        });
-    }
-
-    /**
-     * Catch up on typing not saved yet: when the view comes to the front, or
-     * its list gets the focus, every editor of a task note whose text isn't
-     * on disk yet is saved, so the list shows what the notes hold (§4.5).
-     */
-    private wireCatchUp(): void {
-        this.registerEvent(
-            this.app.workspace.on('active-leaf-change', (leaf) => {
-                if (leaf === this.leaf) void this.catchUp();
-            }),
-        );
-        this.registerDomEvent(this.list.el, 'focus', () => void this.catchUp());
-    }
-
-    private async catchUp(): Promise<void> {
-        if (this.catchingUp) return;
-        this.catchingUp = true;
-        try {
-            const folder = this.plugin.settings.taskFolder;
-            for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
-                const view = leaf.view;
-                if (!(view instanceof MarkdownView) || !view.file || !isTaskNote(view.file, folder)) continue;
-                if (view.editor.getValue() !== (await this.app.vault.cachedRead(view.file))) await view.save();
-            }
-        } finally {
-            this.catchingUp = false;
-        }
-    }
-
-    /** A long press on the phone opens the task's note at its line, or the note at a heading. */
-    private longPress(row: HTMLElement): void {
-        const heading = this.list.headingOf(row);
-        if (heading) return this.openAt(heading.file, heading.line, false);
-        const key = this.list.keyOf(row);
-        const task = key === undefined ? undefined : this.taskOf(key);
-        if (task) this.openAt(task.file, task.line, false);
-    }
 }
 
 /** Mark a header action enabled or disabled, for the eye and for screen readers. */

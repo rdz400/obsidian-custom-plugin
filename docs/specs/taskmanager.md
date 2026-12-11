@@ -113,7 +113,7 @@ From top to bottom:
   - **Escape.** With no task focused, Escape clears the selection instead, so each press takes off one layer: first the focus, then the selection.
   - **A press outside the focused row**, with the mouse or a finger: elsewhere in the list (a heading line, the empty part), the header, another pane. A press on another task line focuses that one instead. A press on the focused row itself, its project line included, keeps it. So does a press in a modal or menu, on a notice, or on the list's scrollbar.
   - **The keyboard focus moving from the list to another element**: the search field (`/` or a click), a chip, a header action, another tab or pane. It stays for a modal the view opens (`v`, `t`, `p`, `h`, `P`), which acts on the focused task and shows it behind; for the edit field in the focused row (§2.9); and when you switch to another app, which moves the keyboard focus nowhere inside Obsidian.
-- **Design decision (0.7): leaving the view dismisses the focus.** Opening a note with `o`, switching to another tab, or clicking into an editor dismisses it. Back in the view, no task is focused and ↓ starts at the first task again. This follows the rule "moving focus to another interactive element dismisses it" to the letter. The alternative was to keep the focus while the keyboard focus is outside the view, and dismiss it only for elements inside the view (the search field, a chip, a header action); that is close to how the cursor behaved until 0.6, when the keys went on where they left off. To change to it: in `wireDismiss` in `view.ts`, dismiss on `focusout` only when the new element is inside the view (`this.contentEl.contains(to)`), and on `pointerdown` only for targets inside the view; then update this paragraph, §8, criterion 99 and `docs/taskmanager.md`.
+- **Design decision (0.7): leaving the view dismisses the focus.** Opening a note with `o`, switching to another tab, or clicking into an editor dismisses it. Back in the view, no task is focused and ↓ starts at the first task again. This follows the rule "moving focus to another interactive element dismisses it" to the letter. The alternative was to keep the focus while the keyboard focus is outside the view, and dismiss it only for elements inside the view (the search field, a chip, a header action); that is close to how the cursor behaved until 0.6, when the keys went on where they left off. To change to it: in `wireDismiss` in `pointer.ts`, dismiss on `focusout` only when the new element is inside the view (pass it the view's `contentEl` and test `contains(to)`), on `pointerdown` only for targets inside the view, and drop the `active-leaf-change` handler; then update this paragraph, §8, criterion 99 and `docs/taskmanager.md`.
 - The **selection** is any set of tasks, marked with an accent bar on the left and a light accent tint. Following the compact-UI preference, there is one cue per state and no checkboxes.
 - **Focus and selection are independent.** Focusing a task never selects it, and dismissing the focus never deselects one. A selected focused row shows both cues: the tint and bar of the selection, and the ring, which is drawn apart from them so it never hides them.
 - A command (`v`, `t`, `p`, `#`, Mod+L) acts on **the selection, or the focused task when nothing is selected**; with neither, it does nothing. Enter, `x` and `o` always act on the focused task, and do nothing without one.
@@ -943,7 +943,7 @@ function projectOrder(open: readonly ProjectRef[], counts: ReadonlyMap<string, n
                                 ▼
  ┌────────────┐  ┌──────────────────────────────────────────┐
  │selection.ts│◀▶│ view.ts      ItemView: layout, focus,    │──▶ render.ts (DOM)
- │ (pure)     │  │              keys (Scope), state, undo UI│──▶ touch.ts  (long press, bar)
+ │ (pure)     │  │              keys (Scope), state, undo UI│──▶ pointer.ts, touch.ts (clicks, long press, bar)
  └────────────┘  └──────────────┬───────────────────────────┘
                                 ▼  actions
           ┌─────────────────────┼──────────────────────┐
@@ -963,6 +963,13 @@ src/tasks/manager/
                   command, ribbon icon, URI; openTaskManager
   view.ts         TaskManagerView extends ItemView: builds the layout, wires store,
                   header, keys, render scheduling, getState/setState
+  pointer.ts      clicks and taps on task lines, the long press, dismissing
+                  the focus (0.7)
+  narrowing.ts    the heading and project filters set from h, P and clicks (0.7)
+  projectnotes.ts projectLookup, and drawing again when a project note
+                  changes (0.6, out of view.ts in 0.7)
+  catchup.ts      saving unsaved editors of task notes on focus (0.5, out of
+                  view.ts in 0.7)
   header.ts       FilterHeader: the search field, both chip rows, the heading chip,
                   the view state
   list.ts         TaskList: the list element, rows by key, scroll anchoring, paging
@@ -1016,7 +1023,7 @@ src/tasks/manager/
 | `movetasks.ts`, `deletetasks.ts` | The block-link part of the notice, for notes other than the target. |
 | `store.ts` | Tells the view which note it rebuilt, so `ticked` can be dropped per note. |
 
-About 250 lines a file is a guideline (AGENTS.md), not a rule: a file is split when it holds more than one responsibility, not to get under a count. `view.ts` (about 375 lines) holds layout and wiring only, and stays whole.
+About 250 lines a file is a guideline (AGENTS.md), not a rule: a file is split when it holds more than one responsibility, not to get under a count. `view.ts` held layout and wiring only and stayed whole at about 375 lines; by 0.7 it had grown past 600 with mouse and touch handling, the filter pickers, project notes and catch-up, which each went to a file of their own (`pointer.ts`, `narrowing.ts`, `projectnotes.ts`, `catchup.ts`). What is left, about 450 lines, is one thing: the view's lifecycle and state, its drawing, and the small steps the keys call.
 
 Changes outside the folder:
 
@@ -1093,7 +1100,7 @@ export class TaskManagerView extends ItemView {
 - **`#`:** registered in the scope once for the key `#` with any modifiers (`null`), since most layouts need Shift for it, or Alt. The handler lets the key through when Mod, Ctrl or Meta is held, so the app keeps those chords.
 - **State:** `setState` before `onOpen` has loaded the store keeps the state until it has; on an open view it sets the header and redraws, which the URI needs (§2.12). `openTaskManager` in `index.ts` gives a new view its state through `setViewState`, and an open one through `setState`.
 - **Paging:** →/← and PageDown/PageUp are list keys. `TaskList.page` takes the task line nearest one page (the visible height less a row) below or above the focused one's, and scrolls the list by as much as the focus moved, so the focused task keeps its place on screen. The focus always moves a whole page, also where the list can scroll less than that. With no task focused, it gives the first task.
-- **Focus:** the list container has `tabindex="0"` and keeps the keyboard focus. The focused task is drawn by the view (`is-focused` plus `aria-activedescendant`), not by moving DOM focus row by row. `Selection.focused` is undefined while no task has the focus. `wireDismiss` in `view.ts` dismisses it (0.7, §2.4): a `pointerdown` on the view's document outside the focused row, and a `focusout` of the list to an element outside it; modals, menus and notices are left out, and so is a `focusout` with no new element (another app) and a press on the list's scrollbar.
+- **Focus:** the list container has `tabindex="0"` and keeps the keyboard focus. The focused task is drawn by the view (`is-focused` plus `aria-activedescendant`), not by moving DOM focus row by row. `Selection.focused` is undefined while no task has the focus. `wireDismiss` in `pointer.ts` dismisses it (0.7, §2.4): a `pointerdown` on the view's document outside the focused row, and a `focusout` of the list to an element outside it, and another leaf becoming active (a tab hidden behind another loses the keyboard focus without a `focusout` that says where it went); modals, menus and notices are left out, and so is a `focusout` with no new element (another app) and a press on the list's scrollbar.
 - **Header actions:** `this.addAction('undo-2', 'Undo', …)`, marked disabled (`is-disabled`, `aria-disabled`) while the stack is empty. 0.4 adds `sunset` ("Move today to overview (c)") and `arrow-down-to-line` ("Move today to Later (b)"), always enabled: with nothing to move, the notice says so. 0.5 adds `filter-x` ("Clear filters (0)"), left of `sunset`, disabled like undo while no filter is set.
 
 ### 6.4 Shared filter
@@ -1538,9 +1545,10 @@ Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
 
 1. **Selection, pure.** `focused` in place of `cursor`, none after `layout`, `clearFocus`, `refocus`, with tests. *Deliverable:* criterion 102.
 2. **Keys and clicks.** Escape in two layers, ↓ from the search field, the phone's tap without focus, `refocus` in `commands.ts`. *Deliverable:* criteria 95, 96, 101.
-3. **Dismissing.** `wireDismiss` in `view.ts`. *Deliverable:* criteria 97–99.
+3. **Dismissing.** `wireDismiss`, now in `pointer.ts`. *Deliverable:* criteria 97–99.
 4. **Look.** The ring in `styles.css`, `is-focused` in place of `is-cursor`. *Deliverable:* criterion 100.
 5. **Documentation.** The overview in `manager/index.ts`, `docs/taskmanager.md` and this spec, with the design decision in §2.4.
+6. **Splitting `view.ts`** without a change in behaviour: `pointer.ts`, `narrowing.ts`, `projectnotes.ts` and `catchup.ts` (§6.2). *Deliverable:* criteria 95–99 again in the TestVault.
 
 ### 13.0a Version 0.6 (done)
 

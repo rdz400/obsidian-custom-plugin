@@ -104,7 +104,11 @@
  *
  * Where the code is
  * -----------------
- * - view.ts        the view: layout, drawing, focus and selection, wiring
+ * - view.ts        the view: layout, state, drawing, focus and selection, wiring
+ * - pointer.ts     clicks and taps on task lines, the long press, dismissing the focus
+ * - narrowing.ts   setting the heading and project filters: h, P and clicks
+ * - projectnotes.ts which links are projects; redrawing when a project note changes
+ * - catchup.ts     saving editors of task notes when the view gets the focus
  * - header.ts      the search field and chips, and what is kept of them on restart
  * - list.ts        the list element, its rows by task key, and paging
  * - keys.ts        the keys
