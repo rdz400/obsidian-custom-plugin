@@ -18,8 +18,10 @@ function findKlaarNote(app: App): TFile | null {
 }
 
 /**
- * Move every closed task (done `[x]` or cancelled `[-]`) to the note named
- * "klaar", under a heading for today.
+ * Move every closed task (done `[x]` or cancelled `[-]`) of the active note,
+ * a task note, to the note named "klaar", under a heading for today. The
+ * command is only offered in task notes, where the task rule of open and
+ * closed holds.
  *
  * A closed task goes with everything below it, wherever it sits: at the top
  * level, under a plain bullet or under an open task. One with an open

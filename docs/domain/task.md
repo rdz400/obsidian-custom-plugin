@@ -40,7 +40,7 @@ A task can be reopened: `[x]` or `[-]` back to `[ ]`.
 
 **The checkbox cycle** (**Toggle checkbox status advanced**): plain bullet → `[ ]` → `[x]` → `[-]` → plain bullet. An unknown marker starts over at `[ ]`.
 
-**Archiving**: **Move finished tasks to klaar** takes every closed subtree out of a note, done and cancelled alike, wherever it sits: at the top level, under a plain bullet or under an open task. A closed task with open work below it stays until that work is closed too.
+**Archiving**: **Move finished tasks to klaar** takes every closed subtree out of a task note (the command isn't offered elsewhere), done and cancelled alike, wherever it sits: at the top level, under a plain bullet or under an open task. A closed task with open work below it stays until that work is closed too.
 
 ## Structure
 
@@ -117,7 +117,6 @@ The levels replace `#prio` (importance), `#vandaag` and `#week` (timing), droppe
 
 ## Where the code differs
 
-- **Move finished tasks to klaar** works in any note, so it applies the task rule to checkboxes outside task notes too, such as milestones in a project note.
 - `TaskItem.done` (`tasks/taskitems.ts`) means closed; the name stays because the `done` URI parameter of Search tasks matches it.
 - A task has three shapes in code (`ListLine`, `TaskItem`, `KeyedTask`), and a milestone a fourth (`TaskHierarchy`). The task shapes all read open and closed through `isClosedMarker`; the milestones read `isDoneMarker`.
 

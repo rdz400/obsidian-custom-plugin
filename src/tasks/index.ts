@@ -94,9 +94,9 @@
  *   headings; typing narrows the list. One undo puts them back.
  * - "Move tasks with a tag to top" (in a task note) asks for a tag and puts
  *   the tasks with it at the top of the note.
- * - "Move finished tasks to klaar" moves every closed task (done [x] or
- *   cancelled [-]) with no open checkbox below it, wherever it sits in the
- *   note, to the end of the note "klaar", under a heading linking today's
+ * - "Move finished tasks to klaar" (in a task note) moves every closed task
+ *   (done [x], cancelled [-]) with no open checkbox below it, wherever it sits
+ *   in the note, to the end of the note "klaar", under a heading linking today's
  *   daily note. "Open klaar" opens that note.
  * - "Move open tasks to overview" (in the today note) clears today at the end
  *   of the day: every task with its subtasks, except the finished ones that
@@ -316,7 +316,13 @@ export function registerTaskFeatures(
         id: 'move-finished-tasks-to-klaar',
         name: 'Move finished tasks to "klaar"',
         icon: 'check-check',
-        callback: () => moveFinishedTasksToKlaar(plugin.app),
+        // Only offered in task notes: elsewhere a checkbox isn't a task, and
+        // in a project note it is a milestone.
+        editorCheckCallback: (checking, _editor, ctx) => {
+            if (!ctx.file || !isTaskNote(plugin.app, ctx.file, plugin.settings.taskFolder)) return false;
+            if (!checking) void moveFinishedTasksToKlaar(plugin.app);
+            return true;
+        },
     });
 
     plugin.addCommand({
