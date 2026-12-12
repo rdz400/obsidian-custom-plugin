@@ -90,9 +90,10 @@
  *   headings; typing narrows the list. One undo puts them back.
  * - "Move tasks with a tag to top" (in a task note) asks for a tag and puts
  *   the tasks with it at the top of the note.
- * - "Move finished tasks to klaar" moves finished tasks whose subtasks are
- *   all finished too to the end of the note "klaar", under a heading linking
- *   today's daily note. "Open klaar" opens that note.
+ * - "Move finished tasks to klaar" moves every closed task (done [x] or
+ *   cancelled [-]) with no open checkbox below it, wherever it sits in the
+ *   note, to the end of the note "klaar", under a heading linking today's
+ *   daily note. "Open klaar" opens that note.
  * - "Move open tasks to overview" (in the today note) clears today at the end
  *   of the day: every task with its subtasks, except the finished ones that
  *   are for klaar, goes to the end of overview under "## Uit vandaag" and a
@@ -103,7 +104,7 @@
  *
  * In the editor
  * - "Toggle checkbox status advanced" cycles a line through
- *   [ ] → [x] → [o] → [-] → plain bullet.
+ *   plain bullet → [ ] → [x] → [-] → plain bullet.
  * - A backslash and minutes at the end of a task's text is an estimate:
  *   "- [ ] Bel Jan \20 #thuis". In task notes it is coloured, and the status
  *   bar adds up the estimates of the open tasks. The status bar also counts
@@ -138,6 +139,7 @@
  * - deadkey.ts        undoing the accent Option+E starts on macOS, for the
  *                     Alt+Q/W/E of "Search tasks" and "New task"
  * - klaar.ts          the "klaar" note
+ * - closedtasks.ts    which closed tasks go to klaar
  * - cleartoday.ts     "Move open tasks to overview"
  * - leftovers.ts      the open tasks to take out of today, for that
  * - dayheading.ts     the heading linking today's daily note that klaar and

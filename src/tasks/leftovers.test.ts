@@ -27,14 +27,13 @@ const today = [
 
 test('takeLeftovers takes out the open task hierarchies, in note order, tags and all', () => {
     const { text, taken, moved } = takeLeftovers(today, cacheOf(today));
-    assert.equal(moved, 3);
+    assert.equal(moved, 2);
     assert.equal(
         taken,
         [
             '- [ ] Bel Jan #vandaag #prio',
             '\t- [x] nummer opzoeken #vandaag',
             '\t- notitie bij Jan',
-            '- [-] Afgezegd',
             '- [ ] Offerte #vandaag/later \\30',
         ].join('\n'),
     );
@@ -48,6 +47,7 @@ test('takeLeftovers takes out the open task hierarchies, in note order, tags and
             '',
             '- [x] Klaar #vandaag',
             '\t- [x] sub',
+            '- [-] Afgezegd',
             '',
             '- Werk',
             '\t- [ ] onder bullet',
@@ -57,8 +57,8 @@ test('takeLeftovers takes out the open task hierarchies, in note order, tags and
     );
 });
 
-test('takeLeftovers leaves a note with only finished tasks alone', () => {
-    const done = '# Vandaag\n\n- [x] Een\n\t- [X] Twee\n- Bullet\n\t- [ ] Drie';
+test('takeLeftovers leaves a note with only closed tasks alone', () => {
+    const done = '# Vandaag\n\n- [x] Een\n\t- [X] Twee\n- [-] Vier\n- Bullet\n\t- [ ] Drie';
     assert.deepEqual(takeLeftovers(done, cacheOf(done)), { text: done, taken: '', moved: 0 });
 });
 

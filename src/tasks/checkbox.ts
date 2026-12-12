@@ -1,20 +1,23 @@
 import type { Editor } from 'obsidian';
 
-/** Cycles a list item through checkbox states: `[ ] → [x] → [o] → [-] → plain`. */
+/**
+ * Cycles a list item through checkbox states: plain bullet → `[ ]` (open) →
+ * `[x]` or `[X]` (done) → `[-]` (cancelled) → plain bullet. Another marker starts over
+ * at `[ ]`. The states are those of docs/domain/task.md.
+ */
 export function toggleCheckbox(line: string): string {
-    const states = ['[ ]', '[x]', '[o]', '[-]'];
+    const states = ['[ ]', '[x]', '[-]'];
     const checkboxMatch = line.match(/^(\s*[-*+]\s+)\[(.)\](\s+.*)?$/);
 
     if (checkboxMatch) {
         const prefix = checkboxMatch[1];
         const marker = checkboxMatch[2];
         const rest = checkboxMatch[3] ?? '';
-        const current = `[${marker}]`;
+        const current = `[${marker === 'X' ? 'x' : marker}]`;
         const idx = states.indexOf(current);
 
-        if (idx >= 0) {
-            return `${prefix}${states[(idx + 1) % states.length]}${rest}`;
-        }
+        if (idx === states.length - 1) return `${prefix}${rest.trimStart()}`;
+        if (idx >= 0) return `${prefix}${states[idx + 1]}${rest}`;
         return `${prefix}${states[0]}${rest}`;
     }
 

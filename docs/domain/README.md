@@ -53,6 +53,9 @@ Each note has a **Binding** section that names the settings and fixed names invo
 | 2026-12-12 | Next action is not a concept of the system (yet) | gtd.md |
 | 2026-12-12 | Levels `#p0`, `#p1`, `#p2` say how soon a task should be done: one at most, inherited, independent of the lists. They replace `#prio`, `#vandaag` and `#week` | task.md |
 | 2026-12-12 | Planning a task for today means it is in the today list; there is no today tag any more | interactions.md |
+| 2026-12-12 | The checkbox cycle is plain bullet → `[ ]` → `[x]` → `[-]` → plain bullet | task.md |
+| 2026-12-12 | Cancelled tasks go to klaar with the done ones; klaar takes every closed subtree, nested ones too | task.md |
+| 2026-12-12 | A task that grows into a project is removed | interactions.md |
 | 2026-12-12 | Lists have no tags: the four "Tag for …" settings and **Move tagged tasks to their GTD notes** are gone. Tasks move with the task manager or **Move line(s) to …** | gtd.md |
 
 ## Not covered yet

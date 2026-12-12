@@ -252,7 +252,7 @@ What they act on:
 **Later** is the first heading in today called "Later", at any level and in any case (`## Later`, `### later`). "Later vandaag" isn't it. Its section runs to the next heading of the same or a higher level, so its subheadings belong to it. When today has no Later, `b` adds `## Later` at the end of today.
 
 - A task goes with its subtasks, as in a move.
-- `c` leaves a task alone when it and all its subtasks are finished: that's for **Move finished tasks to klaar**. `b` moves a selected finished task like any other.
+- `c` leaves a task alone when it and all its subtasks are closed (done `[x]` or cancelled `[-]`): that's for **Move finished tasks to klaar**. `b` moves a selected finished task like any other.
 - `b` leaves tasks that are already in Later where they are. If they all are, it says "Already in Later".
 - Mod+Z puts everything back, a Later heading that `b` added included.
 

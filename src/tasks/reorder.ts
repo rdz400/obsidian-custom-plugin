@@ -1,5 +1,7 @@
 import type { CachedMetadata, ListItemCache } from 'obsidian';
 
+import { isClosedMarker } from '../shared/taskline';
+
 /** The parts of the metadata cache read here; it must describe exactly the text. */
 export type TaskCache = Pick<CachedMetadata, 'listItems' | 'tags' | 'frontmatterPosition'>;
 
@@ -11,7 +13,8 @@ interface Line {
 
 /**
  * A top-level task and its subtasks: lines [from, to], both inclusive.
- * `finished` when every checkbox in it, the root's included, is `[x]`.
+ * `finished` when every checkbox in it, the root's included, is closed:
+ * done (`[x]`) or cancelled (`[-]`).
  */
 interface Block {
     root: ListItemCache;
@@ -22,9 +25,8 @@ interface Block {
 
 const isBlank = (line: Line | undefined) => line !== undefined && line.text.trim() === '';
 
-/** A task whose checkbox isn't finished: anything but `[x]` or `[X]`. Plain bullets aren't. */
-const isOpenTask = (item: ListItemCache) =>
-    item.task !== undefined && item.task !== 'x' && item.task !== 'X';
+/** A task whose checkbox isn't closed (`[x]`, `[X]`, `[-]`). Plain bullets aren't. */
+const isOpenTask = (item: ListItemCache) => item.task !== undefined && !isClosedMarker(item.task);
 
 /**
  * Every top-level task with its subtree.

@@ -520,7 +520,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 ### 3.7 Ticking off (Mod+L)
 
 - Every target is ticked (`[x]`) with `setTaskMarker`. Finished tasks are never listed (0.5), so targets are open; a line that is already finished comes out unchanged and isn't written. The "reopen when all are finished" branch of 0.4 goes: reopening is Mod+Z, or the editor.
-- This is the only status change. The advanced cycle (`[o]`, `[-]`) stays an editor command.
+- This is the only status change. The advanced cycle (`[-]`, plain bullet) stays an editor command.
 - One write per note, as for tags.
 - There is no notice, unless targets weren't found: "Ticked off 2 tasks; 1 not found (changed meanwhile)".
 
@@ -850,7 +850,7 @@ function staysFor(target: MoveTarget, cache: SectionCache, own: boolean): ((line
 - `takeTasks` takes the `staysFor` rule as a fourth argument and reports the tasks that stay in `Taken.stayed`, unless they go along with a parent that moves. `movetasks.ts` counts them in the notice.
 - `insertTasks` with `{ kind: 'later' }` never returns undefined: without a Later it appends the heading and the tasks.
 - The `dayHeading` target carries only its heading. (Until 0.8 it also carried `untag`, the **Tag for today**, which `insertTasks` took off every line.)
-- "Finished for klaar" is the test of `takeByDestination`: the task line and every checkbox in its subtree are finished.
+- "Finished for klaar" is the test of `takeByDestination`: the task line and every checkbox in its subtree are closed, `[x]` or `[-]` (`isClosedMarker`, since 2026-12-12; before, only `[x]`).
 
 ### 5.7 Tag changes (pure)
 

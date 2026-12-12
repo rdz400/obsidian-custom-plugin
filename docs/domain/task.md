@@ -34,6 +34,10 @@ In this order, as **New task** writes it:
 
 A task can be reopened: `[x]` or `[-]` back to `[ ]`.
 
+**The checkbox cycle** (**Toggle checkbox status advanced**): plain bullet → `[ ]` → `[x]` → `[-]` → plain bullet. An unknown marker starts over at `[ ]`.
+
+**Archiving**: **Move finished tasks to klaar** takes every closed subtree out of a note, done and cancelled alike, wherever it sits: at the top level, under a plain bullet or under an open task. A closed task with open work below it stays until that work is closed too.
+
 ## Structure
 
 The terms of `src/tasks/index.ts`:
@@ -42,6 +46,7 @@ The terms of `src/tasks/index.ts`:
 - A **task hierarchy** is a top-level task with all of its nested subtasks. It always starts at a top-level task.
 - A **subtree** is any task with all of its descendants.
 - A **leaf task** has no subtasks.
+- A **closed subtree** is a closed task with no open checkbox anywhere below it.
 
 Plain bullets may sit between tasks. They are no tasks, but they pass their tags and links on and count for depth.
 
@@ -94,7 +99,7 @@ The levels replace `#prio` (importance), `#vandaag` and `#week` (timing), droppe
 
 | # | Invariant | Kept by | Checked for hand edits |
 |---|---|---|---|
-| T1 | Every checkbox in a task note is `[ ]`, `[x]` or `[-]` | The checkbox cycle (once `[o]` has left it) | No |
+| T1 | Every checkbox in a task note is `[ ]`, `[x]` or `[-]` | The checkbox cycle | No |
 | T2 | A task has at most one project link of its own | **New task**, task manager `p` | No |
 | T3 | An estimate is a positive whole number of minutes, at the end of the text | **New task** | No |
 | T4 | Moving never separates a task from its subtasks | Every move (`reorder.ts`, `listblocks.ts`, `manager/moves.ts`) | Not applicable |
@@ -108,12 +113,6 @@ The levels replace `#prio` (importance), `#vandaag` and `#week` (timing), droppe
 
 ## Where the code differs
 
-- `[-]` counts as open everywhere: project task counts (`projects/search.ts:90`), estimate total (`tasks/estimate/estimate.ts:57`), the task manager's list, **Move open tasks to overview** and `c` in the task manager, which move it, and `isOpenTask` in `tasks/reorder.ts:26`.
-- `[o]` is still in the cycle (`tasks/checkbox.ts:5`).
-- "Done" is defined four times: `isDoneMarker` in `shared/taskline.ts`, and again in `tasks/klaar.ts:18`, `tasks/manager/moves.ts:88` and `tasks/reorder.ts:26`.
+- `[-]` still counts as open in the project task counts (`projects/search.ts`), the estimate total (`tasks/estimate/estimate.ts`), the task manager's list and Search tasks: they test `isDoneMarker`, not `isClosedMarker` (`shared/taskline.ts`). Moving to klaar and clearing today use `isClosedMarker`.
 - A task has four shapes in code (`ListLine`, `TaskItem`, `KeyedTask`, and the milestones' `TaskHierarchy`), each with its own idea of done.
 
-## Open questions
-
-- Does a cancelled task go to klaar with the done ones, or is it deleted, or does it stay? Today only `[x]` goes to klaar, which `manager/moves.ts:88` says on purpose.
-- With `[o]` gone, the cycle is `[ ] → [x] → [-] → bullet`. Is that the cycle you want?

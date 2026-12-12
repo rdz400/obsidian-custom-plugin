@@ -2,7 +2,7 @@
 
 A command to empty the today note of the tasks left over at the end of a day, so the next day's planning starts from a clean note. The tasks go to the end of the overview note, under a heading saying they came out of today and when. Agreed on 2026-11-18; the code is in `src/tasks/`.
 
-> **Changed on 2026-12-12.** The GTD tags are gone: there is no **Tag for today**, so the moved lines keep every tag, and **Move tagged tasks to their GTD notes** no longer exists. `takeLeftovers` takes no tag. The rest of this spec still holds.
+> **Changed on 2026-12-12.** The GTD tags are gone: there is no **Tag for today**, so the moved lines keep every tag, and **Move tagged tasks to their GTD notes** no longer exists. `takeLeftovers` takes no tag. Also, a cancelled task (`[-]`) is closed like a done one: a hierarchy whose checkboxes are all `[x]` or `[-]` is finished and stays for klaar, which now takes cancelled tasks too, and nested closed tasks as well. `[o]` has left the checkbox cycle. The rest of this spec still holds.
 
 ## The command
 

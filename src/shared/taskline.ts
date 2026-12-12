@@ -15,6 +15,14 @@ export function isDoneMarker(marker: string): boolean {
     return marker === 'x' || marker === 'X';
 }
 
+/**
+ * Whether a checkbox marker closes the task: done (`x`, `X`) or cancelled
+ * (`-`). Any other marker leaves it open (docs/domain/task.md).
+ */
+export function isClosedMarker(marker: string): boolean {
+    return isDoneMarker(marker) || marker === '-';
+}
+
 /** One list item of a note, with what it carries from the items it hangs under. */
 export interface ListLine {
     /** The line the item starts on. */

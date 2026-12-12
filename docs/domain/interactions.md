@@ -31,18 +31,18 @@ A someday task (in the someday list) and a project with status `misschien` are t
 
 A someday task can grow into a someday project, when it needs room to collect information and thoughts: a project note with status `misschien`. There is no command for that yet.
 
-**Open question:** when a task grows into a project, what happens to the task: removed, replaced by a link to the project, or kept as its first step?
+When a task grows into a project, the task is removed: the project note takes its place (decided 2026-12-12).
 
 ## The day
 
 1. **Plan**: tasks go to today (**Move line(s) to today**, Alt+A in **New task**, `v` in the task manager). The level chips help pick them: `q` and `w` in the task manager show what is due very soon or by tomorrow.
 2. **Work**: tick tasks off. Tasks you keep for today but not for now go under Later (`b` in the task manager).
 3. **Clear today**: **Move open tasks to overview**, or `c` in the task manager, moves every open hierarchy outside Later to the end of overview under `## Uit vandaag [[date]]`, tags and levels as they are. Finished hierarchies stay.
-4. **Archive**: **Move finished tasks to klaar** moves the finished hierarchies to klaar under the day's heading.
+4. **Archive**: **Move finished tasks to klaar** moves every closed subtree, done or cancelled, to klaar under the day's heading.
 
-What counts as open and finished here follows [task.md](task.md): a cancelled task is closed, so a cancelled hierarchy stays in today in step 3. Where it goes in step 4 is an open question of task.md.
+What counts as open and finished here follows [task.md](task.md): a cancelled task is closed, so a cancelled hierarchy stays in today in step 3 and goes to klaar in step 4.
 
-**Where the code differs**: the editor command **Move open tasks to overview** doesn't know Later and moves its tasks too; only `c` in the task manager leaves them (`tasks/manager/clearing.ts`). Both still move `[-]` hierarchies.
+**Where the code differs**: the editor command **Move open tasks to overview** doesn't know Later and moves its tasks too; only `c` in the task manager leaves them (`tasks/manager/clearing.ts`).
 
 ## Notes and projects
 

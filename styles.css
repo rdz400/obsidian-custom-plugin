@@ -157,7 +157,7 @@ body {
     width: 3.5em;
     font-size: var(--font-smallest);
     font-weight: var(--font-medium);
-    /* Open work, as an open task [o]: primary, in its text shade. */
+    /* Open work: primary, in its text shade. */
     color: oklch(from var(--ronald-primary) var(--ronald-text-lightness) c h);
 }
 
@@ -242,7 +242,7 @@ body {
 
 /*
  * Chips about open work ("met taken", "zonder taken", "open", "geen
- * taken"): primary, as an open task [o].
+ * taken"): primary.
  */
 .ronald-task-filter-type-tasks {
     --ronald-pill-color: var(--ronald-primary);

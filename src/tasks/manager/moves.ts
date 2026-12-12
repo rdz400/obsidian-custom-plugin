@@ -1,7 +1,7 @@
 import type { ListItemCache } from 'obsidian';
 
 import { textToAppend } from '../../shared/markdown';
-import { taskMarker } from '../../shared/taskline';
+import { isClosedMarker, taskMarker } from '../../shared/taskline';
 import { underHeading } from '../dayheading';
 import { placeAfter, sectionInsertAfter, type SectionCache } from '../headingmove';
 import { listItemsFrom, outdent, withoutLines } from '../listblocks';
@@ -84,17 +84,15 @@ export function takeTasks(
     return { lines: moved, text: taken, missing, quoted, stayed };
 }
 
-/** A task's checkbox that counts as finished for klaar: `[x]`, not `[-]`. */
-const isFinished = (item: ListItemCache) => item.task === 'x' || item.task === 'X';
 
 /**
- * Whether the task on `line` and every checkbox in its subtree are finished,
+ * Whether the task on `line` and every checkbox in its subtree are closed,
  * as "Move finished tasks to klaar" takes them.
  */
 function finishedFrom(items: readonly ListItemCache[], line: number): boolean {
     const { lines } = listItemsFrom([...items], new Set([line]));
     return items.every(
-        (item) => !lines.has(item.position.start.line) || item.task === undefined || isFinished(item),
+        (item) => !lines.has(item.position.start.line) || item.task === undefined || isClosedMarker(item.task),
     );
 }
 

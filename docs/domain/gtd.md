@@ -19,7 +19,7 @@ The list order everywhere (chips, cards, keys a, s, d, f) is today, overview, in
 
 ## Places that aren't lists
 
-- **klaar**: the archive of finished tasks. **Move finished tasks to klaar** appends finished hierarchies there under a heading that links the day's daily note.
+- **klaar**: the archive of closed tasks, done and cancelled. **Move finished tasks to klaar** appends every closed subtree of a note there under a heading that links the day's daily note.
 - **Later**: the first heading named "Later" in today. Its tasks stay in today but aren't for now; clearing today leaves them alone.
 - **Uit vandaag [[date]]**: the heading in overview under which tasks left over from today land.
 
