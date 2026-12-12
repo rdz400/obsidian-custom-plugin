@@ -165,7 +165,7 @@
  * "New task" and the projects in the task manager.
  */
 
-import type { Editor } from 'obsidian';
+import type { Editor, TFile } from 'obsidian';
 
 import type RonaldPlugin from '../main';
 import { isTaskNote } from '../shared/tasknotes';
@@ -179,7 +179,7 @@ import { moveLinesToHeading } from './headingmodal';
 import { moveFinishedTasksToKlaar, openKlaar } from './klaar';
 import type { ProjectSource } from './projectlinks';
 import { registerTaskManager } from './manager';
-import { registerNewTask } from './newtask';
+import { newTaskForProject, registerNewTask } from './newtask';
 import { searchTasks } from './search';
 import { moveTasksToTop } from './sorttasks';
 import { LEVELS } from './levels';
@@ -188,6 +188,14 @@ import { registerTaskCount } from './taskcount';
 import { openTaskNotes, registerTaskNoteRenames } from './tasknotes';
 import { undoableMoves } from './undomove';
 import { registerTasksUriHandler } from './urihandler';
+
+/**
+ * What the projects feature asks of the tasks feature: opening "New task"
+ * with a project filled in, for the project manager. main.ts passes it on.
+ */
+export function newTaskOpenerOf(plugin: RonaldPlugin, projects?: ProjectSource): (project: TFile) => void {
+    return newTaskForProject(plugin, projects && (() => projects.open()));
+}
 
 /**
  * Register the task features. `recency` is the plugin's tab history, which the

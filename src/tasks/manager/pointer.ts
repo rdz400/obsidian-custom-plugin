@@ -3,8 +3,14 @@ import { type App, type Component, Platform, type TFile, type WorkspaceLeaf } fr
 import type { TaskItem } from '../taskitems';
 import type { TaskKey } from './cards';
 import type { TaskList } from './list';
-import type { Selection } from './selection';
-import { wireClicks, wireLongPress } from './touch';
+import type { Selection } from '../../shared/ui/selection';
+import { wireClicks, wireFocusDismiss, wireLongPress } from '../../shared/ui/rowpointer';
+
+/** A task line of the list. */
+const TASK_ROW = '.ronald-task-manager-task';
+
+/** A task line or a heading line, which a long press opens. */
+const ROW_OR_HEADING = '.ronald-task-manager-task, .ronald-task-manager-heading';
 
 /** What the mouse and touch handling needs of the view. */
 export interface PointerView {
@@ -29,8 +35,18 @@ export interface PointerView {
  */
 export function wirePointer(owner: Component, doc: Document, view: PointerView): void {
     wireRows(owner, view);
-    wireDismiss(owner, doc, view);
-    if (Platform.isMobile) wireLongPress(owner, view.list.el, (row) => longPress(view, row));
+    // See `wireFocusDismiss`; a press on the focused row, its project line
+    // included, keeps the focus.
+    wireFocusDismiss(owner, doc, {
+        app: view.app,
+        leaf: view.leaf,
+        listEl: view.list.el,
+        focusedRow: () => view.list.row(view.selection.focused),
+        dismiss: () => {
+            if (view.selection.clearFocus()) view.paint();
+        },
+    });
+    if (Platform.isMobile) wireLongPress(owner, view.list.el, ROW_OR_HEADING, (row) => longPress(view, row));
 }
 
 /**
@@ -40,7 +56,7 @@ export function wirePointer(owner: Component, doc: Document, view: PointerView):
  */
 function wireRows(owner: Component, view: PointerView): void {
     const { list, selection } = view;
-    wireClicks(owner, list.el, {
+    wireClicks(owner, list.el, TASK_ROW, {
         keyOf: (row) => list.keyOf(row),
         click: (key, event) => {
             if (view.editing()) return;
@@ -59,44 +75,6 @@ function wireRows(owner: Component, view: PointerView): void {
             view.startEdit();
         },
     });
-}
-
-/**
- * The focus is dismissed, the selection kept, by a press anywhere but on
- * the focused row (a press on another task focuses that one instead), and
- * by the keyboard focus going from the list to another element: the
- * search field, a chip, a header action, or another pane. That includes
- * leaving the view, as `o` does (a design decision, spec §2.4): another
- * leaf becoming active dismisses it too, since a tab hidden behind another
- * loses the keyboard focus without a `focusout` saying where it went. Not
- * dismissed by a modal or menu the view opens, which act on the focused
- * task, by the edit field in its row, by the list's scrollbar, or by
- * switching to another app, which moves the focus nowhere in it.
- */
-function wireDismiss(owner: Component, doc: Document, view: PointerView): void {
-    const { list, selection } = view;
-    const kept = (target: EventTarget | null) => {
-        if (!(target instanceof Node)) return false;
-        if (list.row(selection.focused)?.contains(target)) return true;
-        const el = target.nodeType === Node.ELEMENT_NODE ? (target as Element) : target.parentElement;
-        return el?.closest('.modal-container, .menu, .notice-container') != null;
-    };
-    const dismiss = () => {
-        if (selection.clearFocus()) view.paint();
-    };
-    owner.registerDomEvent(doc, 'pointerdown', (event) => {
-        const onScrollbar = event.target === list.el && event.offsetX >= list.el.clientWidth;
-        if (!kept(event.target) && !onScrollbar) dismiss();
-    });
-    owner.registerDomEvent(list.el, 'focusout', (event) => {
-        const to = event.relatedTarget;
-        if (to instanceof Node && !list.el.contains(to) && !kept(to)) dismiss();
-    });
-    owner.registerEvent(
-        view.app.workspace.on('active-leaf-change', (active) => {
-            if (active !== view.leaf) dismiss();
-        }),
-    );
 }
 
 /** A long press on the phone opens the task's note at its line, or the note at a heading. */

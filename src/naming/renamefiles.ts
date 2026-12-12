@@ -1,6 +1,6 @@
 import { App, Notice, TFile, TFolder, normalizePath } from 'obsidian';
 
-import { conventionalName, followsConvention } from './convention';
+import { conventionalName, followsConvention } from '../shared/convention';
 import { FolderSuggestModal } from './foldermodal';
 import { ConfirmRenameModal } from './confirmmodal';
 

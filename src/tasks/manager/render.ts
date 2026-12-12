@@ -1,6 +1,7 @@
 import { setIcon, setTooltip, TFile } from 'obsidian';
 
 import { renderTag } from '../../shared/ui/tag';
+export { paintRows } from '../../shared/ui/rowlist';
 import { GTD_NOTES } from '../gtdlist';
 import { textParts } from '../taskitems';
 import type { Card, Row, TaskKey } from './cards';
@@ -180,24 +181,6 @@ function renderBlockId(meta: HTMLElement, id: string): void {
     setIcon(mark, 'link-2');
     // Sets the aria-label too.
     setTooltip(mark, label);
-}
-
-/** Mark the focused row and the selected rows; one cue each. */
-export function paintRows(
-    list: HTMLElement,
-    rows: ReadonlyMap<TaskKey, HTMLElement>,
-    focused: TaskKey | undefined,
-    selected: ReadonlySet<TaskKey>,
-): void {
-    for (const [key, el] of rows) {
-        const isSelected = selected.has(key);
-        el.toggleClass('is-focused', key === focused);
-        el.toggleClass('is-selected', isSelected);
-        el.setAttribute('aria-selected', String(isSelected));
-    }
-    const focusedEl = focused === undefined ? undefined : rows.get(focused);
-    if (focusedEl) list.setAttribute('aria-activedescendant', focusedEl.id);
-    else list.removeAttribute('aria-activedescendant');
 }
 
 /** The hint line: the selection count and the main keys. */

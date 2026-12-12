@@ -14,24 +14,22 @@ import {
     registerNewTabEnter,
     wantsAltAction,
 } from '../shared/ui/openfile';
-import { isClosedMarker } from '../shared/taskline';
 import { readTaskNoteLines } from '../shared/tasknotes';
 import { projectNoteMatcher } from './projectnote';
-import { findStatus, isShownByDefault, statusRank, type ProjectStatus } from './statuses';
+import { findStatus, isOpenStatus, PROJECT_STATUSES, statusRank } from './statuses';
+import { addCounts, openTaskLinks } from './taskcounts';
 
 /**
- * Status chips offered as filters under the search field, one per status in
- * the settings, clickable and reachable as Mod+1…Mod+9 in that order. Each
+ * Status chips offered as filters under the search field, one per status,
+ * clickable and reachable as Mod+1…Mod+9 in that order. Each
  * chip shows how many projects it matches, so the shortcut is a tooltip
  * rather than printed on the chip.
  *
  * `type` groups every status the same way for now; the bar only needs it to
  * key `.ronald-task-filter-type-<type>` in `styles.css`.
  */
-export function statusFilters(statuses: readonly ProjectStatus[]): FilterChip[] {
-    return statuses
-        .filter((status) => status.value.length > 0)
-        .map((status) => ({ value: status.value, type: 'status', label: status.value }));
+export function statusFilters(): FilterChip[] {
+    return PROJECT_STATUSES.map((status) => ({ value: status.value, type: 'status', label: status.value }));
 }
 
 /**
@@ -70,34 +68,22 @@ export interface ProjectItem {
 }
 
 /**
- * How many open tasks link to each note, keyed by the note's path.
- *
- * Only task notes are scanned, matching where tasks are kept. A task counts
- * for the links on its own line and on the list items it hangs under (see
- * `listLines`), so a subtask under "- [ ] Bel [[Tuin]]" counts towards Tuin.
- * Each link is resolved the way Obsidian resolves it, so a link written as a
- * path or with a display text counts too. A task linking to several projects
- * counts once for each of them, and once for a project it links to twice.
+ * How many open tasks link to each note, keyed by the note's path; see
+ * `openTaskLinks`. Only task notes are scanned, matching where tasks are
+ * kept. Each link is resolved the way Obsidian resolves it, so a link
+ * written as a path or with a display text counts too.
  */
 async function collectOpenTaskCounts(
     app: App,
     taskFolder: string,
 ): Promise<Map<string, number>> {
     const counts = new Map<string, number>();
-
     for (const { file, lines } of await readTaskNoteLines(app, taskFolder)) {
-        for (const { marker, links } of lines) {
-            if (marker === undefined || isClosedMarker(marker)) continue;
-
-            const targets = new Set<string>();
-            for (const link of links) {
-                const target = app.metadataCache.getFirstLinkpathDest(link, file.path);
-                if (target) targets.add(target.path);
-            }
-            for (const path of targets) counts.set(path, (counts.get(path) ?? 0) + 1);
-        }
+        addCounts(
+            counts,
+            openTaskLinks(lines, (link) => app.metadataCache.getFirstLinkpathDest(link, file.path)?.path),
+        );
     }
-
     return counts;
 }
 
@@ -119,13 +105,9 @@ function toProjectItem(
 
 /**
  * Every project note, closed ones too, in display order: by the place of its
- * status in the settings, then by name.
+ * status in the list, then by name.
  */
-async function collectProjects(
-    app: App,
-    taskFolder: string,
-    statuses: readonly ProjectStatus[],
-): Promise<ProjectItem[]> {
+async function collectProjects(app: App, taskFolder: string): Promise<ProjectItem[]> {
     const taskCounts = await collectOpenTaskCounts(app, taskFolder);
 
     return app.vault
@@ -134,7 +116,7 @@ async function collectProjects(
         .map((file) => toProjectItem(app, file, taskCounts))
         .sort(
             (a, b) =>
-                statusRank(statuses, a.status) - statusRank(statuses, b.status) ||
+                statusRank(a.status) - statusRank(b.status) ||
                 a.file.basename.localeCompare(b.file.basename),
         );
 }
@@ -147,7 +129,6 @@ async function collectProjects(
  */
 export class ProjectSearchModal extends SuggestModal<ProjectItem> {
     private items: ProjectItem[];
-    private readonly statuses: readonly ProjectStatus[];
     private readonly statusChips: FilterChip[];
     /** Called with the chosen project and the press that chose it. */
     private onChoose: (item: ProjectItem, event: MouseEvent | KeyboardEvent) => void;
@@ -162,14 +143,12 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
     constructor(
         app: App,
         items: ProjectItem[],
-        statuses: readonly ProjectStatus[],
         onChoose: (item: ProjectItem, event: MouseEvent | KeyboardEvent) => void,
         preset: ProjectSearchPreset = {},
     ) {
         super(app);
         this.items = items;
-        this.statuses = statuses;
-        this.statusChips = statusFilters(statuses);
+        this.statusChips = statusFilters();
         this.onChoose = onChoose;
         this.setPlaceholder('Search projects…');
         this.modalEl.addClass('ronald-project-search');
@@ -269,14 +248,15 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
 
     /**
      * True when the project's status is one of `wanted`. While `wanted` is
-     * empty, every status matches but the ones hidden in the settings.
+     * empty, every open status matches: a closed project shows only while its
+     * chip is on.
      *
      * A project has exactly one status, so unlike task tags this is an OR
      * across active chips rather than an AND: turning on "actief" and
      * "wachten" shows projects in either status, not neither.
      */
     private matchesStatus(item: ProjectItem, wanted: ReadonlySet<string>): boolean {
-        if (wanted.size === 0) return isShownByDefault(this.statuses, item.status);
+        if (wanted.size === 0) return isOpenStatus(item.status);
         return wanted.has(item.status);
     }
 
@@ -399,7 +379,7 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
     private renderStatusHeading(status: string, row: HTMLElement): void {
         const heading = createDiv({ cls: 'ronald-project-group' });
         if (status) {
-            renderStatusPill(heading, status, this.statuses);
+            renderStatusPill(heading, status);
         } else {
             heading.createSpan({ cls: 'ronald-project-group-title', text: 'zonder status' });
         }
@@ -412,26 +392,23 @@ export class ProjectSearchModal extends SuggestModal<ProjectItem> {
 }
 
 /**
- * The pill with a project's status and its icon from the settings; nothing
- * for a project without a status. Its colour is `.ronald-project-status-<status>`.
+ * The pill with a project's status and its icon; nothing for a project
+ * without a status. Its colour is `.ronald-project-status-<status>`.
  */
-export function renderStatusPill(
-    parent: HTMLElement,
-    status: string,
-    statuses: readonly ProjectStatus[],
-): void {
+export function renderStatusPill(parent: HTMLElement, status: string): HTMLElement | undefined {
     if (!status) return;
     const pill = parent.createSpan({
         cls: `ronald-project-status ronald-project-status-${status}`,
     });
-    const icon = findStatus(statuses, status)?.icon;
+    const icon = findStatus(status)?.icon;
     if (icon) setIcon(pill.createSpan(), icon);
     pill.createSpan({ text: status });
+    return pill;
 }
 
 /**
  * Search projects by note name in a modal that shows their status and open
- * task count; `statuses` are the settings' statuses. Choosing a project opens its note — in the active tab, or
+ * task count. Choosing a project opens its note — in the active tab, or
  * in a new one with Mod+Enter — while Alt+Enter (Option+Enter on macOS)
  * copies a wikilink to it to the clipboard and, when a note is open, also
  * inserts that link at the cursor.
@@ -439,17 +416,16 @@ export function renderStatusPill(
 export async function searchProjects(
     app: App,
     taskFolder: string,
-    statuses: readonly ProjectStatus[],
     preset: ProjectSearchPreset = {},
 ): Promise<void> {
-    const projects = await collectProjects(app, taskFolder, statuses);
+    const projects = await collectProjects(app, taskFolder);
 
     if (projects.length === 0) {
         new Notice('No projects found');
         return;
     }
 
-    new ProjectSearchModal(app, projects, statuses, (item, event) => {
+    new ProjectSearchModal(app, projects, (item, event) => {
         if (wantsAltAction(event)) {
             const view = app.workspace.getActiveViewOfType(MarkdownView);
             const sourcePath = view?.file?.path ?? '';

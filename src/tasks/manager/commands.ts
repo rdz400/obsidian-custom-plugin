@@ -15,7 +15,7 @@ import { MoveModal } from './movemodal';
 import { moveTasks } from './movetasks';
 import { ProjectModal } from './projectmodal';
 import { type ProjectLookup, projectOrder, taskProjects } from './projects';
-import type { Selection } from './selection';
+import type { Selection } from '../../shared/ui/selection';
 import { tagCandidates } from './tagedits';
 import { TagModal } from './tagmodal';
 

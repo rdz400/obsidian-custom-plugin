@@ -19,7 +19,7 @@ Read these before changing anything that interprets tasks, projects or the GTD l
 2. **Binding**: how a concept is laid out in the vault. Which note is the inbox, which tag means today, which frontmatter key holds a project's status, which folder holds the task notes. Settings belong here, and only here.
 3. **Features**: the commands, views and searches. They ask the domain what something means and the binding where it is.
 
-A setting may change a binding (another note as inbox, another task folder) or the values of a list the domain defines (the project statuses), but not a meaning. "A closed project gets an end date" is domain; "klaar is a status that closes" is a value in the binding.
+A setting may change a binding (another note as inbox, another task folder), but not a meaning. "A closed project gets an end date" is domain, and so is "klaar is a status that closes": the project statuses are fixed in the code, not a setting (decided 2026-12-12).
 
 Each note has a **Binding** section that names the settings and fixed names involved.
 
@@ -59,6 +59,7 @@ Each note has a **Binding** section that names the settings and fixed names invo
 | 2026-12-12 | A task is open (`[ ]`) or closed (any other marker); richer states are for milestones | task.md |
 | 2026-12-12 | A task note is directly in the task folder and has `type: taken` | gtd.md |
 | 2026-12-12 | A project is `type: project`; the folder `1-projecten` and its subfolders carry no meaning | project.md |
+| 2026-12-12 | The project statuses are domain, not a setting. Between two closed statuses `eind` keeps its date | project.md |
 | 2026-12-12 | Lists have no tags: the four "Tag for …" settings and **Move tagged tasks to their GTD notes** are gone. Tasks move with the task manager or **Move line(s) to …** | gtd.md |
 
 ## Not covered yet

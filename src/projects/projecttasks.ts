@@ -43,6 +43,18 @@ export function taskHierarchies(listItems: readonly ListItemCache[]): TaskHierar
     return hierarchies;
 }
 
+/** How many milestones a project note has, and how many of them are reached (`[x]`). */
+export interface MilestoneCount {
+    reached: number;
+    total: number;
+}
+
+/** The milestones of a project note: its task hierarchies, counted from the metadata cache. */
+export function milestoneCount(listItems: readonly ListItemCache[]): MilestoneCount {
+    const hierarchies = taskHierarchies(listItems);
+    return { reached: hierarchies.filter((h) => h.done).length, total: hierarchies.length };
+}
+
 /**
  * The markdown of a hierarchy, moved left like `bulletMarkdown`, without the
  * tasks in it that are ticked off: each goes with all that hangs under it.

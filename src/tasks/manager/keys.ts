@@ -1,5 +1,6 @@
-import { App, Modifier, Scope } from 'obsidian';
+import type { App, Scope } from 'obsidian';
 
+import { inTextField, listScope } from '../../shared/ui/listscope';
 import { GTD_NOTES, type GtdNote } from '../gtdlist';
 import { LEVELS, type Level } from '../levels';
 import type { ClearTo } from './clearing';
@@ -43,14 +44,6 @@ export interface KeyCommands {
     clearFilters(): void;
 }
 
-/** Whether a text field has the focus, where keys type rather than act. */
-function inTextField(): HTMLElement | null {
-    const active = activeDocument.activeElement;
-    return active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
-        ? active
-        : null;
-}
-
 /**
  * The keys of the task manager, active while the view has the focus.
  *
@@ -60,27 +53,7 @@ function inTextField(): HTMLElement | null {
  * handled here.
  */
 export function managerScope(app: App, search: HTMLInputElement, run: KeyCommands): Scope {
-    const scope = new Scope(app.scope);
-    const bind = (modifiers: Modifier[], key: string, action: () => void) => {
-        scope.register(modifiers, key, () => {
-            if (inTextField()) return true;
-            action();
-            return false;
-        });
-    };
-    /**
-     * ↓, Enter and Escape leave the search field for the list; `alsoThere`
-     * says whether the key then acts in the list too.
-     */
-    const leaving = (modifiers: Modifier[], key: string, action: () => void, alsoThere = false) => {
-        scope.register(modifiers, key, () => {
-            const field = inTextField();
-            if (field && field !== search) return true;
-            if (field === search) run.focusList();
-            if (!field || alsoThere) action();
-            return false;
-        });
-    };
+    const { scope, bind, leaving } = listScope(app, search, () => run.focusList());
 
     leaving([], 'ArrowDown', () => run.moveFocus(1), true);
     bind([], 'j', () => run.moveFocus(1));

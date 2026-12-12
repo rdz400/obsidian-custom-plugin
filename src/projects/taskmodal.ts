@@ -7,7 +7,7 @@ import { renderBullet } from '../shared/ui/renderedbullet';
 import { projectNoteMatcher } from './projectnote';
 import { OPEN_TASKS, TASK_CHIPS, openTaskMarkdown, taskHierarchies } from './projecttasks';
 import { renderStatusPill, statusFilters } from './search';
-import { isShownByDefault, statusRank, type ProjectStatus } from './statuses';
+import { isOpenStatus, statusRank } from './statuses';
 
 /** How many tasks the list shows; typing or a chip narrows it to the rest. */
 const MAX_RESULTS = 100;
@@ -28,24 +28,19 @@ export interface ProjectTask {
 }
 
 /**
- * The tasks in every project note, closed projects too: the projects in the
- * order of their statuses in the settings, then by name, as in the project
+ * The tasks in every project note, closed projects too, or in `only`: the
+ * projects in the order of their statuses, then by name, as in the project
  * search; each project's tasks in the order they are written.
  */
-export async function collectProjectTasks(
-    app: App,
-    statuses: readonly ProjectStatus[],
-): Promise<ProjectTask[]> {
-    const projects = app.vault
-        .getMarkdownFiles()
-        .filter(projectNoteMatcher(app))
+export async function collectProjectTasks(app: App, only?: TFile): Promise<ProjectTask[]> {
+    const projects = (only ? [only] : app.vault.getMarkdownFiles().filter(projectNoteMatcher(app)))
         .map((file) => {
             const status: unknown = app.metadataCache.getFileCache(file)?.frontmatter?.status;
             return { file, status: typeof status === 'string' ? status : '' };
         })
         .sort(
             (a, b) =>
-                statusRank(statuses, a.status) - statusRank(statuses, b.status) ||
+                statusRank(a.status) - statusRank(b.status) ||
                 a.file.basename.localeCompare(b.file.basename),
         );
 
@@ -83,7 +78,6 @@ export async function collectProjectTasks(
  */
 export class ProjectTasksModal extends SuggestModal<ProjectTask> {
     private readonly tasks: readonly ProjectTask[];
-    private readonly statuses: readonly ProjectStatus[];
     private readonly statusBar: FilterBar;
     private readonly taskBar: FilterBar;
     /** Owns what the markdown renderer sets up; unloaded with the modal. */
@@ -95,10 +89,13 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
     /** The tasks in the current list that close their project's card. */
     private projectClosers: ReadonlySet<ProjectTask> = new Set();
 
-    constructor(app: App, tasks: readonly ProjectTask[], statuses: readonly ProjectStatus[]) {
+    /** The milestones of one project, as the project manager shows them: no status chips, no heading. */
+    private readonly single: boolean;
+
+    constructor(app: App, tasks: readonly ProjectTask[], single = false) {
         super(app);
         this.tasks = tasks;
-        this.statuses = statuses;
+        this.single = single;
         this.limit = MAX_RESULTS;
         this.emptyStateText = 'No matching milestones';
         this.setPlaceholder('Search project milestones…');
@@ -106,7 +103,7 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         registerNewTabEnter(this);
 
         this.statusBar = new FilterBar({
-            chips: statusFilters(statuses),
+            chips: single ? [] : statusFilters(),
             onChange: () => this.rerunSearch(),
         });
         this.taskBar = new FilterBar({
@@ -130,7 +127,7 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
      * chip.
      */
     private mountFilters(): void {
-        const bars = [this.statusBar, this.taskBar];
+        const bars = this.single ? [this.taskBar] : [this.statusBar, this.taskBar];
         this.inputEl.parentElement?.after(...bars.map((bar) => bar.el));
 
         this.modalEl.addEventListener(
@@ -174,10 +171,10 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
 
     /**
      * True when the project's status is one of `wanted`; while none is, every
-     * status but the ones hidden in the settings, as in the project search.
+     * open status, as in the project search.
      */
     private matchesStatus(task: ProjectTask, wanted: ReadonlySet<string>): boolean {
-        if (wanted.size === 0) return isShownByDefault(this.statuses, task.status);
+        if (wanted.size === 0) return isOpenStatus(task.status);
         return wanted.has(task.status);
     }
 
@@ -236,7 +233,8 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         // A project's tasks form one card, as the notes do in the bullets search.
         el.addClass('ronald-project-task');
         if (this.projectOpeners.has(task)) {
-            this.renderProjectHeading(task, el);
+            // One project's milestones need no heading: the manager shows whose they are.
+            if (!this.single) this.renderProjectHeading(task, el);
             el.addClass('is-first-of-note');
         }
         if (this.projectClosers.has(task)) el.addClass('is-last-of-note');
@@ -250,7 +248,7 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
     private renderProjectHeading(task: ProjectTask, row: HTMLElement): void {
         const heading = createDiv({ cls: 'ronald-project-task-heading' });
         heading.createSpan({ cls: 'ronald-project-task-name', text: task.file.basename });
-        renderStatusPill(heading, task.status, this.statuses);
+        renderStatusPill(heading, task.status);
         row.insertAdjacentElement('beforebegin', heading);
     }
 
@@ -287,14 +285,21 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
 }
 
 /** Show the milestones in the project notes. */
-export async function searchProjectTasks(
-    app: App,
-    statuses: readonly ProjectStatus[],
-): Promise<void> {
-    const tasks = await collectProjectTasks(app, statuses);
+export async function searchProjectTasks(app: App): Promise<void> {
+    const tasks = await collectProjectTasks(app);
     if (tasks.length === 0) {
         new Notice('No milestones in project notes');
         return;
     }
-    new ProjectTasksModal(app, tasks, statuses).open();
+    new ProjectTasksModal(app, tasks).open();
+}
+
+/** Show the milestones of one project, without the status chips and the project's heading. */
+export async function showMilestones(app: App, project: TFile): Promise<void> {
+    const tasks = await collectProjectTasks(app, project);
+    if (tasks.length === 0) {
+        new Notice(`No milestones in ${project.basename}`);
+        return;
+    }
+    new ProjectTasksModal(app, tasks, true).open();
 }

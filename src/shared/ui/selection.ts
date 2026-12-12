@@ -1,9 +1,10 @@
-import type { TaskKey } from './cards';
+/** What a row of a list with a selection is known by across redraws: a task key, a note path. */
+type TaskKey = string;
 
 /**
- * The focus and the selection of the task manager, by task key, so both
- * outlive a redraw: after one, `layout` keeps what still exists and puts the
- * focus back.
+ * The focus and the selection of a list of rows (the task manager's tasks,
+ * the project manager's projects), by key, so both outlive a redraw: after
+ * one, `layout` keeps what still exists and puts the focus back.
  *
  * The focus is one visible task, or none: the view opens without it, and
  * dismissing it (Escape, a click elsewhere, the focus going to another

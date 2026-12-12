@@ -17,7 +17,8 @@
  *
  * Where the code is
  * -----------------
- * - convention.ts    the naming rules, without anything Obsidian-specific
+ * - shared/convention.ts  the naming rules, without anything Obsidian-specific;
+ *                        in shared/, as the project manager names new projects by them
  * - renamefiles.ts   planning and applying the renames
  * - foldermodal.ts   choosing the folder
  * - confirmmodal.ts  confirming the renames

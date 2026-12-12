@@ -3,7 +3,7 @@ import { App, MarkdownView, Notice, TFile, WorkspaceLeaf } from 'obsidian';
 import { formatDate } from '../shared/date';
 import { NoteSuggestModal, StringSuggestModal } from '../shared/ui/modals';
 import { projectNoteMatcher } from './projectnote';
-import { findStatus, isOpenStatus, type ProjectStatus } from './statuses';
+import { isOpenStatus, PROJECT_STATUSES, statusChange } from './statuses';
 
 /** The base listing the projects, opened by "Open projecten". */
 const PROJECTS_BASE = '0-werkruimte/bases/projecten.base';
@@ -69,14 +69,14 @@ export async function moveProjectNotesToFolder(app: App): Promise<void> {
  * status that doesn't close them, leaving out the project template. These are
  * what "Add project to frontmatter" and the tasks' "New task" modal offer.
  */
-export function openProjects(app: App, statuses: readonly ProjectStatus[]): TFile[] {
+export function openProjects(app: App): TFile[] {
     const isProject = projectNoteMatcher(app);
     return app.vault
         .getMarkdownFiles()
         .filter(
             (file) =>
                 isProject(file) &&
-                isOpenStatus(statuses, app.metadataCache.getFileCache(file)?.frontmatter?.status),
+                isOpenStatus(app.metadataCache.getFileCache(file)?.frontmatter?.status),
         );
 }
 
@@ -84,7 +84,7 @@ export function openProjects(app: App, statuses: readonly ProjectStatus[]): TFil
  * Pick an open project via a fuzzy-search modal and append a link to it to the
  * active note's `project` frontmatter list.
  */
-export function addProjectToFrontmatter(app: App, statuses: readonly ProjectStatus[]): void {
+export function addProjectToFrontmatter(app: App): void {
     const view = app.workspace.getActiveViewOfType(MarkdownView);
     if (!view?.file) {
         new Notice('No active note');
@@ -92,7 +92,7 @@ export function addProjectToFrontmatter(app: App, statuses: readonly ProjectStat
     }
     const file = view.file;
 
-    const projects = openProjects(app, statuses);
+    const projects = openProjects(app);
 
     new NoteSuggestModal(
         app,
@@ -115,10 +115,10 @@ export function addProjectToFrontmatter(app: App, statuses: readonly ProjectStat
 }
 
 /**
- * Pick one of the settings' project statuses via a modal and set it as the
- * active note's `status` frontmatter field.
+ * Pick a project status via a modal and set it as the active note's `status`
+ * frontmatter field, with `eind` by the domain rule (`statusChange`).
  */
-export function setStatusInFrontmatter(app: App, statuses: readonly ProjectStatus[]): void {
+export function setStatusInFrontmatter(app: App): void {
     const view = app.workspace.getActiveViewOfType(MarkdownView);
     if (!view?.file) {
         new Notice('No active note');
@@ -126,16 +126,16 @@ export function setStatusInFrontmatter(app: App, statuses: readonly ProjectStatu
     }
     const file = view.file;
 
-    const values = statuses.map((s) => s.value).filter((value) => value.length > 0);
-
-    new StringSuggestModal(app, values, (status: string) => {
-        app.fileManager.processFrontMatter(file, (fm) => {
-            fm.status = status;
-            // Closed projects get today as their end date; reopening clears it.
-            fm.eind = findStatus(statuses, status)?.closed
-                ? formatDate(new Date(), 'YYYY-MM-DD')
-                : null;
+    new StringSuggestModal(app, PROJECT_STATUSES.map((s) => s.value), (value: string) => {
+        const status = PROJECT_STATUSES.find((s) => s.value === value);
+        if (!status) return;
+        const today = formatDate(new Date(), 'YYYY-MM-DD');
+        void app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+            const write = statusChange({ status: fm.status, eind: fm.eind }, status, today);
+            if (!write) return;
+            fm.status = write.status;
+            fm.eind = write.eind;
         });
-        new Notice(`Set status to ${status}`);
+        new Notice(`Set status to ${value}`);
     }).open();
 }

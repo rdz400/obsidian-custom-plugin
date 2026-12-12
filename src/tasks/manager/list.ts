@@ -1,3 +1,5 @@
+import { pageRow } from '../../shared/ui/rowlist';
+import type { Selection } from '../../shared/ui/selection';
 import type { Card, TaskKey } from './cards';
 import {
     type HeadingClick,
@@ -8,7 +10,6 @@ import {
     renderCards,
     renderEmpty,
 } from './render';
-import type { Selection } from './selection';
 
 /**
  * The task manager's list element and its rows by task key: drawing the
@@ -98,18 +99,7 @@ export class TaskList {
      * without a focus, the first task.
      */
     page(focused: TaskKey | undefined, direction: 1 | -1): TaskKey | undefined {
-        const rows = [...this.rows];
-        if (rows.length === 0) return undefined;
-        const current = this.row(focused);
-        if (!current) return rows[0]![0];
-        const step = this.el.clientHeight - current.offsetHeight;
-        const target = current.offsetTop + direction * step;
-        let best = rows[0]!;
-        for (const row of rows) {
-            if (Math.abs(row[1].offsetTop - target) < Math.abs(best[1].offsetTop - target)) best = row;
-        }
-        this.el.scrollTop += best[1].offsetTop - current.offsetTop;
-        return best[0];
+        return pageRow(this.el, this.rows, this.row(focused), direction);
     }
 
     /** The row of `from` now stands for `to`. */

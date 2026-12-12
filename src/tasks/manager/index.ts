@@ -100,7 +100,7 @@
  *
  * No settings of its own: the task folder, the GTD notes and the tag lists of
  * the task settings. The chips are read when the view opens. Which notes are
- * projects, and which are open (Project statuses), the projects feature says
+ * projects, and which are open (the project statuses), the projects feature says
  * through the ProjectSource main.ts passes in; without it there are no
  * projects here.
  *
@@ -108,9 +108,9 @@
  * -----------------
  * - view.ts        the view: layout, state, drawing, focus and selection, wiring
  * - pointer.ts     clicks and taps on task lines, the long press, dismissing the focus
+ *                  (the generic part in shared/ui/rowpointer.ts)
  * - narrowing.ts   setting the heading and project filters: h, P and clicks
  * - projectnotes.ts which links are projects; redrawing when a project note changes
- * - catchup.ts     saving editors of task notes when the view gets the focus
  * - header.ts      the search field and chips, and what is kept of them on restart
  * - list.ts        the list element, its rows by task key, and paging
  * - keys.ts        the keys
@@ -120,11 +120,8 @@
  * - store.ts       the task notes as last read, kept in step with the metadata cache
  * - cards.ts       snapshots of the notes, task keys, the cards and rows to draw,
  *                  and the heading and project filters
- * - selection.ts   the focus and the selection by task key
  * - render.ts      the DOM of the cards, rows and hint line
- * - touch.ts       long press and the floating bar on the phone
  * - editrow.ts     the field that edits a task in its row
- * - opennote.ts    opening a task's note in the tab used last, not the view's own
  * - movemodal.ts   where to move tasks to
  * - tagmodal.ts    which tags to add or remove, a checkbox each
  * - headingmodal.ts which heading to filter on
@@ -142,6 +139,12 @@
  * - writer.ts      reading a note as it is now, and the guarded write
  * - undo.ts        the undo stack
  * - urihandler.ts  obsidian://ronald-task-manager
+ *
+ * Shared with the project manager, in shared/ui/: the focus and the selection
+ * (selection.ts), the long press, clicks and dismissing the focus
+ * (rowpointer.ts), the floating bar on the phone (floatingbar.ts), and
+ * opening a note in the tab used last, not the view's own (opennote.ts), and
+ * saving editors of task notes when the view gets the focus (catchup.ts).
  *
  * Every write reads the note again, finds each task by its line's text, and
  * writes only while the note is still what it read; a snapshot's line numbers

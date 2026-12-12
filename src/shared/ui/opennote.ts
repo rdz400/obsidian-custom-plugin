@@ -2,9 +2,9 @@ import type { App, TFile, WorkspaceLeaf } from 'obsidian';
 
 /**
  * Open `file` with the cursor on `line`: in a new tab, or else in the tab
- * used last other than `except`, the task manager's own, so the note is never
- * pushed into the view's tab. `lastActive` tells when a tab was last used
- * (see `TabRecency`).
+ * used last other than `except`, the view's own (the task or project
+ * manager), so the note is never pushed into the view's tab. `lastActive`
+ * tells when a tab was last used (see `TabRecency`).
  */
 export function openNoteAt(
     app: App,

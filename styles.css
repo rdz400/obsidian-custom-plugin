@@ -99,7 +99,8 @@ body {
  */
 
 /* The pill is the card's title, so a step larger than in a row. */
-.ronald-project-group .ronald-project-status {
+.ronald-project-group .ronald-project-status,
+.ronald-project-manager-group .ronald-project-status {
     font-size: var(--font-ui-smaller);
 }
 
@@ -1371,8 +1372,8 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     --icon-size: 16px;
 }
 
-/* Done, Delete and Clear go to the right edge. */
-.ronald-task-manager-bar-button:nth-last-child(3) {
+/* The last buttons go to the right edge: Done, Delete and Clear in the task manager. */
+.ronald-task-manager-bar-button.is-end {
     margin-left: auto;
 }
 
@@ -1435,6 +1436,74 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     .ronald-task-manager-header .ronald-task-filter {
         flex-shrink: 0;
     }
+}
+
+/*
+ * Project manager ("Open project manager"): the task manager's layout (the
+ * view carries both classes, its rows the task manager's row class), with a
+ * project per line. The name takes the room; on the right, small and muted,
+ * a cue when the project is out of step, its milestones reached/total and
+ * its open tasks, as in the project search.
+ */
+.ronald-project-manager-row {
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.ronald-project-manager-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ronald-project-manager-meta {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--font-smallest);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+
+.ronald-project-manager-milestones,
+.ronald-project-manager-tasks {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+/* Open work in the primary colour's text shade, as the count in the project search. */
+.ronald-project-manager-tasks {
+    font-weight: var(--font-medium);
+    color: oklch(from var(--ronald-primary) var(--ronald-text-lightness) c h);
+}
+
+.ronald-project-manager-icon,
+.ronald-project-manager-drift {
+    display: flex;
+    --icon-size: 12px;
+}
+
+.ronald-project-manager-drift {
+    /* A signal: warnings use the primary colour, in its text shade (no new hue). */
+    color: oklch(from var(--ronald-primary) var(--ronald-text-lightness) c h);
+}
+
+/* The status's pill is the card's title: no pointer, as a click does nothing. */
+.ronald-project-manager-group {
+    cursor: default;
+}
+
+/* The new project modal: the note's name as it will be, under the field. */
+.ronald-new-project-path {
+    min-height: 1.5em;
+    padding: 0 0 8px;
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
 }
 
 /* The move, tag and heading modals of the task manager. */

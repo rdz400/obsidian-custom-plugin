@@ -358,7 +358,7 @@ A **block id** is `^id` at the end of a line, which a link (`[[inbox#^abc123]]`)
 
 A task belongs to a project through a link to the project's note on its line: `- [ ] Offerte opvragen [[2612-verbouwing]] \20 #werk`. The view shows that link as the task's project, below the task, and sets it with one key.
 
-**What a project is.** A note with `type: project` in its frontmatter, whatever its `status`. A closed project (a status with **closes the project** on in **Project statuses**: klaar and geannuleerd by default) still shows where a task links to it, but is never offered: not by `p`, not by `P` (§2.18).
+**What a project is.** A note with `type: project` in its frontmatter, whatever its `status`. A closed project (klaar or geannuleerd; until 2026-12-12 a status with **closes the project** on in the setting **Project statuses**) still shows where a task links to it, but is never offered: not by `p`, not by `P` (§2.18).
 
 **A task's projects.**
 
@@ -1088,7 +1088,7 @@ Changes outside the folder:
 | `styles.css` | The project line, the project chip. |
 | `AGENTS.md`, `README.md`, `docs/taskmanager.md` | The dependency note, the `project` parameter, the user guide. No command changes, so `docs/commands.md` stays. |
 
-The dependency rule holds: `tasks/` doesn't import `projects/`. What makes a project, and which are open, rests on the projects feature and its **Project statuses**, so `main.ts` passes it in as `ProjectSource`, as it passed the active projects before. Without it the task manager works without projects (§2.17).
+The dependency rule holds: `tasks/` doesn't import `projects/`. What makes a project, and which are open, rests on the projects feature and its project statuses, so `main.ts` passes it in as `ProjectSource`, as it passed the active projects before. Without it the task manager works without projects (§2.17).
 
 **Dependency rules.** `manager/` imports from `tasks/` (its parent feature) and `shared/`, never from another feature. Nothing in `tasks/` outside `manager/` imports from `manager/`, except `index.ts`, which registers it. No `FEATURES` change in `eslint.config.mts` is needed.
 
@@ -1289,7 +1289,7 @@ No new settings. The view uses existing ones, read when needed:
 | **Task filter tags** | The tag chips, and the first tag candidates. |
 | **Tags to insert at end of line** | Tag candidates. |
 
-| **Project statuses** (projects feature, 0.6) | Which projects are open: `p` and `P` offer only those. Read through `ProjectSource.open` when a modal opens. |
+| Project statuses (projects feature, 0.6; fixed in the code since 2026-12-12, no longer a setting) | Which projects are open: `p` and `P` offer only those. Read through `ProjectSource.open` when a modal opens. |
 
 0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code. 0.5 adds none either: **empty headings** is view state, toggled with `e`. Nor does 0.6.
 

@@ -7,6 +7,7 @@ import {
 
 import { FilterBar, FilterChip } from '../shared/ui/filterbar';
 import { openFileFromSearch, registerNewTabEnter } from '../shared/ui/openfile';
+import { LONG_PRESS_MS, LONG_PRESS_SLOP } from '../shared/ui/rowpointer';
 import { renderTag } from '../shared/ui/tag';
 import type { TaskSettings } from './settings';
 import { GTD_NOTES } from './gtdnotes';
@@ -54,12 +55,6 @@ async function writeTaskMarker(
 
     return written;
 }
-
-/** How long a touch has to be held before it toggles the task, in ms. */
-export const LONG_PRESS_MS = 500;
-
-/** How far a finger may drift during a long press before it counts as a scroll, in px. */
-export const LONG_PRESS_SLOP = 10;
 
 /**
  * Open the note `task` lives in and put the cursor on its line, in a new tab

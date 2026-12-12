@@ -38,3 +38,14 @@ export function registerNewTask(plugin: RonaldPlugin, projects?: () => TFile[]):
 
     registerNewTaskUriHandler(plugin, open);
 }
+
+/**
+ * Open "New task" with `project` already in its project field: what the
+ * project manager's `t` does. main.ts passes it to projects/.
+ */
+export function newTaskForProject(
+    plugin: RonaldPlugin,
+    projects?: () => TFile[],
+): (project: TFile) => void {
+    return (project) => newTask(plugin.app, plugin.settings, projects, { project: project.basename });
+}

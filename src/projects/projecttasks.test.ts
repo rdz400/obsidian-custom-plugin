@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { bulletMarkdown } from '../shared/bullets';
 import { cacheOf } from '../shared/testcache';
-import { openTaskMarkdown, taskHierarchies } from './projecttasks';
+import { milestoneCount, openTaskMarkdown, taskHierarchies } from './projecttasks';
 
 const NOTE = [
     '---', //                                   0
@@ -51,4 +51,9 @@ test('the open markdown leaves out finished subtasks with what hangs under them'
 
 test('a task under a plain bullet is moved left to the start of the line', () => {
     assert.equal(openTaskMarkdown(lines, items, { line: 9, endLine: 9 }), '- [ ] Tegels bestellen');
+});
+
+test('milestoneCount counts the hierarchies, and the ticked-off ones as reached', () => {
+    assert.deepEqual(milestoneCount(items), { reached: 1, total: 3 });
+    assert.deepEqual(milestoneCount([]), { reached: 0, total: 0 });
 });

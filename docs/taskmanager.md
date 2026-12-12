@@ -109,7 +109,7 @@ Press `P` (Shift+P) to show only the tasks of one project. A list shows **Withou
 
 - A task counts for a project when it links to it, or its parent does.
 - **Without project** shows the tasks that belong to no project: handy for sorting the inbox.
-- Finished projects (klaar, geannuleerd, or another status that closes a project in **Project statuses**) aren't offered.
+- Finished projects (klaar, geannuleerd) aren't offered.
 - While the filter is on, a chip with a folder icon and the project's name shows next to the heading chip. Select it to clear the filter, or press `P` and pick **All projects**.
 - **Click a project** below a task to filter on it, and again to clear the filter. The project you filter on is shown in the accent colour.
 
@@ -331,4 +331,4 @@ Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit o
 - **Safe writes.** Each change first finds the task again in the note as it is now. If the task changed in the meantime, it's left alone and the notice says "not found (changed meanwhile)". Nothing is overwritten.
 - **Which notes.** Only notes directly in the **Task notes folder** with `type: taken` in their frontmatter are listed, not notes in its subfolders. Closed tasks (any marker but `[ ]`) aren't listed.
 - **Tasks in a quote or callout** can be tagged, edited and ticked off, but not moved or deleted from here: the notice says they were left alone.
-- **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line**, and **Project statuses** to tell which projects are finished. After changing the folder or the chip tags, close and reopen the tab.
+- **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line**. Which projects are finished comes from the project statuses (klaar, geannuleerd), which are fixed. After changing the folder or the chip tags, close and reopen the tab.

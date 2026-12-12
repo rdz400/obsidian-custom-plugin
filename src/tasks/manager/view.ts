@@ -2,26 +2,27 @@ import { ItemView, Platform, TFile, ViewStateResult, WorkspaceLeaf } from 'obsid
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
+import { isTaskNote } from '../../shared/tasknotes';
+import { wireCatchUp } from '../../shared/ui/catchup';
+import { FloatingBar } from '../../shared/ui/floatingbar';
 import { wantsNewTab } from '../../shared/ui/openfile';
 import type { ProjectSource } from '../projectlinks';
 import { editableBody, type TaskItem } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
 import { buildCards, type KeyedTask, listedTasks, listedUnder, type Narrowing, type TaskKey } from './cards';
-import { wireCatchUp } from './catchup';
 import { clear, type CommandView, openMove, openProject, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState, type ViewState } from './header';
 import { managerScope } from './keys';
 import { TaskList } from './list';
 import { headingClicked, type NarrowingView, pickHeading, pickProject, projectClicked } from './narrowing';
-import { openNoteAt } from './opennote';
+import { openNoteAt } from '../../shared/ui/opennote';
 import { wirePointer } from './pointer';
 import { projectLookup, watchProjects } from './projectnotes';
 import type { ProjectLookup } from './projects';
 import { renderHint } from './render';
-import { Selection } from './selection';
+import { Selection } from '../../shared/ui/selection';
 import { TaskNoteStore } from './store';
-import { FloatingBar } from './touch';
 import { UndoStack } from './undo';
 
 export const TASK_MANAGER_VIEW = 'ronald-task-manager';
@@ -123,15 +124,15 @@ export class TaskManagerView extends ItemView {
         this.header = new FilterHeader(contentEl, this.plugin.settings, () => this.filterChanged());
         this.list = new TaskList(contentEl);
         if (Platform.isMobile) {
-            this.bar = new FloatingBar(contentEl, {
-                move: () => openMove(this.commands),
-                tag: () => openTag(this.commands),
-                project: () => openProject(this.commands),
-                edit: () => this.startEdit(),
-                done: () => void tick(this.commands),
-                remove: () => void remove(this.commands),
-                clear: () => this.clearSelection(),
-            });
+            this.bar = new FloatingBar(contentEl, [
+                { icon: 'arrow-right-to-line', label: 'Move', run: () => openMove(this.commands) },
+                { icon: 'hash', label: 'Tag', run: () => openTag(this.commands) },
+                { icon: 'folder', label: 'Project', run: () => openProject(this.commands) },
+                { icon: 'pencil', label: 'Edit', run: () => this.startEdit(), single: true },
+                { icon: 'check', label: 'Done', run: () => void tick(this.commands), end: true },
+                { icon: 'trash-2', label: 'Delete', run: () => void remove(this.commands) },
+                { icon: 'x', label: 'Clear selection', run: () => this.clearSelection() },
+            ]);
         } else {
             this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
         }
@@ -240,7 +241,7 @@ export class TaskManagerView extends ItemView {
             taskOf: (key) => this.taskOf(key),
             openAt: (file, line, newTab) => this.openAt(file, line, newTab),
         });
-        wireCatchUp(this, this.app, this.leaf, this.list.el, folder);
+        wireCatchUp(this, this.app, this.leaf, this.list.el, (file) => isTaskNote(this.app, file, folder()));
         watchProjects(this, this.app, this.projects, folder, () => this.projectPaths, () => this.schedule(false));
     }
 
