@@ -10,8 +10,11 @@ import { openFileFromSearch, registerNewTabEnter } from '../shared/ui/openfile';
 import { renderTag } from '../shared/ui/tag';
 import type { TaskSettings } from './settings';
 import { GTD_NOTES } from './gtdnotes';
+import { cancelDeadKey } from './deadkey';
+import { isLevel, LEVEL_CHIPS, LEVELS } from './levels';
 import { findTaskLine, setTaskMarker, type TaskItem, textParts } from './taskitems';
 import {
+    levelCounts,
     matchesFilter,
     normaliseQuery,
     noteCounts,
@@ -86,7 +89,7 @@ export interface TaskSearchOptions {
     showDone?: boolean;
     /** Text to put in the search field, as if the user had typed it. */
     query?: string;
-    /** Tag values to switch on up front; values with no chip are ignored. */
+    /** Tag values to switch on up front, levels in the level row; values with no chip are ignored. */
     activeTags?: readonly string[];
     /** GTD notes to switch on up front ("today", "inbox", …); values with no chip are ignored. */
     activeNotes?: readonly string[];
@@ -113,6 +116,7 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
     private readonly pending = new Set<TaskItem>();
     private readonly filters: FilterBar;
     private readonly noteFilters: FilterBar;
+    private readonly levelFilters: FilterBar;
     private readonly filterTags: readonly FilterChip[];
     private readonly filterNotes: readonly FilterChip[];
     private readonly initialQuery: string;
@@ -154,12 +158,21 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
             // Its own modifier, so both rows can number their chips from 1.
             modifier: 'alt',
         });
+        // Alt with letters, the row above Alt+A/S/D/F in "New task".
+        this.levelFilters = new FilterBar({
+            chips: LEVEL_CHIPS,
+            onChange: () => this.rerunSearch(),
+            modifier: 'alt',
+            letters: LEVELS.map((level) => level.letter),
+        });
         this.mountFilters();
 
         // Toggled before the modal is on screen, so the first render already
-        // shows the preset selection; `toggle` drops values with no chip.
+        // shows the preset selection; `toggle` drops values with no chip. A
+        // level goes to the level row.
         for (const tag of options.activeTags ?? []) {
-            this.filters.toggle(tag);
+            if (isLevel(tag)) this.levelFilters.toggle(tag);
+            else this.filters.toggle(tag);
         }
         for (const note of options.activeNotes ?? []) {
             this.noteFilters.toggle(note);
@@ -192,7 +205,7 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
     }
 
     /**
-     * Place both chip rows and give them their keyboard shortcuts.
+     * Place the chip rows and give them their keyboard shortcuts.
      *
      * The bars sit between the search field and the results, so they stay
      * visible while typing rather than scrolling away with the matches.
@@ -201,22 +214,27 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
      * work wherever focus sits, in the capture phase so Obsidian's own Mod+digit
      * bindings never see a press meant for a chip.
      *
-     * Each bar answers to its own modifier, so both number their chips from 1
-     * without colliding: the tags are Mod+1…9, the GTD notes Alt+1…4. A press
-     * is offered to each in turn and at most one takes it.
+     * Each bar answers to its own keys, so none collide: the tags are
+     * Mod+1…9, the levels Alt+Q/W/E, the GTD notes Alt+1…4. A press is
+     * offered to each in turn and at most one takes it.
      */
     private mountFilters(): void {
         this.inputEl.parentElement?.insertAdjacentElement('afterend', this.filters.el);
-        this.filters.el.insertAdjacentElement('afterend', this.noteFilters.el);
+        this.filters.el.insertAdjacentElement('afterend', this.levelFilters.el);
+        this.levelFilters.el.insertAdjacentElement('afterend', this.noteFilters.el);
 
         this.modalEl.addEventListener(
             'keydown',
             (event) => {
                 const handled =
-                    this.filters.handleKeyDown(event) || this.noteFilters.handleKeyDown(event);
+                    this.filters.handleKeyDown(event) ||
+                    this.levelFilters.handleKeyDown(event) ||
+                    this.noteFilters.handleKeyDown(event);
                 if (!handled) return;
                 event.preventDefault();
                 event.stopPropagation();
+                // Option+E on macOS would leave an accent in the search field.
+                cancelDeadKey(event, () => this.rerunSearch());
             },
             { capture: true },
         );
@@ -270,16 +288,22 @@ export class TaskSearchModal extends SuggestModal<TaskItem> {
         return matches;
     }
 
-    /** Bring the counts on both chip rows up to date with the query and the chips. */
+    /** Bring the counts on every chip row up to date with the query and the chips. */
     private setCounts(q: string): void {
         const filter = this.filterOf(q);
         this.filters.setCounts(tagCounts(this.items, filter, this.filterTags));
         this.noteFilters.setCounts(noteCounts(this.items, filter, this.filterNotes));
+        this.levelFilters.setCounts(levelCounts(this.items, filter, LEVEL_CHIPS));
     }
 
     /** The normalised query `q` with the chips that are on. */
     private filterOf(q: string): TaskFilter {
-        return { query: q, tags: this.filters.activeValues, notes: this.noteFilters.activeValues };
+        return {
+            query: q,
+            tags: this.filters.activeValues,
+            notes: this.noteFilters.activeValues,
+            levels: this.levelFilters.activeValues,
+        };
     }
 
     renderSuggestion(task: TaskItem, el: HTMLElement): void {

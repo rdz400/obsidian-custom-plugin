@@ -14,6 +14,7 @@ const filter = (query = '', tags: string[] = []): TaskFilter => ({
     query: normaliseQuery(query),
     tags: new Set(tags),
     notes: new Set(),
+    levels: new Set(),
 });
 
 /** A card as text: headings as "# text", tasks by their text. */
@@ -202,4 +203,8 @@ test('buildCards without empty headings leaves them out unfiltered too', () => {
     const cards = buildCards([today, headed], filter(), {}, new Set(), false);
     assert.deepEqual(cards.map((c) => c.file.basename), ['vandaag']);
     assert.ok(!show(cards[0]!).includes('# Leeg'));
+});
+
+test('a level chip narrows the list, so empty headings stay hidden', () => {
+    assert.equal(isUnfiltered({ ...filter(), levels: new Set(['p0']) }, {}), false);
 });

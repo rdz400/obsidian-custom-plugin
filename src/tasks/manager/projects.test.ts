@@ -27,7 +27,7 @@ const lookup: ProjectLookup = (link) =>
 
 const snapshot = (path: string, text: string) => snapshotOf(testFile(path), undefined, text, cacheOf(text));
 
-const filter = (query = ''): TaskFilter => ({ query: normaliseQuery(query), tags: new Set(), notes: new Set() });
+const filter = (query = ''): TaskFilter => ({ query: normaliseQuery(query), tags: new Set(), notes: new Set(), levels: new Set() });
 
 /** Each task row as "text | projects", an inherited project in brackets. */
 const show = (card: Card) =>

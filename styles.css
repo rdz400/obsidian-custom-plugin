@@ -167,8 +167,8 @@ body {
 }
 
 /*
- * The project and task searches stack two chip rows. Only the lower one
- * carries the separator, so the pair reads as one block rather than two banded
+ * The project and task searches stack two or three chip rows. Only the
+ * lowest one carries the separator, so the pair reads as one block rather than two banded
  * strips, and the upper row loses the padding that would double the gap
  * between them.
  */
@@ -232,7 +232,7 @@ body {
 }
 
 /*
- * A chip that filters on a tag ("#buiten", "#week") has that tag's colour,
+ * A chip that filters on a tag ("#buiten", "#p2") has that tag's colour,
  * the one it has in a note: the vault's snippets give every element with
  * `data-tag` its hue. Without them, Obsidian's tag colour.
  */

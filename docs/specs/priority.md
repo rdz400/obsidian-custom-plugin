@@ -1,5 +1,7 @@
 # Priority
 
+> **Superseded on 2026-12-12.** `#prio` is dropped; the levels `#p0`, `#p1` and `#p2` (how soon a task should be done) take its place, with chips of their own. See `docs/domain/task.md`. Kept for the reasons it gives on order and one level, which still hold.
+
 Mark the tasks that matter most, and put them first. Priority is one tag, `#prio`, which already exists as a filter chip, an insert tag and the command **Toggle #prio tag**. This spec makes it quicker to use in the task manager. Proposed on 2026-12-06, not agreed yet; the code would go in `src/tasks/manager/`.
 
 ## What priority means

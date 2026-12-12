@@ -57,3 +57,8 @@ test('typedTag accepts a valid tag only', () => {
     assert.equal(typedTag('#'), undefined);
     assert.equal(typedTag('twee woorden'), undefined);
 });
+
+test('applyTagChanges puts an added level in place of the other one', () => {
+    const changes = new Map([['p0', 'add' as const]]);
+    assert.equal(applyTagChanges('- [ ] Bel #p1 #thuis', changes), '- [ ] Bel #thuis #p0');
+});

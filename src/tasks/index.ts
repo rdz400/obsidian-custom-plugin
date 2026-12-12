@@ -7,8 +7,13 @@
  * in a subfolder don't count, so a subfolder can serve as an archive. A task
  * can have subtasks indented below it; a task with its subtasks moves as one.
  *
- * Four task notes have a GTD role, set in settings each with a tag:
- * today (#vandaag), someday (#misschien), overview and inbox.
+ * Four task notes have a GTD role, each set in settings: today, overview,
+ * inbox and someday. A task's role is the note it is in.
+ *
+ * A task can have a level, how soon it should be done: #p0 very soon and not
+ * optional, #p1 today or tomorrow, #p2 the coming period. One at most; a
+ * subtask without one has its parent's. The tags are fixed (levels.ts), and
+ * docs/domain/task.md says what they mean.
  *
  * Terms
  * -----
@@ -28,33 +33,35 @@
  * - "Search tasks" (also a ribbon icon) lists every task in the task notes.
  *   The chips under the search field filter on the tags in "Task filter
  *   tags" (Mod+1…Mod+9); a task must carry every tag switched on. The chips
- *   in the row below filter on the GTD note a task is in (Alt+1…Alt+4); with
- *   more than one on, a task can be in any of them. The tasks are listed in
+ *   in the row below filter on the level (Alt+Q/W/E for #p0, #p1, #p2), and
+ *   those under it on the GTD note a task is in (Alt+1…Alt+4); with more
+ *   than one on in either row, a task can have any of them. The tasks are listed in
  *   cards, one per note: the GTD notes first under their role ("today",
  *   "overview", "inbox", "someday"), then the other task notes by name. A
  *   subtask starts with an arrow, set in further the deeper it is nested. Mod+L, or a long press on
  *   the phone, ticks the highlighted task off or back on and writes straight
  *   to the note; a finished task is tinted green. Enter opens the task's
  *   line, Mod+Enter in a new tab.
- * - obsidian://ronald-tasks?query=bel&tags=prio,vandaag&notes=today,inbox&done=true
- *   opens the same search from a link; every parameter is optional.
+ * - obsidian://ronald-tasks?query=bel&tags=thuis,p0&notes=today,inbox&done=true
+ *   opens the same search from a link; every parameter is optional. A
+ *   level among the tags switches on its chip in the level row.
  *
  * Working through tasks
  * - "Open task manager" (also a ribbon icon) opens a view that stays open:
  *   the tasks in the same cards, with the notes' headings, kept in step with
  *   the notes. Keys move, tag, edit and tick off the selected tasks, across
  *   all task notes; see manager/index.ts.
- * - obsidian://ronald-task-manager?query=bel&tags=prio&notes=today&heading=Werk
+ * - obsidian://ronald-task-manager?query=bel&tags=p0&notes=today&heading=Werk
  *   opens it from a link, filtered; every parameter is optional.
  *
  * Adding tasks
  * - "New task" (also a ribbon icon) adds a task to the end of a GTD note,
  *   inbox unless another is picked: Alt+A/S/D/F, or a tap, picks today,
- *   overview, inbox or someday. Below the text are the chips of "Task filter
- *   tags" (Mod+1…Mod+9), a field for other tags, an active project to link
- *   to, and an estimate in minutes. Enter adds the task and closes; Mod+Enter
+ *   overview, inbox or someday. Below the text are the levels (Alt+Q/W/E,
+ *   at most one), the chips of "Task filter tags" (Mod+1…Mod+9), a field for
+ *   other tags, an active project to link to, and an estimate in minutes. Enter adds the task and closes; Mod+Enter
  *   or the plus button adds it and clears the text for the next one.
- * - obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=prio,werk&project=tuin&estimate=20
+ * - obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=p0,werk&project=tuin&estimate=20
  *   opens the same modal filled in; every parameter is optional.
  *
  * Getting to the notes
@@ -66,11 +73,12 @@
  * - "Open taken" opens every task note in its own tab.
  *
  * Tagging
- * - "Toggle #prio tag" (and #misschien, #vandaag, #week) toggles the tag on the
- *   selected list items; "Insert tag at end of line" asks which one, from
- *   "Tags to insert at end of line".
+ * - "Toggle #p0 tag" (and #p1, #p2) toggles a level on the selected list
+ *   items, in place of any other level; "Toggle #misschien tag" toggles that
+ *   tag. "Insert tag at end of line" asks which tag, from "Tags to insert at
+ *   end of line".
  * - "Remove #tag from all task notes" exists for each tag in "Tags to clear
- *   from task notes", for example to clear #vandaag at the end of the day.
+ *   from task notes", for example to clear a tag at the end of the day.
  *   Changing that list needs a plugin reload.
  *
  * Moving tasks
@@ -81,8 +89,6 @@
  *   the end of its section, which ends at the next heading of any level.
  *   Option/Alt with a home row key (A, S, D … L) picks one of the first nine
  *   headings; typing narrows the list. One undo puts them back.
- * - "Move tagged tasks to their GTD notes" (in a task note) sends every
- *   top-level task with a GTD tag to that tag's note.
  * - "Move tasks with a tag to top" (in a task note) asks for a tag and puts
  *   the tasks with it at the top of the note.
  * - "Move finished tasks to klaar" moves finished tasks whose subtasks are
@@ -91,7 +97,7 @@
  * - "Move open tasks to overview" (in the today note) clears today at the end
  *   of the day: every task with its subtasks, except the finished ones that
  *   are for klaar, goes to the end of overview under "## Uit vandaag" and a
- *   link to today's daily note, without the today tag.
+ *   link to today's daily note.
  * - Undo after any of these moves, except "to top", puts the tasks back and
  *   takes them out of the note they went to again, whether it is pressed in
  *   the note they came from or in one they went to; redo moves them again.
@@ -113,8 +119,9 @@
  *                     on rename, "Open taken"
  * - taskitems.ts      a task as the search shows it, and edits to its line
  * - search.ts         the task search
- * - taskfilter.ts     which tasks a query and the chips let through, and the
- *                     chip counts, for the task search and the task manager
+ * - taskfilter.ts     which tasks a query and the chips (tags, levels, notes)
+ *                     let through, and the chip counts, for the task search
+ *                     and the task manager
  * - taskorder.ts      the order of the task notes' cards, for both
  * - manager/          the task manager view
  * - gtdlist.ts        the GTD notes and their roles
@@ -123,11 +130,14 @@
  * - headingmodal.ts   "Move line(s) to heading" and the modal that asks which
  * - headingmove.ts    moving list items under a heading, for that
  * - gtdswitcher.ts    "Switch to GTD note" and "Open today" (and the others)
- * - movetonotes.ts    "Move tagged tasks to their GTD notes"
  * - sorttasks.ts      "Move tasks with a tag to top"
- * - reorder.ts        finding top-level tasks with their subtasks, for both of the above
+ * - reorder.ts        finding top-level tasks with their subtasks, for that and
+ *                     for clearing today
  * - tags.ts           the tag commands
  * - taglines.ts       finding, adding and removing a tag on a line, for those
+ * - levels.ts         the levels (#p0, #p1, #p2): a task's level, setting one
+ * - deadkey.ts        undoing the accent Option+E starts on macOS, for the
+ *                     Alt+Q/W/E of "Search tasks" and "New task"
  * - klaar.ts          the "klaar" note
  * - cleartoday.ts     "Move open tasks to overview"
  * - leftovers.ts      the open tasks to take out of today, for that
@@ -162,13 +172,13 @@ import { GTD_NOTES, registerGtdNoteCommands } from './gtdnotes';
 import { goToGtdNote, showGtdSwitcher } from './gtdswitcher';
 import { moveLinesToHeading } from './headingmodal';
 import { moveFinishedTasksToKlaar, openKlaar } from './klaar';
-import { moveTasksToGtdNotes } from './movetonotes';
 import type { ProjectSource } from './projectlinks';
 import { registerTaskManager } from './manager';
 import { registerNewTask } from './newtask';
 import { searchTasks } from './search';
 import { moveTasksToTop } from './sorttasks';
-import { insertTag, removeTagFromTaskNotes, toggleTag } from './tags';
+import { LEVELS } from './levels';
+import { insertTag, removeTagFromTaskNotes, toggleLevelTag, toggleTag } from './tags';
 import { registerTaskCount } from './taskcount';
 import { openTaskNotes, registerTaskNoteRenames } from './tasknotes';
 import { undoableMoves } from './undomove';
@@ -216,14 +226,22 @@ export function registerTaskFeatures(
         callback: () => openTaskNotes(plugin.app, plugin.settings.taskFolder),
     });
 
-    for (const tag of ['prio', 'misschien', 'vandaag', 'week']) {
+    // A level replaces the other levels on the line; see levels.ts.
+    for (const { tag } of LEVELS) {
         plugin.addCommand({
             id: `toggle-${tag}-tag`,
             name: `Toggle #${tag} tag`,
             icon: 'hash',
-            editorCallback: (editor: Editor) => toggleTag(editor, tag),
+            editorCallback: (editor: Editor) => toggleLevelTag(editor, tag),
         });
     }
+
+    plugin.addCommand({
+        id: 'toggle-misschien-tag',
+        name: 'Toggle #misschien tag',
+        icon: 'hash',
+        editorCallback: (editor: Editor) => toggleTag(editor, 'misschien'),
+    });
 
     // One command per tag rather than one command that asks which tag: this
     // way each can carry its own hotkey. Reading the list at load means an
@@ -252,32 +270,19 @@ export function registerTaskFeatures(
     });
 
     plugin.addCommand({
-        id: 'move-tagged-tasks-to-gtd-notes',
-        // eslint-disable-next-line obsidianmd/ui/sentence-case -- GTD is an acronym
-        name: 'Move tagged tasks to their GTD notes',
-        icon: 'file-output',
-        // Only offered in task notes.
-        editorCheckCallback: (checking, editor, ctx) => {
-            if (!ctx.file || !isTaskNote(ctx.file, plugin.settings.taskFolder)) return false;
-            if (!checking) void moveTasksToGtdNotes(plugin.app, plugin.settings, ctx.file, editor);
-            return true;
-        },
-    });
-
-    plugin.addCommand({
         id: 'move-open-tasks-to-overview',
         name: 'Move open tasks to overview',
         icon: 'sunset',
         // Only offered in the today note, and only while overview is another
         // note that exists; both read from settings each time.
         editorCheckCallback: (checking, editor, ctx) => {
-            const { todayNote, overviewNote, todayTag } = plugin.settings;
+            const { todayNote, overviewNote } = plugin.settings;
             const overview = plugin.app.vault.getFileByPath(overviewNote);
             if (!ctx.file || ctx.file.path !== todayNote || !overview || overview === ctx.file) {
                 return false;
             }
             if (!checking) {
-                void moveOpenTasksToOverview(plugin.app, ctx.file, editor, overview, todayTag);
+                void moveOpenTasksToOverview(plugin.app, ctx.file, editor, overview);
             }
             return true;
         },

@@ -5,7 +5,6 @@ import { editableList, shortcutName, type SettingSectionContext } from '../setti
 import { isTaskNote } from '../shared/tasknotes';
 import type { FilterChip } from '../shared/ui/filterbar';
 import { GTD_NOTES } from './gtdnotes';
-import { normaliseTag } from './taglines';
 
 export interface TaskSettings {
     /**
@@ -41,47 +40,22 @@ export interface TaskSettings {
     somedayNote: string;
     overviewNote: string;
     inboxNote: string;
-
-    /**
-     * The tag of the tasks that belong in each GTD note, lower case and
-     * without `#`; empty when none does. No two notes share a tag.
-     */
-    todayTag: string;
-    somedayTag: string;
-    overviewTag: string;
-    inboxTag: string;
 }
 
 export const DEFAULT_TASK_SETTINGS: TaskSettings = {
     taskFilterTags: [
-        { value: 'prio', type: 'other' },
-        { value: 'vandaag', type: 'time' },
-        { value: 'week', type: 'time' },
         { value: 'buiten', type: 'context' },
         { value: 'thuis', type: 'context' },
         { value: 'project', type: 'other' },
     ],
-    insertTags: ['buiten', 'prio', 'vandaag', 'computer'],
-    clearTags: ['vandaag'],
+    insertTags: ['buiten', 'computer'],
+    clearTags: [],
     taskFolder: '1-taken',
     todayNote: '',
     somedayNote: '',
     overviewNote: '',
     inboxNote: '',
-    todayTag: 'vandaag',
-    somedayTag: 'misschien',
-    overviewTag: '',
-    inboxTag: '',
 };
-
-/**
- * A value from a declarative control as it is stored: a GTD note's tag the
- * way it is matched, see `normaliseTag`; anything else as it is.
- */
-export function normaliseTaskSetting(key: string, value: unknown): unknown {
-    const isTag = GTD_NOTES.some((note) => note.tagKey === key);
-    return isTag && typeof value === 'string' ? normaliseTag(value) : value;
-}
 
 /**
  * The task settings: the task folder with the GTD notes and their tags, and
@@ -120,41 +94,20 @@ export function taskSettingSections({ plugin, save }: SettingSectionContext): Se
                 // Only notes in the task folder are offered, so a GTD note
                 // is always a task note; any note while no folder is set,
                 // so the picker isn't left empty.
-                ...GTD_NOTES.flatMap((note) => [
-                    {
-                        name: `Note for ${note.name}`,
-                        desc: `Where "Move line(s) to ${note.name}" sends lines, and what "Switch to GTD note" opens.`,
-                        control: {
-                            type: 'file' as const,
-                            key: note.key,
-                            placeholder: 'Select a note',
-                            filter: (file: TFile) => {
-                                const { taskFolder } = plugin.settings;
-                                if (taskFolder.length === 0) return file.extension === 'md';
-                                return isTaskNote(file, taskFolder);
-                            },
+                ...GTD_NOTES.map((note) => ({
+                    name: `Note for ${note.name}`,
+                    desc: `Where "Move line(s) to ${note.name}" sends lines, and what "Switch to GTD note" opens.`,
+                    control: {
+                        type: 'file' as const,
+                        key: note.key,
+                        placeholder: 'Select a note',
+                        filter: (file: TFile) => {
+                            const { taskFolder } = plugin.settings;
+                            if (taskFolder.length === 0) return file.extension === 'md';
+                            return isTaskNote(file, taskFolder);
                         },
                     },
-                    {
-                        name: `Tag for ${note.name}`,
-                        desc: `"Move tagged tasks to their GTD notes" sends tasks with this tag to the ${note.name} note.`,
-                        control: {
-                            type: 'text' as const,
-                            key: note.tagKey,
-                            placeholder: 'Tag',
-                            // A tag picks one note, so it can't be another's too.
-                            validate: (value: string) => {
-                                const tag = normaliseTag(value);
-                                const other = GTD_NOTES.find(
-                                    (o) => o !== note && plugin.settings[o.tagKey] === tag,
-                                );
-                                return tag.length > 0 && other
-                                    ? `Already the tag for ${other.name}`
-                                    : undefined;
-                            },
-                        },
-                    },
-                ]),
+                })),
             ],
         },
         editableList(save, {

@@ -1,6 +1,7 @@
 import type { Plugin } from 'obsidian';
 
 import { parseValues } from '../../shared/uri';
+import { splitLevels } from '../levels';
 import type { ManagerState } from './header';
 
 /** The protocol action that opens the task manager. */
@@ -10,7 +11,10 @@ export const TASK_MANAGER_URI_ACTION = 'ronald-task-manager';
 interface TaskManagerUriParams extends Record<string, string> {
     /** Text to put in the search field. */
     query: string;
-    /** Comma-separated tag chips to switch on, e.g. `tags=prio,vandaag`. */
+    /**
+     * Comma-separated tag chips to switch on, e.g. `tags=thuis,p0`; a level
+     * (`p0`, `p1`, `p2`) switches on its chip in the level row.
+     */
     tags: string;
     /** Comma-separated GTD note chips to switch on, e.g. `notes=today,inbox`. */
     notes: string;
@@ -28,10 +32,12 @@ interface TaskManagerUriParams extends Record<string, string> {
 export function linkState(params: Partial<TaskManagerUriParams>): ManagerState | undefined {
     const { query, tags, notes, heading, project } = params;
     if ([query, tags, notes, heading, project].every((value) => value === undefined)) return undefined;
+    const chips = splitLevels(parseValues(tags));
     return {
         query: query ?? '',
-        tags: parseValues(tags),
+        tags: chips.tags,
         notes: parseValues(notes),
+        levels: chips.levels,
         heading: heading?.trim() ?? '',
         project: project?.trim() ?? '',
     };

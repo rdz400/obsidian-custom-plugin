@@ -16,11 +16,11 @@ Your notes are the only place your tasks live. The task manager doesn't keep a c
 `obsidian://ronald-task-manager` opens the task manager from a link in a note or from a shortcut outside Obsidian. Add filters to open it filtered:
 
 ```
-obsidian://ronald-task-manager?tags=prio&notes=today&heading=Werk
+obsidian://ronald-task-manager?tags=p0&notes=today&heading=Werk
 ```
 
 - `query`: the text in the search field. Write a space as `%20`.
-- `tags`: tag chips to switch on, separated by commas: `tags=prio,vandaag`.
+- `tags`: tag chips to switch on, separated by commas: `tags=thuis,p0`. A level (`p0`, `p1`, `p2`) switches on its chip in the level row.
 - `notes`: GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
 - `heading`: the heading to filter on: `heading=Werk`.
 - `project`: the project to filter on, by its note's name: `project=2612-verbouwing`. Use `project=-` for the tasks without a project.
@@ -32,18 +32,19 @@ A link with filters replaces the filters you had, so the same link always shows 
 ```
 ┌─ Tasks ───────────────────────────────── ⊘ ☼ ⤓ ↶ ┐   clear filters, to overview, to Later, undo
 │ Search tasks…                                    │
-│ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)      │   tag chips
+│ (#buiten 2) (#thuis 3) (#project 5)              │   tag chips
+│ (#p0 2) (#p1 6) (#p2 4)                          │   level chips
 │ [today 6] [overview 14] [inbox 5] [someday 9]    │   GTD note chips
 │ › Werk ✕  ▢ 2612-verbouwing ✕                    │   heading and project filter (only when set)
 ├──────────────────────────────────────────────────┤
 │ ☀ today                                          │   one card per note
 │ ──────────────────────────────────────────────── │
-│   Bel Jan over de tuin                    prio   │
-│   ↳ Nummer opzoeken                       prio   │   subtask; faint tag = inherited
+│   Bel Jan over de tuin                      p0   │
+│   ↳ Nummer opzoeken                         p0   │   subtask; faint tag = inherited
 │   Werk                                           │   heading of the note
-│  ▌Offerte sturen                  werk vandaag   │   selected
+│  ▌Offerte sturen                       werk p1   │   selected
 │  ▌▢ 2612-verbouwing                              │   its project
-│   Tandarts bellen                    vandaag ⛓   │   ⛓ = block id
+│   Tandarts bellen                         p1 ⛓   │   ⛓ = block id
 │   Thuis                                          │   heading without tasks
 │ ──────────────────────────────────────────────── │
 ├──────────────────────────────────────────────────┤
@@ -56,8 +57,8 @@ A link with filters replaces the filters you had, so the same link always shows 
 - **Own and inherited tags.** A normal pill is a tag on the task's own line. A faint pill is a tag the task inherits from a parent. You can remove only own tags here; to remove an inherited tag, remove it from the parent.
 - **Heading lines.** The headings of the note, in bold on a darker tab with a coloured mark on the left, as the `kleur` snippet shows headings in a note, so you can see at a glance which section a task is in.
   - **Without a filter**, every heading shows, also one with no open tasks under it. You see the whole structure of your notes, and a note with headings but no tasks gets a card too. The GTD chips don't count as a filter here: with only `a` on, you see all of today's headings.
-  - **With a search, a tag chip or the heading filter**, only headings with tasks in the list show.
-  - Press **`e`** to hide the headings without tasks, and again to show them. The task manager remembers it.
+  - **With a search, a tag or level chip, or the heading filter**, only headings with tasks in the list show.
+  - Press **Shift+H** to hide the headings without tasks, and again to show them. The task manager remembers it.
 - **Projects.** A link to a project note (a note with `type: project`) isn't shown in the task's text. The project shows on a small line below the task instead, with a folder icon. A subtask belongs to its parent's project too; it shows that project, faint, only when the task right above it in the list doesn't already show it, for example when a filter hides the parent. Click a project to filter on it (see **Project filter**); Mod+click opens the project.
 - **Block ids.** A block id at the end of a line (`^abc123`, which links like `[[inbox#^abc123]]` point to) isn't shown as text. A faint link icon after the tags says the task has one; hover over it to see the id.
 - **The focused task** has a ring around it: the one keys like Enter and `o` act on. When the task manager opens, no task has the focus; press an arrow key to focus the first task.
@@ -68,19 +69,29 @@ A link with filters replaces the filters you had, so the same link always shows 
 
 ### Search
 
-Type in the search field to narrow the list. A task stays when its text, one of its tags (inherited ones too) or one of its links contains what you typed, ignoring case. A leading `#` is ignored, so `#prio` and `prio` find the same tasks.
+Type in the search field to narrow the list. A task stays when its text, one of its tags (inherited ones too) or one of its links contains what you typed, ignoring case. A leading `#` is ignored, so `#thuis` and `thuis` find the same tasks.
 
 Press `/` to go to the search field from the list. Press ↓, Enter or Escape to go back to the list; ↓ also focuses the first task.
 
 ### Tag chips
 
-The first row of chips holds the tags in **Task filter tags** (in the plugin's settings). Select a chip, or press its number `1`…`9` while the list has the focus, to show only tasks with that tag. With several tag chips on, a task needs all of them. A chip for `prio` also matches nested tags such as `#prio/hoog`.
+The first row of chips holds the tags in **Task filter tags** (in the plugin's settings). Select a chip, or press its number `1`…`9` while the list has the focus, to show only tasks with that tag. With several tag chips on, a task needs all of them. A chip for `thuis` also matches nested tags such as `#thuis/tuin`.
 
 The number on each chip is how many tasks you would see if you pressed it now.
 
+### Level chips
+
+The second row holds the levels: how soon a task should be done.
+
+- `#p0`: very soon, and not optional.
+- `#p1`: today or tomorrow.
+- `#p2`: the coming period.
+
+Select one, or press `q`, `w` or `e` in the list, to show only tasks with that level. With several on, you see the tasks of each of them: `q` and `w` together show everything for today and tomorrow. A subtask without a level of its own has its parent's; one with its own level goes by that one.
+
 ### GTD note chips
 
-The second row holds the GTD notes: today, overview, inbox and someday. Select one, or press `a`, `s`, `d` or `f` in the list, to show only that note's tasks. With several on, you see the tasks of each of them.
+The third row holds the GTD notes: today, overview, inbox and someday. Select one, or press `a`, `s`, `d` or `f` in the list, to show only that note's tasks. With several on, you see the tasks of each of them.
 
 ### Heading filter
 
@@ -170,15 +181,16 @@ Press `t` to add or remove tags. A list shows tags with a checkbox each:
 - **[–]** some of them have it
 - **[ ]** none of them has it
 
-The list starts with your **Task filter tags**, then **Tags to insert at end of line**, then the GTD tags, then every other tag used in your task notes, most used first.
+The list starts with the levels (`p0`, `p1`, `p2`), then your **Task filter tags**, then **Tags to insert at end of line**, then every other tag used in your task notes, most used first.
 
 How to use it:
 
 - **Space** (or a click) toggles the highlighted tag. A mixed tag `[–]` goes to ticked, then empty, then back to mixed. Leaving it at mixed means "leave it as it is".
+- **A task has one level.** Ticking a level empties the other levels, and applying it replaces any other level on the tasks.
 - **↑/↓** move the highlight. **Type** to narrow the list.
-- After a toggle the search text is selected, so you can type the next tag right away: `t`, `pri`, Space, `thu`, Space, Enter adds `#prio` and `#thuis`.
+- After a toggle the search text is selected, so you can type the next tag right away: `t`, `p0`, Space, `thu`, Space, Enter adds `#p0` and `#thuis`.
 - **Enter** (or **Apply**) writes all changes at once and closes the list. A ticked tag is added to tasks that don't have it yet; an empty one is removed from tasks that have it.
-- **Quick tagging:** if you haven't toggled anything yet, Enter toggles the highlighted tag first. So `t`, `prio`, Enter tags in one go.
+- **Quick tagging:** if you haven't toggled anything yet, Enter toggles the highlighted tag first. So `t`, `p1`, Enter tags in one go.
 - **New tag:** type a tag that doesn't exist yet and an "Add #…" row appears at the bottom. Toggle it, or press Enter. A tag can hold letters, digits, `_`, `-` and `/`, but not only digits.
 - **Escape** closes without changing anything.
 
@@ -188,7 +200,7 @@ Only the tasks' own lines change; subtasks inherit a parent's tags anyway. A new
 
 Press `p` to link the tasks to a project. A list shows your open projects: the one you picked last first, then the ones with the most open tasks, then the rest by name. A ✓ marks the project all the tasks already have. Type a few letters and press Enter: `p`, `verb`, Enter.
 
-- The link goes after the task's text, before its estimate, tags and block id, where **New task** puts it too: `- [ ] Bel Jan [[2612-verbouwing]] \20 #prio`. The estimate still counts.
+- The link goes after the task's text, before its estimate, tags and block id, where **New task** puts it too: `- [ ] Bel Jan [[2612-verbouwing]] \20 #p0`. The estimate still counts.
 - A task has one project. A link to another project on the line is taken out, wherever it stands, so picking a project replaces the old one. Other links stay.
 - **No project**, at the bottom of the list, takes the project off. A task that is nothing but its project link (`- [ ] [[2612-verbouwing]]`) keeps it, so it isn't left empty. A project a subtask inherits from its parent can't be taken off here: change the parent.
 - Finished projects aren't offered.
@@ -196,7 +208,7 @@ Press `p` to link the tasks to a project. A list shows your open projects: the o
 
 ### Edit text (Enter)
 
-Press Enter (or double-click a task) to edit its text in place. The field holds everything after the checkbox, as written in the note: links, tags and estimates included. For `- [ ] Bel [[Jan]] \20 #prio` you edit `Bel [[Jan]] \20 #prio`.
+Press Enter (or double-click a task) to edit its text in place. The field holds everything after the checkbox, as written in the note: links, tags and estimates included. For `- [ ] Bel [[Jan]] \20 #p0` you edit `Bel [[Jan]] \20 #p0`.
 
 - **Enter** saves. Clicking elsewhere also saves.
 - **Escape** cancels.
@@ -229,7 +241,7 @@ Moving a task to another note, or deleting it, takes its block id along or away,
 
 At the end of the day, or whenever today gets too full, clear it task by task: you decide what leaves and what stays.
 
-- **`c`** moves tasks in today to the end of overview, under a heading for the day: `## Uit vandaag [[20261206]]`, linking today's daily note. The **Tag for today** (`#vandaag`) is taken off. Press `c` again later the same day and the tasks join that heading instead of getting a new one.
+- **`c`** moves tasks in today to the end of overview, under a heading for the day: `## Uit vandaag [[20261206]]`, linking today's daily note. Press `c` again later the same day and the tasks join that heading instead of getting a new one.
 - **`b`** moves tasks in today to its **Later** section: tasks you keep in today, but not for now. They go to the end of Later's own part, above any subheading under it.
 
 What they act on:
@@ -278,7 +290,7 @@ On a phone the task manager works by touch, and it's laid out compactly:
 - **Tap** a project below a task to filter on it, without selecting the task.
 - While tasks are selected, a bar floats at the bottom with the count and the buttons **Move**, **Tag**, **Project** (the folder icon), **Edit** (only with exactly one task selected), **Done** (✓), **Delete** (trash can) and **Clear** (✕).
 - Undo is the ↶ button at the top of the tab. Next to it are the buttons that clear today: ☼ to overview (`c`) and ⤓ to Later (`b`). They work with or without a selection. The ⊘ button clears every filter.
-- Headings without tasks show unless you hid them with `e` on a keyboard; the phone has no button for it.
+- Headings without tasks show unless you hid them with Shift+H on a keyboard; the phone has no button for it.
 
 ## Keys at a glance
 
@@ -306,8 +318,9 @@ These keys work while the list has the focus. In the search field and the edit f
 | `h` | Filter on a heading |
 | `P` | Filter on a project |
 | `0` | Clear the search, every chip, the heading and the project filter |
-| `e` | Hide or show the headings without tasks |
+| Shift+H | Hide or show the headings without tasks |
 | `1`…`9` | Toggle a tag chip |
+| `q`, `w`, `e` | Toggle the `#p0`, `#p1` or `#p2` chip |
 | `a`, `s`, `d`, `f` | Toggle the today, overview, inbox or someday chip |
 
 Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit or Alt+digit, so Mod+1…9 switches tabs as usual, also while the task manager has the focus.
@@ -318,4 +331,4 @@ Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit o
 - **Safe writes.** Each change first finds the task again in the note as it is now. If the task changed in the meantime, it's left alone and the notice says "not found (changed meanwhile)". Nothing is overwritten.
 - **Which notes.** Only notes directly in the **Task notes folder** are listed, not notes in its subfolders. Finished tasks aren't listed.
 - **Tasks in a quote or callout** can be tagged, edited and ticked off, but not moved or deleted from here: the notice says they were left alone.
-- **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line**, the GTD tags, and **Project statuses** to tell which projects are finished. After changing the folder or the chip tags, close and reopen the tab.
+- **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line**, and **Project statuses** to tell which projects are finished. After changing the folder or the chip tags, close and reopen the tab.

@@ -209,6 +209,6 @@ export function renderHint(hint: HTMLElement, selected: number, hidden: number):
     }
     hint.createSpan({
         cls: 'ronald-task-manager-keys',
-        text: 'x select · v move · t tag · p project · # delete · c clear · b later · h heading · P by project · ↵ edit · mod+L done · o open · e headings · 0 no filters',
+        text: 'x select · v move · t tag · p project · # delete · c clear · b later · h heading · P by project · ↵ edit · mod+L done · o open · H empty headings · 0 no filters',
     });
 }

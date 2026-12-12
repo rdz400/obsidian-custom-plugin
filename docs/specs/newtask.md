@@ -21,9 +21,10 @@ From top to bottom:
 
 1. The task's text, with an **add another** button (`list-plus`) and **Add** on the same row. On a phone the keyboard covers the lower half and the OS only keeps the focused field in view, so the buttons share the text's row.
 2. The GTD notes that are set in settings, as chips; exactly one is on. The inbox is picked when the modal opens without a note.
-3. The chips of **Task filter tags**, the same ones the task search uses.
-4. Fields for other tags (separated by spaces or commas, with or without `#`), a project (suggestions from the active projects), and an estimate in minutes.
-5. On desktop only, a line naming the shortcuts.
+3. The levels `#p0`, `#p1` and `#p2` (see `docs/domain/task.md`), as chips; at most one is on. Picking the one that is on takes it off.
+4. The chips of **Task filter tags**, the same ones the task search uses.
+5. Fields for other tags (separated by spaces or commas, with or without `#`), a project (suggestions from the active projects), and an estimate in minutes.
+6. On desktop only, a line naming the shortcuts.
 
 ## Keys
 
@@ -32,6 +33,7 @@ From top to bottom:
 | Enter | Adds the task, shows a notice, closes the modal. |
 | Mod+Enter, or the add another button | Adds the task, shows a notice, clears the text and estimate for the next one. The note, tags and project stay. |
 | Alt+A / S / D / F | Picks today / overview / inbox / someday, the letters of **Switch to GTD note**. Alt because plain letters would be typed into the field. |
+| Alt+Q / W / E | Picks `#p0` / `#p1` / `#p2`, or takes it off again: the row above the note letters, as `q`, `w`, `e` in the task manager. |
 | Mod+1…9 | Toggles a tag chip, as in the task search. |
 
 On a phone the chips are tapped, and are a little bigger there. Tapping a chip or button keeps the keyboard up.
@@ -43,13 +45,13 @@ Enter in the project field is left to its suggestions, which use it to pick one.
 The task goes on a line of its own at the end of the chosen GTD note:
 
 ```
-- [ ] Bel Jan [[260901-tuin-opknappen]] \20 #prio #werk
+- [ ] Bel Jan [[260901-tuin-opknappen]] \20 #p0 #werk
 ```
 
 - The text, then the project link, the estimate, and the tags: the estimate only counts as one when nothing but tags follows it.
 - The link is made by `generateMarkdownLink`, so it follows the vault's link settings.
 - A tag the text already carries isn't added again, and an estimate typed in the text wins over the field.
-- Chip tags come in chip order, then the other tags as typed.
+- The level comes first, then the chip tags in chip order, then the other tags as typed. A level typed in the tags field gives way to the one picked, so a task gets one.
 
 A task without text isn't added. An estimate that isn't a positive whole number, or a project that matches no active project or more than one, gives a notice and leaves the modal open.
 

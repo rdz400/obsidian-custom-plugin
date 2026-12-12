@@ -46,7 +46,7 @@ const TASK_PREFIX_RE = /^\s*[-*+]\s+\[[^\]]\]\s?/;
 
 /**
  * A task line as written after its checkbox, tags, links and estimate
- * included: what editing a task changes. `- [ ] Bel #prio` gives `Bel #prio`.
+ * included: what editing a task changes. `- [ ] Bel #p0` gives `Bel #p0`.
  */
 export function taskBody(raw: string): string {
     return raw.slice(TASK_PREFIX_RE.exec(raw)?.[0].length ?? 0);

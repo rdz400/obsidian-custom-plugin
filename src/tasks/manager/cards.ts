@@ -263,13 +263,14 @@ function visibleHeadings(
 
 /**
  * Whether nothing narrows the list down for empty headings: no query, no tag
- * chip, no heading filter and no project filter. GTD chips don't count; they
- * only choose notes.
+ * or level chip, no heading filter and no project filter. GTD chips don't
+ * count; they only choose notes.
  */
 export function isUnfiltered(filter: TaskFilter, narrowing: Narrowing): boolean {
     return (
         filter.query.length === 0 &&
         filter.tags.size === 0 &&
+        filter.levels.size === 0 &&
         narrowing.heading === undefined &&
         narrowing.project === undefined
     );

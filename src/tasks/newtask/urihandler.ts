@@ -13,7 +13,7 @@ interface NewTaskUriParams extends Record<string, string> {
     text: string;
     /** The GTD note to add to: `today`, `overview`, `inbox` or `someday`. */
     note: string;
-    /** Comma-separated tags, e.g. `tags=prio,werk`. */
+    /** Comma-separated tags, e.g. `tags=p0,werk`; a level picks its chip. */
     tags: string;
     /** The name of an active project to link to. */
     project: string;

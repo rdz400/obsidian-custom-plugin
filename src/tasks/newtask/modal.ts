@@ -1,6 +1,8 @@
 import { App, ButtonComponent, Keymap, Modal, Notice, Platform, TFile } from 'obsidian';
 
 import { FilterBar, type FilterChip } from '../../shared/ui/filterbar';
+import { cancelDeadKey } from '../deadkey';
+import { isLevel, type Level, LEVELS, withOneLevel } from '../levels';
 import { GTD_NOTES, type GtdNote } from '../gtdnotes';
 import type { TaskSettings } from '../settings';
 import { addTaskLine } from './addtask';
@@ -50,17 +52,21 @@ export function newTask(
  * The task's text comes first, with the buttons on its row: on a phone the
  * keyboard covers the lower half of the screen, and the OS only keeps the
  * focused field in view (see the time record modal). Under it are the GTD
- * notes, the tag chips of the task search, and fields for other tags, a
- * project and an estimate.
+ * notes, the levels, the tag chips of the task search, and fields for other
+ * tags, a project and an estimate.
  *
  * Enter adds the task and closes the modal; Mod+Enter, or the plus button,
  * adds it and clears the text for the next one, keeping the note, tags and
  * project. Alt+A/S/D/F picks the GTD note, the letters of "Switch to GTD
- * note"; Mod+1…9 toggles a tag chip, as in the task search.
+ * note"; Alt+Q/W/E picks a level, or takes it off again; Mod+1…9 toggles a
+ * tag chip, as in the task search.
  */
 class NewTaskModal extends Modal {
     private note: GtdNote;
     private readonly noteEls = new Map<GtdNote['id'], HTMLElement>();
+    /** The level picked, if any: at most one. */
+    private level: Level | undefined;
+    private readonly levelEls = new Map<Level, HTMLElement>();
     private readonly tagChips: FilterChip[];
     private readonly tagBar: FilterBar;
     private textInput!: HTMLInputElement;
@@ -93,6 +99,7 @@ class NewTaskModal extends Modal {
 
         this.renderTextRow(contentEl.createDiv({ cls: 'ronald-new-task-row' }));
         this.renderNotes(contentEl.createDiv({ cls: 'ronald-task-filters ronald-new-task-notes' }));
+        this.renderLevels(contentEl.createDiv({ cls: 'ronald-task-filters ronald-new-task-levels' }));
         contentEl.appendChild(this.tagBar.el);
         keepFocus(this.tagBar.el);
         this.renderFields(contentEl.createDiv({ cls: 'ronald-new-task-row' }));
@@ -158,6 +165,31 @@ class NewTaskModal extends Modal {
         this.selectNote(this.note);
     }
 
+    /**
+     * One chip per level, styled as the tag it adds; at most one is on, and
+     * picking the one that is on takes it off.
+     */
+    private renderLevels(row: HTMLElement): void {
+        const alt = Platform.isMacOS ? 'Option' : 'Alt';
+        for (const { tag, letter } of LEVELS) {
+            const key = `${alt}+${letter.toUpperCase()}`;
+            const chip = row.createSpan({
+                cls: 'ronald-task-filter ronald-task-filter-type-level',
+                attr: { 'data-value': tag, 'data-tag': tag, 'aria-keyshortcuts': key, title: key },
+            });
+            chip.createSpan({ cls: 'ronald-task-filter-label', text: `#${tag}` });
+            chip.addEventListener('click', () => this.pickLevel(tag));
+            this.levelEls.set(tag, chip);
+        }
+        keepFocus(row);
+    }
+
+    /** Pick `level`, or take it off when it is the one picked. */
+    private pickLevel(level: Level): void {
+        this.level = this.level === level ? undefined : level;
+        for (const [tag, el] of this.levelEls) el.toggleClass('is-active', tag === this.level);
+    }
+
     private renderFields(row: HTMLElement): void {
         this.tagsInput = row.createEl('input', {
             type: 'text',
@@ -190,7 +222,7 @@ class NewTaskModal extends Modal {
         const letters = this.notes.map((note) => note.letter.toUpperCase()).join('/');
         contentEl.createDiv({
             cls: 'ronald-new-task-hint',
-            text: `${alt}+${letters} note · ${mod}+1–9 tag · ${mod}+Enter add another`,
+            text: `${alt}+${letters} note · ${alt}+Q/W/E level · ${mod}+1–9 tag · ${mod}+Enter add another`,
         });
     }
 
@@ -199,7 +231,9 @@ class NewTaskModal extends Modal {
         if (text) this.textInput.value = text;
         const others: string[] = [];
         for (const tag of tags ?? []) {
-            if (this.tagChips.some((chip) => chip.value === tag)) {
+            if (isLevel(tag)) {
+                if (this.level === undefined) this.pickLevel(tag);
+            } else if (this.tagChips.some((chip) => chip.value === tag)) {
                 if (!this.tagBar.activeValues.has(tag)) this.tagBar.toggle(tag);
             } else {
                 others.push(tag);
@@ -211,7 +245,8 @@ class NewTaskModal extends Modal {
     }
 
     /**
-     * Mod+digit for the tag chips and Alt+letter for the GTD notes, wherever
+     * Mod+digit for the tag chips, Alt+A/S/D/F for the GTD notes and Alt+Q/W/E
+     * for the levels, wherever
      * focus is. Listened for in the capture phase so Obsidian's own Mod+digit
      * (switch tab, off macOS) never sees them.
      *
@@ -222,10 +257,14 @@ class NewTaskModal extends Modal {
             'keydown',
             (event) => {
                 const note = this.noteForKey(event);
+                const level = this.levelForKey(event);
                 if (note) this.selectNote(note);
+                else if (level) this.pickLevel(level);
                 else if (!this.tagBar.handleKeyDown(event)) return;
                 event.preventDefault();
                 event.stopPropagation();
+                // Option+E on macOS would leave an accent in the field.
+                cancelDeadKey(event);
             },
             { capture: true },
         );
@@ -234,6 +273,11 @@ class NewTaskModal extends Modal {
     private noteForKey(event: KeyboardEvent): GtdNote | undefined {
         if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return undefined;
         return this.notes.find((note) => event.code === `Key${note.letter.toUpperCase()}`);
+    }
+
+    private levelForKey(event: KeyboardEvent): Level | undefined {
+        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return undefined;
+        return LEVELS.find((level) => event.code === `Key${level.letter.toUpperCase()}`)?.tag;
     }
 
     private selectNote(note: GtdNote): void {
@@ -288,12 +332,14 @@ class NewTaskModal extends Modal {
             projectLink = this.app.fileManager.generateMarkdownLink(project, file.path);
         }
 
-        // Chips in their own order, so the tags read the same way every time.
+        // The level first, then the chips in their own order, so the tags read
+        // the same way every time; a level typed as well gives way to it.
         const active = this.tagBar.activeValues;
-        const tags = [
+        const tags = withOneLevel([
+            ...(this.level ? [this.level] : []),
             ...this.tagChips.filter((chip) => active.has(chip.value)).map((chip) => chip.value),
             ...parseTags(this.tagsInput.value),
-        ];
+        ]);
 
         // Cleared before writing rather than after, so the next task can be
         // typed straight away without the write wiping it; put back if the

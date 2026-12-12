@@ -34,7 +34,6 @@
 | tasks | Move line(s) to {note.name} | `move-lines-to-{note.id}` | {note.icon} |  |
 | tasks | Move line(s) to heading | `move-lines-to-heading` | heading |  |
 | tasks | Move open tasks to overview | `move-open-tasks-to-overview` | sunset |  |
-| tasks | Move tagged tasks to their GTD notes | `move-tagged-tasks-to-gtd-notes` | file-output |  |
 | tasks | Move tasks with a tag to top | `move-tagged-tasks-to-top` | arrow-up-to-line |  |
 | tasks | New task | `new-task` | list-plus | ✓ |
 | tasks | Open {note.name} | `open-{note.id}` | {note.icon} | ✓ |
@@ -45,6 +44,7 @@
 | tasks | Search tasks | `search-tasks` | list-checks | ✓ |
 | tasks | Switch to GTD note | `switch-to-gtd-note` | list-todo |  |
 | tasks | Toggle #{tag} tag | `toggle-{tag}-tag` | hash |  |
+| tasks | Toggle #misschien tag | `toggle-misschien-tag` | hash |  |
 | tasks | Toggle checkbox status advanced | `toggle-checkbox-advanced` | square-check-big |  |
 | timerecord | Add time record to "tijdsregistratie" note | `add-time-record` | timer | ✓ "Add time record" |
 | timerecord | Open "tijdsregistratie" note | `open-tijdsregistratie-note` | timer |  |

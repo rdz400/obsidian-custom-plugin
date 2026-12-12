@@ -1,4 +1,5 @@
 import { tagsOnLine } from '../../shared/markdown';
+import { isLevel, setLevel } from '../levels';
 import { addTag, hasOwnTag, normaliseTag, removeTag } from '../taglines';
 
 /**
@@ -45,17 +46,24 @@ export function tagChanges(states: Iterable<[string, { start: TagState; now: Tag
     return changes;
 }
 
-/** `line` with `changes` applied: the tags to remove first, then those to add, in order. */
+/**
+ * `line` with `changes` applied: the tags to remove first, then those to add,
+ * in order. A level added takes the place of any other level on the line, so
+ * a task keeps one.
+ */
 export function applyTagChanges(line: string, changes: TagChanges): string {
     let next = line;
     for (const [tag, change] of changes) if (change === 'remove') next = removeTag(next, tag);
-    for (const [tag, change] of changes) if (change === 'add') next = addTag(next, tag);
+    for (const [tag, change] of changes) {
+        if (change !== 'add') continue;
+        next = isLevel(tag) ? setLevel(next, tag) : addTag(next, tag);
+    }
     return next;
 }
 
 /**
  * The tags to offer, without repeats: those in `lists` in their order (the
- * filter tags, the tags to insert, the GTD tags), then every other tag on
+ * levels, the filter tags, the tags to insert), then every other tag on
  * one of `lines`, the most used first.
  */
 export function tagCandidates(

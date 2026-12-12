@@ -175,6 +175,7 @@ export class TaskManagerView extends ItemView {
             focusList: () => this.list.el.focus(),
             chip: (event) => this.header.chipKey(event),
             toggleNote: (note) => this.header.toggleNote(note),
+            toggleLevel: (level) => this.header.toggleLevel(level),
             toggleEmptyHeadings: () => this.toggleEmptyHeadings(),
             clearFilters: () => this.header.clearFilters(),
         });
@@ -254,7 +255,7 @@ export class TaskManagerView extends ItemView {
         this.render();
     }
 
-    /** Show or hide the headings without visible tasks (`e`). */
+    /** Show or hide the headings without visible tasks (Shift+H). */
     private toggleEmptyHeadings(): void {
         this.emptyHeadings = !this.emptyHeadings;
         this.filterChanged();

@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+    levelCounts,
     matchesFilter,
     normaliseQuery,
     noteCounts,
     tagCounts,
     type TaskFilter,
 } from './taskfilter';
+import { LEVEL_CHIPS } from './levels';
 
 const task = (text: string, tags: string[], gtd?: 'today' | 'inbox', links: string[] = []) => ({
     text,
@@ -22,10 +24,11 @@ const tasks = [
     task('Fiets', ['thuis'], undefined, ['260901-tuin']),
 ];
 
-const filter = (query = '', tags: string[] = [], notes: string[] = []): TaskFilter => ({
+const filter = (query = '', tags: string[] = [], notes: string[] = [], levels: string[] = []): TaskFilter => ({
     query: normaliseQuery(query),
     tags: new Set(tags),
     notes: new Set(notes),
+    levels: new Set(levels),
 });
 
 const visible = (f: TaskFilter) => tasks.filter((t) => matchesFilter(t, f)).map((t) => t.text);
@@ -63,4 +66,34 @@ test('noteCounts counts the tasks of each note that match query and tags', () =>
     const counts = noteCounts(tasks, filter('', ['thuis'], ['inbox']), chips);
     assert.equal(counts.get('today'), 1);
     assert.equal(counts.get('inbox'), 0);
+});
+
+// Own tags first, then inherited ones, as `listLines` gives them.
+const leveled = [
+    task('Bel Jan', ['p0', 'thuis'], 'today'),
+    task('Nummer zoeken', ['p1', 'p0', 'thuis'], 'today'),
+    task('Mail Piet', ['werk', 'p1'], 'inbox'),
+    task('Fiets', ['thuis']),
+];
+
+test('a level chip lets through the tasks whose own level, else the inherited one, is it', () => {
+    const texts = (f: TaskFilter) => leveled.filter((t) => matchesFilter(t, f)).map((t) => t.text);
+    assert.deepEqual(texts(filter('', [], [], ['p0'])), ['Bel Jan']);
+    assert.deepEqual(texts(filter('', [], [], ['p1'])), ['Nummer zoeken', 'Mail Piet']);
+});
+
+test('level chips are OR\'d together and AND with the other rows', () => {
+    const texts = (f: TaskFilter) => leveled.filter((t) => matchesFilter(t, f)).map((t) => t.text);
+    assert.deepEqual(texts(filter('', [], [], ['p0', 'p1'])), ['Bel Jan', 'Nummer zoeken', 'Mail Piet']);
+    assert.deepEqual(texts(filter('', ['thuis'], ['today'], ['p1'])), ['Nummer zoeken']);
+});
+
+test('levelCounts counts each level against the other rows and the query', () => {
+    const counts = levelCounts(leveled, filter('', ['thuis'], [], ['p0']), LEVEL_CHIPS);
+    assert.deepEqual([...counts], [['p0', 1], ['p1', 1], ['p2', 0]]);
+});
+
+test('the active levels narrow the tag and note counts', () => {
+    assert.equal(tagCounts(leveled, filter('', [], [], ['p1']), [{ value: 'thuis', type: 'context' }]).get('thuis'), 1);
+    assert.equal(noteCounts(leveled, filter('', [], [], ['p1']), [{ value: 'today', type: 'gtd' }]).get('today'), 1);
 });

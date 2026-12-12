@@ -36,12 +36,12 @@ The plugin handles seven `obsidian://` actions, for links in notes and for short
 ### `ronald-tasks`
 
 - `query`: text to put in the search field.
-- `tags`: comma-separated tag chips to switch on, such as `tags=prio,vandaag`. Only tags in **Task filter tags** have a chip; others are ignored.
+- `tags`: comma-separated tag chips to switch on, such as `tags=thuis,p0`. Only tags in **Task filter tags** have a chip, and the levels `p0`, `p1` and `p2`, which switch on their chip in the level row; others are ignored.
 - `notes`: comma-separated GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
 - `done=true`: also lists finished tasks.
 
 ```
-obsidian://ronald-tasks?query=bel&tags=prio,vandaag&notes=today,inbox&done=true
+obsidian://ronald-tasks?query=bel&tags=thuis,p0&notes=today,inbox&done=true
 ```
 
 ### `ronald-new-task`
@@ -50,12 +50,12 @@ Always opens the modal, so the task is checked before **Add** (or Enter) writes 
 
 - `text`: the task's text.
 - `note`: the GTD note to add to: `today`, `overview`, `inbox` or `someday`. Without it, or with another value, the inbox.
-- `tags`: comma-separated tags, such as `tags=prio,werk`. A tag in **Task filter tags** switches its chip on; any other goes in the **Other tags** field.
+- `tags`: comma-separated tags, such as `tags=p0,werk`. A level (`p0`, `p1`, `p2`) picks its chip, a tag in **Task filter tags** switches its chip on, and any other goes in the **Other tags** field.
 - `project`: an active project, by its note's name. Part of the name will do when only one project has it, so `project=tuin-opknappen` finds `260901-tuin-opknappen`.
 - `estimate`: the estimate in minutes, such as `estimate=20`.
 
 ```
-obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=prio,werk&project=tuin-opknappen&estimate=20
+obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=p0,werk&project=tuin-opknappen&estimate=20
 ```
 
 ### `ronald-task-manager`
@@ -63,7 +63,7 @@ obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=prio,werk&project=tuin
 Shows the task manager tab, or opens it in a new tab when none is open.
 
 - `query`: text to put in the search field.
-- `tags`: comma-separated tag chips to switch on, such as `tags=prio,vandaag`. Only tags in **Task filter tags** have a chip; others are ignored.
+- `tags`: comma-separated tag chips to switch on, such as `tags=thuis,p0`. Only tags in **Task filter tags** have a chip, and the levels `p0`, `p1` and `p2`, which switch on their chip in the level row; others are ignored.
 - `notes`: comma-separated GTD note chips to switch on: `today`, `overview`, `inbox`, `someday`.
 - `heading`: a heading name to filter on, such as `heading=Werk`, as `h` does in the view.
 - `project`: a project to filter on by its note's name, such as `project=2612-verbouwing`, as `P` does in the view; `project=-` for the tasks without a project.
@@ -71,7 +71,7 @@ Shows the task manager tab, or opens it in a new tab when none is open.
 A link with any of these sets all five, and clears the ones it leaves out, so it always shows the same list. The bare URI keeps the filters the view has, as **Open task manager** does.
 
 ```
-obsidian://ronald-task-manager?tags=prio&notes=today&heading=Werk
+obsidian://ronald-task-manager?tags=p0&notes=today&heading=Werk
 ```
 
 ### `ronald-projects`

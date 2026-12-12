@@ -8,8 +8,8 @@ import { Move } from './undomove';
 
 /**
  * Move every open task hierarchy in `today`, the today note open in `editor`,
- * to the end of `overview`, under `## Uit vandaag [[<daily note>]]`, with the
- * today tag `todayTag` taken off. Finished hierarchies stay, for "klaar".
+ * to the end of `overview`, under `## Uit vandaag [[<daily note>]]`.
+ * Finished hierarchies stay, for "klaar".
  *
  * The tasks are added to overview before they are taken out of today, in one
  * edit, so a single undo, in today or in overview, puts them back and takes
@@ -20,7 +20,6 @@ export async function moveOpenTasksToOverview(
     today: TFile,
     editor: Editor,
     overview: TFile,
-    todayTag: string,
 ): Promise<void> {
     // The lines are removed from the editor, so the cache must be of what it
     // shows, not of an older save.
@@ -31,7 +30,7 @@ export async function moveOpenTasksToOverview(
         return;
     }
 
-    const { text: kept, taken, moved } = takeLeftovers(text, cache, todayTag);
+    const { text: kept, taken, moved } = takeLeftovers(text, cache);
     if (moved === 0) {
         new Notice('No open tasks to move');
         return;

@@ -44,6 +44,12 @@ function shortcutLabel(modifier: ShortcutModifier, digit: number): string {
     return label ? `${label}+${digit}` : String(digit);
 }
 
+/** What a chip's letter shortcut is called on this platform: "Option+Q", "Q". */
+function letterLabel(modifier: ShortcutModifier, letter: string): string {
+    const label = modifierLabel(modifier);
+    return label ? `${label}+${letter.toUpperCase()}` : letter.toUpperCase();
+}
+
 /** What the modifier is called on this platform; empty for none. */
 function modifierLabel(modifier: ShortcutModifier): string {
     switch (resolveModifier(modifier)) {
@@ -81,7 +87,7 @@ function modifierHeld(event: KeyboardEvent, modifier: ShortcutModifier): boolean
  * One filter chip: the value it toggles, and the "type" it belongs to.
  *
  * The type is purely presentational (see `renderChip`) so callers can group
- * chips like "buiten"/"thuis" (context) apart from "vandaag"/"week" (time)
+ * chips like "buiten"/"thuis" (context) apart from "p0"/"p1" (level)
  * without the bar needing to know what the types mean.
  */
 export interface FilterChip {
@@ -107,6 +113,12 @@ export interface FilterBarOptions {
      * or "none" for the plain digit.
      */
     modifier?: ShortcutModifier;
+    /**
+     * Letters in place of the digits, one per chip in order: "q" makes the
+     * first chip <modifier>+Q. Read off `code`, so Option+Q on macOS, which
+     * types "œ", still counts.
+     */
+    letters?: readonly string[];
 }
 
 /** How many results each value stands for, keyed by value; missing means zero. */
@@ -131,14 +143,16 @@ export class FilterBar {
     private readonly chips: readonly FilterChip[];
     private readonly onChange: (active: ReadonlySet<string>) => void;
     private readonly modifier: ShortcutModifier;
+    private readonly letters: readonly string[] | undefined;
     private readonly chipEls = new Map<string, HTMLElement>();
     private readonly counts = new Map<string, HTMLElement>();
     private readonly active = new Set<string>();
 
-    constructor({ chips, onChange, modifier = 'mod' }: FilterBarOptions) {
+    constructor({ chips, onChange, modifier = 'mod', letters }: FilterBarOptions) {
         this.chips = chips;
         this.onChange = onChange;
         this.modifier = modifier;
+        this.letters = letters;
         this.el = createDiv({ cls: 'ronald-task-filters' });
 
         chips.forEach((chip, index) => this.renderChip(chip, index));
@@ -167,9 +181,11 @@ export class FilterBar {
 
         // The count has the only badge, so the shortcut is not written on the
         // chip: it lives in the tooltip and in the label read out instead.
-        const shortcut = shortcutFor(index);
-        if (shortcut !== undefined) {
-            const label = shortcutLabel(this.modifier, shortcut);
+        const letter = this.letters?.[index];
+        const shortcut = this.letters ? undefined : shortcutFor(index);
+        if (letter !== undefined || shortcut !== undefined) {
+            const label =
+                letter !== undefined ? letterLabel(this.modifier, letter) : shortcutLabel(this.modifier, shortcut!);
             chip.setAttribute('aria-keyshortcuts', label);
             chip.setAttribute('aria-label', `${text} (${label})`);
             chip.setAttribute('title', label);
@@ -207,7 +223,8 @@ export class FilterBar {
     }
 
     /**
-     * Toggle the chip a "<modifier>+<digit>" press points at.
+     * Toggle the chip a "<modifier>+<digit>" press points at, or
+     * "<modifier>+<letter>" for a bar with letters.
      *
      * Returns true when the key was consumed, so the caller can stop the event
      * from reaching the host — on macOS Cmd+1…9 is otherwise free, but on
@@ -235,6 +252,10 @@ export class FilterBar {
      * only the digit row is at stake here.
      */
     private valueForShortcut(event: KeyboardEvent): string | undefined {
+        if (this.letters) {
+            const index = this.letters.findIndex((letter) => event.code === `Key${letter.toUpperCase()}`);
+            return index < 0 ? undefined : this.chips[index]?.value;
+        }
         const digit = /^Digit([1-9])$/.exec(event.code)?.[1] ?? event.key;
         if (!/^[1-9]$/.test(digit)) return undefined;
         return this.chips[Number(digit) - 1]?.value;

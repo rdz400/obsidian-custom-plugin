@@ -8,21 +8,22 @@ test('a link without filters leaves the view as it is', () => {
 });
 
 test('a link sets every filter, the ones it lacks to empty', () => {
-    assert.deepEqual(linkState({ query: 'bel' }), { query: 'bel', tags: [], notes: [], heading: '', project: '' });
+    assert.deepEqual(linkState({ query: 'bel' }), { query: 'bel', tags: [], notes: [], levels: [], heading: '', project: '' });
 });
 
 test('chips are read as in the other links', () => {
-    assert.deepEqual(linkState({ tags: '#Prio, vandaag', notes: 'Today,inbox', heading: ' Werk ' }), {
+    assert.deepEqual(linkState({ tags: '#Thuis, buiten', notes: 'Today,inbox', heading: ' Werk ' }), {
         query: '',
-        tags: ['prio', 'vandaag'],
+        tags: ['thuis', 'buiten'],
         notes: ['today', 'inbox'],
+        levels: [],
         heading: 'Werk',
         project: '',
     });
 });
 
 test('an empty parameter still counts as a filter, to clear the view', () => {
-    assert.deepEqual(linkState({ heading: '' }), { query: '', tags: [], notes: [], heading: '', project: '' });
+    assert.deepEqual(linkState({ heading: '' }), { query: '', tags: [], notes: [], levels: [], heading: '', project: '' });
 });
 
 test('a link filters on a project by name, or on the tasks without one', () => {
@@ -30,8 +31,15 @@ test('a link filters on a project by name, or on the tasks without one', () => {
         query: '',
         tags: [],
         notes: [],
+        levels: [],
         heading: '',
         project: '2612-verbouwing',
     });
     assert.equal(linkState({ notes: 'inbox', project: '-' })?.project, '-');
+});
+
+test('a level among the tags switches on its chip in the level row', () => {
+    const state = linkState({ tags: 'thuis,P0,p1' });
+    assert.deepEqual(state?.tags, ['thuis']);
+    assert.deepEqual(state?.levels, ['p0', 'p1']);
 });

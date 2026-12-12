@@ -4,7 +4,7 @@ import { linkSettingSections } from '../links/settings';
 import type RonaldPlugin from '../main';
 import { navigationSettingSections } from '../navigation/settings';
 import { projectSettingSections } from '../projects/settings';
-import { normaliseTaskSetting, taskSettingSections } from '../tasks/settings';
+import { taskSettingSections } from '../tasks/settings';
 import { timeRecordSettingSections } from '../timerecord/settings';
 import type { SettingSectionContext } from './section';
 
@@ -32,9 +32,5 @@ export class RonaldSettingTab extends PluginSettingTab {
     private async save(): Promise<void> {
         await this.plugin.saveSettings();
         this.update();
-    }
-
-    async setControlValue(key: string, value: unknown): Promise<void> {
-        await super.setControlValue(key, normaliseTaskSetting(key, value));
     }
 }

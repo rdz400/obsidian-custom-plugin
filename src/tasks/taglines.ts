@@ -4,7 +4,7 @@ import { blockIdOf, TAG_RE } from '../shared/markdown';
  * Tags on a list item's own line: whether one is there, adding it, taking it
  * out.
  *
- * A tag is one exact name, so `#prio` is neither `#prio/x` nor `#prio-x`, and
+ * A tag is one exact name, so `#thuis` is neither `#thuis/x` nor `#thuis-x`, and
  * case doesn't count, as in Obsidian and in `tagsOnLine`. A `#` right after a
  * letter or digit isn't a tag ("C#").
  */

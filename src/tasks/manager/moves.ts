@@ -5,7 +5,6 @@ import { taskMarker } from '../../shared/taskline';
 import { underHeading } from '../dayheading';
 import { placeAfter, sectionInsertAfter, type SectionCache } from '../headingmove';
 import { listItemsFrom, outdent, withoutLines } from '../listblocks';
-import { removeTag } from '../taglines';
 import { findTaskLine, type TaskItem } from '../taskitems';
 import { headingsOf } from './cards';
 import { findLater, inLater } from './later';
@@ -123,14 +122,13 @@ export function staysFor(
 
 /**
  * Where tasks go: the end of a note, or the end of a heading's section in it;
- * for `c`, the end of overview under `heading` (`## Uit vandaag [[…]]`) with
- * the tag `untag` taken off every line; for `b`, today's Later, added when it
- * isn't there.
+ * for `c`, the end of overview under `heading` (`## Uit vandaag [[…]]`); for
+ * `b`, today's Later, added when it isn't there.
  */
 export type MoveTarget =
     | { kind: 'note' }
     | { kind: 'heading'; level: number; text: string; line: number }
-    | { kind: 'dayHeading'; heading: string; untag: string }
+    | { kind: 'dayHeading'; heading: string }
     | { kind: 'later' };
 
 /**
@@ -186,8 +184,7 @@ export function insertTasks(
     }
     if (target.kind === 'dayHeading') {
         const rest = kept();
-        const untagged = target.untag.length === 0 ? blocks : blocks.map((line) => removeTag(line, target.untag));
-        return rest + underHeading(rest, target.heading, untagged.join('\n'));
+        return rest + underHeading(rest, target.heading, blocks.join('\n'));
     }
     if (target.kind === 'later') {
         const later = findLater(headingsOf(cache));

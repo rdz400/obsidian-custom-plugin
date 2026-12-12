@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.7 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4) |
+| Version | 0.8 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4). 0.8 agreed and implemented on 2026-12-12: the level chips `q`, `w`, `e` (§2.19), with empty headings moving from `e` to Shift+H (§2.14). Also on 2026-12-12 the GTD tags (**Tag for today** and the others) were removed: `c` no longer takes a tag off, and the tag modal no longer offers them |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -55,16 +55,17 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 ┌─ Tasks ─────────────────────────────────── ⊘ ☼ ⤓ ↶ ┐   tab header; actions: clear filters (0.5), to overview, to Later, undo
 │ Search tasks…                                      │   search field
 ├────────────────────────────────────────────────────┤
-│ (#prio 4) (#vandaag 6) (#week 2) (#thuis 3)        │   tag chips, 1…9
+│ (#buiten 2) (#thuis 3) (#project 5)                │   tag chips, 1…9
+│ (#p0 2) (#p1 6) (#p2 4)                            │   level chips, q/w/e (0.8)
 │ [today 6] [overview 14] [inbox 5] [someday 9]      │   GTD note chips, a/s/d/f
 │ › Werk ✕   ▢ 2612-verbouwing ✕                     │   heading chip, h; project chip, P (0.6); only while active
 ├────────────────────────────────────────────────────┤
 │ ☀ today                                            │   sticky group title
 │ ────────────────────────────────────────────────── │
-│   Bel Jan over de tuin                      prio   │   task
-│   ↳ Nummer opzoeken                         prio   │   subtask; "prio" faint = inherited
+│   Bel Jan over de tuin                        p0   │   task
+│   ↳ Nummer opzoeken                           p0   │   subtask; "p0" faint = inherited
 │   Werk                                             │   heading line, not selectable
-│  ▌Offerte sturen [[Tuin]]          werk vandaag    │   selected (accent bar + tint)
+│  ▌Offerte sturen [[Tuin]]               werk p1    │   selected (accent bar + tint)
 │  ▌ ▢ 2612-verbouwing                               │   its project, below the text (0.6)
 │   Factuur nakijken \20                    werk ⛓   │   focused row (focus ring, 0.7); ⛓ = block id (0.5)
 │   Thuis                                            │   empty heading, unfiltered only (0.5)
@@ -140,16 +141,17 @@ The keys work while the list has the keyboard focus. The view binds no Mod+digit
 | `b` | Moves tasks in today to its Later section: the selected ones, or all of today you can see (§2.13). |
 | Enter | Edits the focused task's text (§2.9). |
 | Mod+L | Ticks the targets off; their rows leave the list at once (§3.7). |
-| `e` | Shows or hides empty headings while the list is unfiltered (0.5, §2.14). |
-| `0` | Clears every filter: query, tag chips, GTD chips, heading filter (0.5, §2.15). |
+| Shift+H | Shows or hides empty headings while the list is unfiltered (0.5, §2.14; `e` until 0.8). |
+| `0` | Clears every filter: query, tag chips, level chips, GTD chips, heading filter (0.5, §2.15). |
 | `o` | Opens the focused task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
 | Mod+Enter | The same, in a new tab. |
 | `/` | Focuses the search field. |
 | Mod+Z | Undoes the view's last action (§3.9). |
 | `1`…`9` | Toggles a tag chip: the digit is the chip's place in the row. |
+| `q`, `w`, `e` | Toggles the level chip of `#p0`, `#p1` or `#p2`: the `letter`s in `LEVELS`, the row above the GTD letters (0.8, §2.19). |
 | `a`, `s`, `d`, `f` | Toggles the GTD note chip of today, overview, inbox or someday: the `letter`s in `GTD_NOTES`, as in **Switch to GTD note**. |
 
-In the search field, ↓, Enter and Escape move the keyboard focus to the list, and ↓ also focuses the first task (0.7). Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "prio 2" searches, and ↓ then `2` toggles the second tag chip.
+In the search field, ↓, Enter and Escape move the keyboard focus to the list, and ↓ also focuses the first task (0.7). Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "thuis 2" searches, and ↓ then `2` toggles the second tag chip.
 
 **`#`** is matched on the character typed, with or without Shift, so it is Shift+3 on a US or Dutch keyboard and whatever gives `#` on another layout.
 
@@ -226,7 +228,7 @@ A list of tags with a checkbox each. You tick several on or off, then apply them
 ␣ toggle · ↵ apply · esc cancel
 ```
 
-- **Candidates**, deduplicated, in this order: **Task filter tags**, **Tags to insert at end of line**, the GTD tags (**Tag for today** and the others), then every other tag that is on a task in the task notes, most used first.
+- **Candidates**, deduplicated, in this order: the levels (0.8), **Task filter tags**, **Tags to insert at end of line**, then every other tag that is on a task in the task notes, most used first.
 - **Checkbox.** Each tag starts in its state on the targets, counting own tags only (§3.5): ticked when every target has it, mixed (`[–]`) when some do, empty when none do. With one target there is no mixed state.
 - **Toggling.** Space, or a click or tap on the row, toggles the highlighted tag. A tag that started ticked or empty flips between ticked and empty. A tag that started mixed cycles mixed → ticked → empty → mixed, as Gmail's label menu does. Back at mixed means "leave it as it is".
 - **Typing** narrows the list; ↑/↓ move the highlight. Space never types, since a tag can't hold a space. After a toggle the query is selected, so typing the next tag replaces it: `t`, "pri", Space, "thu", Space, Enter.
@@ -305,7 +307,7 @@ Today is cleared task by task: you decide what leaves and what stays. **Move ope
 
 | | With a selection | Without a selection |
 |---|---|---|
-| `c` | The selected tasks in today go to the end of overview, under `## Uit vandaag [[<daily note>]]`, without the today tag, as the command does. | Every visible open task in today outside Later goes there. |
+| `c` | The selected tasks in today go to the end of overview, under `## Uit vandaag [[<daily note>]]`, as the command does (without the today tag until 0.8). | Every visible open task in today outside Later goes there. |
 | `b` | The selected tasks in today go to the end of today's **Later** section. | Every visible open task in today outside Later goes there. |
 
 - **Without a selection, "all of today" is what you can see.** The keys act as if every visible open task in today's card were selected, Later excluded. So the filters choose what is cleared: with no filter, all of today; with the heading filter "Werk", today's Werk section; with the `#thuis` chip, today's `#thuis` tasks. Unlike `v`, `t` and `#`, `c` and `b` never fall back on the focused task alone.
@@ -317,17 +319,17 @@ Today is cleared task by task: you decide what leaves and what stays. **Move ope
 - **Header actions** do the same on every platform (§2.6): `sunset`, "Move today to overview (c)", and `arrow-down-to-line`, "Move today to Later (b)".
 - **Hint line:** `x select · v move · t tag · # delete · c clear · b later`.
 
-### 2.14 Empty headings (`e`) (0.5)
+### 2.14 Empty headings (Shift+H) (0.5)
 
 Shows a note's whole structure, so you see where tasks can go and which sections are empty.
 
-- **Unfiltered** means: the query is empty after normalising, no tag chip is on and no heading filter is set. GTD chips don't count: with `a` on, today's card shows all of today's headings.
+- **Unfiltered** means: the query is empty after normalising, no tag or level chip (0.8) is on and no heading filter is set. GTD chips don't count: with `a` on, today's card shows all of today's headings.
 - **While unfiltered and on**, every heading of a note shows in its card: also one with no tasks under it, or only finished ones. A task note gets a card when it has a visible task **or at least one heading**; a note with neither still has none. Active GTD chips still limit the cards to their notes.
 - **While filtered**, or off, the rule of 0.4 holds: only headings whose section has a visible task (§2.3).
-- **`e`** toggles it. It is on by default, kept in the view state (`emptyHeadings`, §2.1) and survives a restart. It is not a filter: `0` and links leave it alone.
+- **Shift+H** toggles it (`e` until 0.8, when `e` became a level chip). It is on by default, kept in the view state (`emptyHeadings`, §2.1) and survives a restart. It is not a filter: `0` and links leave it alone.
 - An empty heading line looks and acts like any heading line (§2.3): a click filters on its name (the list then says "No tasks match" when the name has no tasks), Mod+click or a long press opens the note there. The focus, `x`, paging and Mod+A skip it as they skip every heading line.
 - With only heading lines in the list, there is no task to focus, and commands that need a target do nothing (§3.3). "No open tasks" shows only when no card is drawn.
-- **Hint line:** adds `e headings · 0 no filters` at the end; it is cut off when narrow (§7.3).
+- **Hint line:** adds `H empty headings · 0 no filters` at the end; it is cut off when narrow (§7.3).
 
 ### 2.15 Clearing all filters (`0`) (0.5)
 
@@ -344,7 +346,7 @@ A **block id** is `^id` at the end of a line, which a link (`[[inbox#^abc123]]`)
 - **Display.** The id is not part of a task's text (`taskText` drops it), so it isn't shown as text and the query doesn't match it. **Search tasks** gets that too, and nothing else. A task line whose own line has a block id shows a small faint `link-2` icon after its tag pills (after the text when it has none), with tooltip and `aria-label` "Block ^abc123". It isn't clickable. Ids on sub-bullets or continuation lines aren't shown.
 - **Never broken.** Every action that changes a task line keeps the id last, in the same characters:
   - tag (`t`): `addTag` writes before the id, `removeTag` takes a tag right before it with its space;
-  - `c`: removing the **Tag for today** the same way;
+  - `c`: removing the **Tag for today** the same way (until 0.8, when that setting went);
   - edit (Enter): the field holds the text without the id, and saving appends the id with the whitespace that stood before it. When the typed text already ends with that same id, it isn't appended twice. A different `^xyz` typed at the end stays, before the real id, as plain text. Text that comes out unchanged writes nothing;
   - tick (Mod+L): only the checkbox changes;
   - move and delete: lines go whole, so the id goes with its line.
@@ -421,6 +423,18 @@ Narrows the list to the tasks of one project, in every task note at once, or to 
 - When no listed task belongs to the project any more (all ticked off, or the project renamed), the chip stays and the list says "No tasks match", as for a heading (§2.10).
 - The query still matches link targets (§3.2), so typing a project's name finds its tasks without the filter too.
 
+### 2.19 Levels (0.8)
+
+A level says how soon a task should be done: `#p0` very soon and not optional, `#p1` today or tomorrow, `#p2` the coming period. `docs/domain/task.md` defines them; they replace `#prio`, `#vandaag` and `#week`. The tags are fixed in the code (`LEVELS` in `src/tasks/levels.ts`), not a setting.
+
+- **The row.** The level chips have a row of their own, between the tag chips and the GTD chips, so the rows stack as their keys do: digits, then `q w e`, then `a s d f`. Each chip is the tag's pill, `#p0`, `#p1`, `#p2`, with its count. The row is always there, also when no task has a level.
+- **Keys.** `q`, `w`, `e` toggle the chips while the list has the focus, as `a`, `s`, `d`, `f` do the GTD chips. `e` was empty headings until 0.8; that is now Shift+H (§2.14).
+- **What matches.** A task's level is the first level among its tags, own ones first, then inherited ones nearest first (`levelOf`): a subtask with a level of its own goes by that, one without by its parent's. Like the GTD chips, the level chips are OR'd: `q` and `w` together show the tasks of either level. They AND with the other rows, the query, the heading and the project filter.
+- **Counts.** Each chip counts the tasks of its level that pass the other rows and the query (`levelCounts`), as the GTD chips do.
+- **Filter.** The level chips count as a filter: while one is on the list isn't unfiltered (§2.14), and `0` clears them. They are part of the view state as `levels`. A link sets them through `tags=`: a level among the tags switches on its level chip (`tags=p0,thuis`).
+- **One level per task.** In the tag modal (§2.8) the levels are offered first, and ticking one empties the others; applying a level replaces any other level on the line (`applyTagChanges`). Editing a line by hand can still give it two; the first one counts.
+- **Search tasks** has the same row, with Alt+Q/W/E. **New task** has it too, with at most one chip on.
+
 ---
 
 ## 3. Functional requirements
@@ -441,12 +455,13 @@ Narrows the list to the tasks of one project, in every task note at once, or to 
 The query and chips filter exactly as **Search tasks** does. A task is visible when:
 
 - its text, any of its tags (inherited included) or any of its links contains the query (lower case, with a leading `#` dropped);
-- it carries every active tag chip (a nested tag counts: `#prio/x` matches `prio`);
+- it carries every active tag chip (a nested tag counts: `#thuis/x` matches `thuis`);
+- its level is one of the active level chips, or no level chip is active (0.8, §2.19);
 - it is in one of the active GTD notes, or no GTD chip is active;
 - it sits under a heading with the filtered name, or no heading filter is active (§2.10). This test is the view's own: **Search tasks** has no heading filter.
 - it belongs to the filtered project, or has no project when the filter is **Without project**, or no project filter is active (0.6, §2.18). The view's own too.
 
-The chip counts follow the same "what happens if I press this" rule as the modal (`tagCounts`, `noteCounts`), counted over the tasks that pass the heading filter and (0.6) the project filter. This logic moves to a module that the modal and the view share (§6.4).
+The chip counts follow the same "what happens if I press this" rule as the modal (`tagCounts`, `noteCounts`, and `levelCounts` from 0.8), counted over the tasks that pass the heading filter and (0.6) the project filter. This logic moves to a module that the modal and the view share (§6.4).
 
 ### 3.3 Targets of a command
 
@@ -494,7 +509,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 - All the changes are one action on the undo stack, however many tags and notes they touch.
 - Only the target lines change; subtasks don't. A tag on a parent is inherited by its subtasks anyway.
 - **Writes:** one write per note. All of that note's target lines are changed in one go, each found by `findTaskLine`. Targets that can't be found are skipped and reported.
-- **GTD tags** are ordinary tags here. Tagging with `#vandaag` doesn't move anything. **Move tagged tasks to their GTD notes** still does that.
+- Tags never move a task. (Until 0.8 the GTD tags, such as `#vandaag`, did through **Move tagged tasks to their GTD notes**; that command and those settings are gone.)
 
 ### 3.6 Editing
 
@@ -555,7 +570,7 @@ The chip counts follow the same "what happens if I press this" rule as the modal
 - Later is always looked up in today's text as it is when writing (§5.4), never taken from the snapshot. A Later deleted since the last redraw is created again; that is never a reason to stop.
 - Targets already in Later stay where they are under `b`, and aren't counted as moved. When every target is, nothing is written: "Already in Later".
 
-**Where `c` puts tasks.** At the end of overview under `## Uit vandaag [[<daily note>]]` (`underHeading` and `todayLink` in `tasks/dayheading.ts`): the heading is added after a blank line unless overview's last `##` heading is that one already. The **Tag for today** is removed from every moved line (`removeTag`), subtasks included. An empty **Tag for today** removes nothing.
+**Where `c` puts tasks.** At the end of overview under `## Uit vandaag [[<daily note>]]` (`underHeading` and `todayLink` in `tasks/dayheading.ts`): the heading is added after a blank line unless overview's last `##` heading is that one already. The lines move as they are. (Until 0.8 the **Tag for today** was removed from every moved line.)
 
 **Writes.** As for a move (§3.4), one action on the undo stack:
 
@@ -834,7 +849,7 @@ function staysFor(target: MoveTarget, cache: SectionCache, own: boolean): ((line
 - `findLater` works on the snapshot's headings (to leave Later out of the targets) and on the cache read for the write (to place the tasks), so both use one rule. Where `b` puts tasks is `sectionInsertAfter` from Later's heading, the rule of §3.4.
 - `takeTasks` takes the `staysFor` rule as a fourth argument and reports the tasks that stay in `Taken.stayed`, unless they go along with a parent that moves. `movetasks.ts` counts them in the notice.
 - `insertTasks` with `{ kind: 'later' }` never returns undefined: without a Later it appends the heading and the tasks.
-- The `dayHeading` target carries the tag to take off (`untag`, the **Tag for today**): `insertTasks` passes every block line through `removeTag` before inserting it.
+- The `dayHeading` target carries only its heading. (Until 0.8 it also carried `untag`, the **Tag for today**, which `insertTasks` took off every line.)
 - "Finished for klaar" is the test of `takeByDestination`: the task line and every checkbox in its subtree are finished.
 
 ### 5.7 Tag changes (pure)
@@ -1209,7 +1224,6 @@ Only Obsidian CSS variables are used. Light and dark need one rule apart: the ca
 | `c` or `b` with selected tasks outside today | They are left alone and stay selected; the notice counts them. With none in today: "No selected tasks in today". |
 | `c` or `b` without a selection, nothing visible in today | Nothing is written. Notice: "No open tasks in today". |
 | **Note for today** or **Note for overview** not set or gone | Nothing is written. The notice says which (§3.10). |
-| **Tag for today** is empty | `c` removes no tag. |
 | *0.5: empty headings* | |
 | A note with headings and no open tasks, unfiltered | A card with only its heading lines. A note with neither: no card. |
 | A heading whose tasks are all finished | An empty heading: shown only unfiltered with empty headings on. |
@@ -1274,7 +1288,6 @@ No new settings. The view uses existing ones, read when needed:
 | **Note for today / overview / inbox / someday** | The GTD roles, the card order, the GTD chips, Alt+A/S/D/F in the move modal. Today and overview for `c` and `b` (0.4). |
 | **Task filter tags** | The tag chips, and the first tag candidates. |
 | **Tags to insert at end of line** | Tag candidates. |
-| **Tag for today** (and the others) | Tag candidates. **Tag for today** is also the tag `c` removes (0.4). |
 
 | **Project statuses** (projects feature, 0.6) | Which projects are open: `p` and `P` offer only those. Read through `ProjectSource.active` when a modal opens. |
 
@@ -1478,6 +1491,15 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 100. A focused, selected row shows the bar, the tint and the ring, in light and dark. On the phone a tap selects without a ring.
 101. With nothing selected and no task focused, `v`, `t`, `p`, `#`, Mod+L, Enter, `x` and `o` do nothing.
 102. `npm test` covers the focus in `Selection`: none after `layout`, an arrow from none to the first task, `clearFocus` keeping the selection, `refocus` only with a focus, and the fallback when the focused task goes.
+**0.8: levels**
+
+103. The header shows three chip rows: tags, `#p0 #p1 #p2` with counts, GTD notes. `q`, `w`, `e` toggle the level chips; `q` and `w` together show the tasks of either level.
+104. A subtask without a level shows under its parent's level; one with `#p1` under a `#p0` parent shows under `#p1` only.
+105. Shift+H hides and shows empty headings; `e` no longer does. With a level chip on, empty headings don't show; `0` clears the level chips.
+106. In the tag modal the levels come first; ticking `#p1` on a task with `#p0` empties `#p0`, and Enter writes `#p1` in its place.
+107. `obsidian://ronald-task-manager?tags=p0,thuis` opens with the `#p0` level chip and the `thuis` tag chip on. The levels survive a restart.
+108. **Search tasks** has the level row with Alt+Q/W/E; **New task** has it with at most one chip on, and writes the level first among the tags.
+109. `npm test` covers `levels.ts` (`levelOf`, `setLevel`, `toggleLevel`, `withOneLevel`, `splitLevels`), `matchesLevel` and `levelCounts`, `isUnfiltered` with a level, `applyTagChanges` with a level, and `linkState` with levels.
 
 ---
 

@@ -16,22 +16,23 @@
  *
  * - "Open task manager" (also a ribbon icon) opens the view in a new tab, or
  *   shows the one that is open. It can be dragged to a sidebar.
- * - obsidian://ronald-task-manager?query=bel&tags=prio&notes=today&heading=Werk&project=2612-verbouwing
+ * - obsidian://ronald-task-manager?query=bel&tags=p0&notes=today&heading=Werk&project=2612-verbouwing
  *   opens it from a link, filtered: query, tags, notes, heading and project
  *   are what the search field, the chips, the heading and the project filter
  *   would hold (project=- for the tasks without one). A link with any of
  *   them sets all five, the others to empty; the bare URI keeps the view's
  *   filters, as the command does.
  * - The search field and the chips filter as in "Search tasks". While the
- *   list has the focus, 1…9 toggle the tags in "Task filter tags" and a, s,
+ *   list has the focus, 1…9 toggle the tags in "Task filter tags", q, w, e
+ *   the levels (#p0, #p1, #p2; a task with any of those on passes) and a, s,
  *   d, f the GTD notes (today, overview, inbox, someday), as in "Switch to
- *   GTD note". No Mod or Alt chord is the view's, so Mod+1…9 goes to a tab
+ *   GTD note"; the rows stack as those keys do. No Mod or Alt chord is the view's, so Mod+1…9 goes to a tab
  *   here as everywhere. 0, or the filter-x action in the view's header,
  *   clears every filter at once: the query, the chips, the heading and the
  *   project.
  * - While nothing but GTD chips filters the list, every heading of a note
  *   shows, also one without open tasks, and a note with headings but no
- *   tasks gets a card. e hides those empty headings, or shows them again;
+ *   tasks gets a card. Shift+H hides those empty headings, or shows them again;
  *   that is kept with the view too.
  * - h filters on a heading name, in every task note at once, subheadings
  *   included; a chip under the chips clears it. A click on a heading line
@@ -62,7 +63,8 @@
  *   - t shows the tags with a checkbox each: ticked when every task has it
  *     on its own line, mixed when some do. Space toggles, Enter applies every
  *     change at once. A tag inherited from a parent is shown faint; it can't
- *     be taken off here.
+ *     be taken off here. The levels come first, and ticking one empties the
+ *     others: a task keeps one.
  *   - p sets the tasks' project: one of the open projects, the one picked
  *     last first, then those with the most open tasks. The link goes after
  *     the text, before the estimate, tags and block id; links to other
@@ -75,7 +77,7 @@
  * - c and b clear today, on the selected tasks in today, or without a
  *   selection on every open task in today the list shows, outside Later
  *   (never on the focused task alone). c moves them to the end of overview
- *   under "## Uit vandaag [[<daily note>]]", without the today tag, and leaves
+ *   under "## Uit vandaag [[<daily note>]]", and leaves
  *   finished hierarchies for klaar; b moves them to today's Later section
  *   (the first heading "Later"), adding "## Later" when today has none. The
  *   sunset and arrow-down-to-line actions in the view's header do the same,

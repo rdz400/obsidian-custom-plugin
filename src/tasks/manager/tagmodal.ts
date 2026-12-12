@@ -1,5 +1,6 @@
 import { App, Modal } from 'obsidian';
 
+import { isLevel } from '../levels';
 import { normaliseTag } from '../taglines';
 import { tasksCount } from './actions';
 import { nextTagState, type TagChanges, tagChanges, type TagState, tagState, typedTag } from './tagedits';
@@ -133,6 +134,10 @@ export class TagModal extends Modal {
         }
         const box = this.boxes.get(choice.tag)!;
         box.now = nextTagState(box.start, box.now);
+        // A task has one level: ticking one empties the others.
+        if (box.now === 'all' && isLevel(choice.tag)) {
+            for (const [tag, other] of this.boxes) if (tag !== choice.tag && isLevel(tag)) other.now = 'none';
+        }
         this.toggled = true;
         this.draw();
         // The next tag typed replaces the query.

@@ -6,7 +6,7 @@ import { LINK_RE } from '../shared/markdown';
  * Links to projects on a task's line: finding them, taking them out, and
  * putting one in where it belongs, after the text and before a trailing
  * estimate, tags and block id, as "New task" writes it:
- * `- [ ] Bel Jan [[2612-verbouwing]] \20 #prio ^abc`.
+ * `- [ ] Bel Jan [[2612-verbouwing]] \20 #p0 ^abc`.
  *
  * Nothing here knows what makes a note a project: the projects feature says
  * so through `ProjectSource`, which main.ts passes in, and the callers turn

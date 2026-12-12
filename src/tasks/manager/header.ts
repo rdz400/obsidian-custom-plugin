@@ -2,8 +2,9 @@ import { SearchComponent, setIcon } from 'obsidian';
 
 import { FilterBar, type FilterChip } from '../../shared/ui/filterbar';
 import { GTD_NOTES } from '../gtdlist';
+import { LEVEL_CHIPS, LEVELS, type Level } from '../levels';
 import type { TaskSettings } from '../settings';
-import { normaliseQuery, noteCounts, tagCounts, type TaskFilter } from '../taskfilter';
+import { levelCounts, normaliseQuery, noteCounts, tagCounts, type TaskFilter } from '../taskfilter';
 import type { TaskItem } from '../taskitems';
 import { type ProjectFilter, projectFilterOf, projectFilterValue, sameProjectFilter } from './projects';
 
@@ -12,6 +13,8 @@ export interface ManagerState {
     query: string;
     tags: string[];
     notes: string[];
+    /** The level chips that are on: `p0`, `p1`, `p2`. */
+    levels: string[];
     /** The heading filtered on, as first written; empty for none. */
     heading: string;
     /** The project filtered on, by name; `-` for the tasks without one, empty for none. */
@@ -38,15 +41,17 @@ export function managerState(state: unknown): ManagerState {
         query: typeof s.query === 'string' ? s.query : '',
         tags: strings(s.tags),
         notes: strings(s.notes),
+        levels: strings(s.levels),
         heading: typeof s.heading === 'string' ? s.heading : '',
         project: typeof s.project === 'string' ? s.project : '',
     };
 }
 
 /**
- * The top of the task manager: the search field and the two rows of chips of
- * "Search tasks", the tags in "Task filter tags" (1…9 in the list) and the GTD
- * notes (a, s, d, f in the list). No Mod or Alt chord toggles a chip, so the
+ * The top of the task manager: the search field and the three rows of chips
+ * of "Search tasks", the tags in "Task filter tags" (1…9 in the list), the
+ * levels (q, w, e) and the GTD notes (a, s, d, f in the list), so the rows
+ * stack as the keys do. No Mod or Alt chord toggles a chip, so the
  * app keeps its own (Mod+1…9 goes to a tab). The chips are read from settings
  * when the view opens. Under them, only while one is set, the chips of the
  * heading filter and the project filter, each clearing its filter.
@@ -55,6 +60,7 @@ export class FilterHeader {
     readonly search: SearchComponent;
     private readonly tagBar: FilterBar;
     private readonly noteBar: FilterBar;
+    private readonly levelBar: FilterBar;
     private readonly tagChips: FilterChip[];
     private readonly noteChips: FilterChip[];
     private readonly header: HTMLElement;
@@ -85,7 +91,14 @@ export class FilterHeader {
         this.tagBar = new FilterBar({ chips: this.tagChips, onChange, modifier: 'none' });
         // Its keys are letters; the view never hands this bar a press.
         this.noteBar = new FilterBar({ chips: this.noteChips, onChange });
-        header.append(this.tagBar.el, this.noteBar.el);
+        // The same, with its letters named on the chips by the bar itself.
+        this.levelBar = new FilterBar({
+            chips: LEVEL_CHIPS,
+            onChange,
+            modifier: 'none',
+            letters: LEVELS.map((level) => level.letter),
+        });
+        header.append(this.tagBar.el, this.levelBar.el, this.noteBar.el);
         this.labelNoteKeys();
     }
 
@@ -164,12 +177,18 @@ export class FilterHeader {
         this.noteBar.toggle(note);
     }
 
+    /** Switch the chip of a level on or off. */
+    toggleLevel(level: Level): void {
+        this.levelBar.toggle(level);
+    }
+
     /** What the list is filtered on now. */
     filter(): TaskFilter {
         return {
             query: normaliseQuery(this.search.getValue()),
             tags: this.tagBar.activeValues,
             notes: this.noteBar.activeValues,
+            levels: this.levelBar.activeValues,
         };
     }
 
@@ -178,15 +197,17 @@ export class FilterHeader {
         const filter = this.filter();
         this.tagBar.setCounts(tagCounts(tasks, filter, this.tagChips));
         this.noteBar.setCounts(noteCounts(tasks, filter, this.noteChips));
+        this.levelBar.setCounts(levelCounts(tasks, filter, LEVEL_CHIPS));
     }
 
     /** Whether any filter is set: a query, a chip, a heading or a project. */
     isFiltered(): boolean {
-        const { query, tags, notes } = this.filter();
+        const { query, tags, notes, levels } = this.filter();
         return (
             query.length > 0 ||
             tags.size > 0 ||
             notes.size > 0 ||
+            levels.size > 0 ||
             this.heading !== undefined ||
             this.project !== undefined
         );
@@ -195,7 +216,7 @@ export class FilterHeader {
     /** Clear the query, every chip, the heading and the project filter, as one change. */
     clearFilters(): void {
         if (!this.isFiltered()) return;
-        this.setFilters({ query: '', tags: [], notes: [], heading: '', project: '' });
+        this.setFilters({ query: '', tags: [], notes: [], levels: [], heading: '', project: '' });
     }
 
     /** Toggle the tag chip a digit press is for; true when there is one. */
@@ -208,6 +229,7 @@ export class FilterHeader {
             query: this.search.getValue(),
             tags: [...this.tagBar.activeValues],
             notes: [...this.noteBar.activeValues],
+            levels: [...this.levelBar.activeValues],
             heading: this.heading ?? '',
             project: projectFilterValue(this.project),
         };
@@ -221,7 +243,12 @@ export class FilterHeader {
         this.muted = true;
         try {
             this.search.setValue(state.query);
-            for (const [bar, wanted] of [[this.tagBar, state.tags], [this.noteBar, state.notes]] as const) {
+            const rows = [
+                [this.tagBar, state.tags],
+                [this.noteBar, state.notes],
+                [this.levelBar, state.levels],
+            ] as const;
+            for (const [bar, wanted] of rows) {
                 for (const value of [...bar.activeValues]) if (!wanted.includes(value)) bar.toggle(value);
                 for (const value of wanted) if (!bar.activeValues.has(value)) bar.toggle(value);
             }

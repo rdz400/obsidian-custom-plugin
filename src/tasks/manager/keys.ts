@@ -1,6 +1,7 @@
 import { App, Modifier, Scope } from 'obsidian';
 
 import { GTD_NOTES, type GtdNote } from '../gtdlist';
+import { LEVELS, type Level } from '../levels';
 import type { ClearTo } from './clearing';
 
 /** What the task manager's keys do; index.ts lists them. */
@@ -32,6 +33,8 @@ export interface KeyCommands {
     focusList(): void;
     /** Toggle the chip of a GTD note. */
     toggleNote(note: GtdNote['id']): void;
+    /** Toggle the chip of a level. */
+    toggleLevel(level: Level): void;
     /** Toggle the tag chip a digit press is for; true when there is one. */
     chip(event: KeyboardEvent): boolean;
     /** Show or hide the headings without visible tasks. */
@@ -109,13 +112,15 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'o', () => run.open(false));
     bind(['Mod'], 'Enter', () => run.open(true));
     bind([], '/', () => run.focusSearch());
-    bind([], 'e', () => run.toggleEmptyHeadings());
+    bind(['Shift'], 'h', () => run.toggleEmptyHeadings());
     bind([], '0', () => run.clearFilters());
     bind(['Mod'], 'z', () => run.undo());
     // The chips by plain keys in the list: the GTD notes by their home row
-    // letters, as in "Switch to GTD note", the tags by their place in the row.
-    // No Mod or Alt chord, so the app's own (Mod+1…9 goes to a tab) work here.
+    // letters, as in "Switch to GTD note", the levels by the row above (q, w,
+    // e), the tags by their place in the row. No Mod or Alt chord, so the
+    // app's own (Mod+1…9 goes to a tab) work here.
     for (const note of GTD_NOTES) bind([], note.letter, () => run.toggleNote(note.id));
+    for (const level of LEVELS) bind([], level.letter, () => run.toggleLevel(level.tag));
     for (let digit = 1; digit <= 9; digit++) {
         scope.register([], String(digit), (event) => (inTextField() ? true : !run.chip(event)));
     }

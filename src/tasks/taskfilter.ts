@@ -1,4 +1,5 @@
 import type { FilterChip } from '../shared/ui/filterbar';
+import { levelOf } from './levels';
 import type { TaskItem } from './taskitems';
 
 /**
@@ -14,6 +15,8 @@ export interface TaskFilter {
     tags: ReadonlySet<string>;
     /** The active GTD note chips; a task may be in any one. */
     notes: ReadonlySet<string>;
+    /** The active level chips; a task may have any one of them. */
+    levels: ReadonlySet<string>;
 }
 
 /** The parts of a task the filter reads. */
@@ -43,6 +46,17 @@ export function matchesNote(task: Filtered, wanted: ReadonlySet<string>): boolea
 }
 
 /**
+ * True when the task's level, its own or else the one it inherits, is in
+ * `wanted` (or `wanted` is empty). A task has one level, so as with the
+ * notes this is an OR across the active chips.
+ */
+export function matchesLevel(task: Filtered, wanted: ReadonlySet<string>): boolean {
+    if (wanted.size === 0) return true;
+    const level = levelOf(task.tags);
+    return level !== undefined && wanted.has(level);
+}
+
+/**
  * True when the normalised query `q` appears in the task's text, tags or links.
  *
  * The tags and links count too: tags are stripped out of the text, and a link
@@ -57,11 +71,12 @@ export function matchesQuery(task: Filtered, q: string): boolean {
     );
 }
 
-/** True when the task passes the query and both rows of chips. */
+/** True when the task passes the query and every row of chips. */
 export function matchesFilter(task: Filtered, filter: TaskFilter): boolean {
     return (
         matchesTags(task, filter.tags) &&
         matchesNote(task, filter.notes) &&
+        matchesLevel(task, filter.levels) &&
         matchesQuery(task, filter.query)
     );
 }
@@ -78,7 +93,8 @@ export function matchesFilter(task: Filtered, filter: TaskFilter): boolean {
  * chip would then always equal the result count, which tells the reader
  * nothing.
  *
- * The note row ANDs with this one, so its active chips narrow every count.
+ * The note and level rows AND with this one, so their active chips narrow
+ * every count.
  */
 export function tagCounts(
     tasks: readonly Filtered[],
@@ -92,6 +108,7 @@ export function tagCounts(
             (task) =>
                 matchesTags(task, [...others, tag]) &&
                 matchesNote(task, filter.notes) &&
+                matchesLevel(task, filter.levels) &&
                 matchesQuery(task, filter.query),
         ).length;
         counts.set(tag, total);
@@ -104,8 +121,8 @@ export function tagCounts(
  *
  * Note chips are OR'd together (see `matchesNote`), so turning one on only
  * ever adds its own tasks to the result, whichever other note chips are
- * active: the count is how many tasks in that note match the query and the
- * active tags.
+ * active: the count is how many tasks in that note match the query, the
+ * active tags and the active levels.
  */
 export function noteCounts(
     tasks: readonly Filtered[],
@@ -118,9 +135,34 @@ export function noteCounts(
             (task) =>
                 task.gtd === note &&
                 matchesTags(task, filter.tags) &&
+                matchesLevel(task, filter.levels) &&
                 matchesQuery(task, filter.query),
         ).length;
         counts.set(note, total);
+    }
+    return counts;
+}
+
+/**
+ * How many tasks each level chip stands for, given the query, the tags and
+ * the notes. Like the note chips they are OR'd together, so the count is how
+ * many tasks of that level match the other rows and the query.
+ */
+export function levelCounts(
+    tasks: readonly Filtered[],
+    filter: TaskFilter,
+    chips: readonly FilterChip[],
+): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const { value: level } of chips) {
+        const total = tasks.filter(
+            (task) =>
+                levelOf(task.tags) === level &&
+                matchesTags(task, filter.tags) &&
+                matchesNote(task, filter.notes) &&
+                matchesQuery(task, filter.query),
+        ).length;
+        counts.set(level, total);
     }
     return counts;
 }

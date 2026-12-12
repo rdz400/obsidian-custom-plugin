@@ -15,7 +15,7 @@ export interface NewTask {
 
 /**
  * The task as a line for a task note:
- * "- [ ] Bel Jan [[tuin]] \20 #prio #thuis".
+ * "- [ ] Bel Jan [[tuin]] \20 #p0 #thuis".
  *
  * The estimate goes after the text and the link and before the tags, the
  * only place it counts as one (see `estimate.ts`). It is left out when the

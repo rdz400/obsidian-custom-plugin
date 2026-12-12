@@ -2,6 +2,7 @@ import { Notice, TFile } from 'obsidian';
 
 import { todayLink } from '../dayheading';
 import { GTD_NOTES, type GtdNote } from '../gtdlist';
+import { LEVELS } from '../levels';
 import type { ProjectSource } from '../projectlinks';
 import type { TaskSettings } from '../settings';
 import type { TaskItem } from '../taskitems';
@@ -87,9 +88,9 @@ export function openTag(view: CommandView): void {
     const { host, settings } = view;
     const candidates = tagCandidates(
         [
+            LEVELS.map((level) => level.tag),
             settings.taskFilterTags.map((chip) => chip.value),
             settings.insertTags,
-            GTD_NOTES.map((note) => settings[note.tagKey]),
         ],
         host.store.snapshots().flatMap((note) => note.tasks.map((task) => task.raw)),
     );
@@ -196,14 +197,14 @@ function gtdFile(view: CommandView, note: GtdNote['id'], setting: string): TFile
 
 /**
  * Clear today: move its tasks to the end of overview under the day's
- * heading, without the today tag (`c`), or to today's Later section (`b`).
+ * heading (`c`), or to today's Later section (`b`).
  * They act on the selected tasks in today, or without a selection on every
  * open task in today the list shows, outside Later. Afterwards those tasks
  * are deselected, selected tasks in other notes stay selected, and the
  * focus, if a task had it, is on the task that followed the first moved one.
  */
 export async function clear(view: CommandView, to: ClearTo): Promise<void> {
-    const { host, settings } = view;
+    const { host } = view;
     const today = gtdFile(view, 'today', 'Note for today');
     const overview = to === 'overview' ? gtdFile(view, 'overview', 'Note for overview') : undefined;
     if (!today || (to === 'overview' && !overview)) return;
@@ -232,7 +233,7 @@ export async function clear(view: CommandView, to: ClearTo): Promise<void> {
               host,
               targets,
               overview,
-              { kind: 'dayHeading', heading: `## Uit vandaag ${todayLink(host.app)}`, untag: settings.todayTag },
+              { kind: 'dayHeading', heading: `## Uit vandaag ${todayLink(host.app)}` },
               'overview',
               problems,
           )

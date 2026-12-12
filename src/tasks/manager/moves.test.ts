@@ -172,7 +172,7 @@ const vandaag = [
     '', //                           16
 ].join('\n');
 
-const dayHeading: MoveTarget = { kind: 'dayHeading', heading: '## Uit vandaag [[20261206]]', untag: 'vandaag' };
+const dayHeading: MoveTarget = { kind: 'dayHeading', heading: '## Uit vandaag [[20261206]]' };
 const later: MoveTarget = { kind: 'later' };
 
 /** `names` taken out of today by the rule of `target`, from the today note `text`. */
@@ -194,7 +194,7 @@ test('c doesn\'t count a finished subtask as staying when its parent moves', () 
     assert.deepEqual(taken.text, ['- [ ] Open', '\t- [x] Klaar']);
 });
 
-test('insertTasks for c puts the tasks under a new day heading, without the today tag', () => {
+test('insertTasks for c puts the tasks under a new day heading, tags and all', () => {
     const overview = '## Project\n- [ ] Iets\n';
     const taken = takeFor(vandaag, dayHeading, false, 'Offerte', 'Afwas');
     assert.equal(
@@ -205,9 +205,9 @@ test('insertTasks for c puts the tasks under a new day heading, without the toda
             '',
             '## Uit vandaag [[20261206]]',
             '',
-            '- [ ] Offerte',
-            '\t- [ ] Bijlage',
-            '- [ ] Afwas',
+            '- [ ] Offerte #vandaag',
+            '\t- [ ] Bijlage #vandaag',
+            '- [ ] Afwas #vandaag',
             '',
         ].join('\n'),
     );
@@ -217,13 +217,8 @@ test('insertTasks for c adds to the day heading when it is the last ## heading a
     const overview = '## Uit vandaag [[20261206]]\n\n- [ ] Eerder\n';
     assert.equal(
         insertTasks(overview, cacheOf(overview), dayHeading, ['- [ ] Later nog #vandaag']),
-        '## Uit vandaag [[20261206]]\n\n- [ ] Eerder\n- [ ] Later nog\n',
+        '## Uit vandaag [[20261206]]\n\n- [ ] Eerder\n- [ ] Later nog #vandaag\n',
     );
-});
-
-test('insertTasks for c with an empty today tag removes no tag', () => {
-    const target: MoveTarget = { ...dayHeading, untag: '' };
-    assert.match(insertTasks('', cacheOf(''), target, ['- [ ] Een #vandaag'])!, /- \[ \] Een #vandaag\n$/);
 });
 
 test('b leaves tasks in Later, subheadings included, where they are', () => {

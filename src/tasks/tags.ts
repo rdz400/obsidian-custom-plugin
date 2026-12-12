@@ -3,6 +3,7 @@ import { App, Editor, Notice } from 'obsidian';
 import { selectedLineRange } from '../shared/editor/lines';
 import { collectTaskNotes } from '../shared/tasknotes';
 import { TagSuggestModal } from '../shared/ui/modals';
+import { type Level, toggleLevel } from './levels';
 import { addTag, hasOwnTag, removeTag } from './taglines';
 
 /** A list item's line: a bullet or a task. */
@@ -30,6 +31,18 @@ export function insertTag(app: App, editor: Editor, tags: string[]): void {
     new TagSuggestModal(app, choices, (tag: string) => {
         toggleTagOnLines(editor, tag, from, to);
     }).open();
+}
+
+/**
+ * Toggle a level on each selected list item: off where the item has it,
+ * elsewhere in place of any other level, so an item keeps one.
+ */
+export function toggleLevelTag(editor: Editor, level: Level): void {
+    const { from, to } = selectedLineRange(editor);
+    for (let i = from; i <= to; i++) {
+        const line = editor.getLine(i);
+        if (LIST_ITEM_RE.test(line)) editor.setLine(i, toggleLevel(line, level));
+    }
 }
 
 /** Toggle a `#tag` on each selected list item. */
