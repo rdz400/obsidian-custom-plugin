@@ -15,7 +15,7 @@ interface NewTaskUriParams extends Record<string, string> {
     note: string;
     /** Comma-separated tags, e.g. `tags=p0,werk`; a level picks its chip. */
     tags: string;
-    /** The name of an active project to link to. */
+    /** The name of an open project to link to. */
     project: string;
     /** The estimate in minutes. */
     estimate: string;

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Stop at the first failure, so a build that fails deploys nothing.
+set -e
+
 plugin_dir="$VAULT_OBSIDIAN/.obsidian/plugins"
 sample_plugin="$plugin_dir/plugin-van-ronald"
 

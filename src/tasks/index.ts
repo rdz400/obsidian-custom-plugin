@@ -59,7 +59,7 @@
  *   inbox unless another is picked: Alt+A/S/D/F, or a tap, picks today,
  *   overview, inbox or someday. Below the text are the levels (Alt+Q/W/E,
  *   at most one), the chips of "Task filter tags" (Mod+1…Mod+9), a field for
- *   other tags, an active project to link to, and an estimate in minutes. Enter adds the task and closes; Mod+Enter
+ *   other tags, an open project to link to, and an estimate in minutes. Enter adds the task and closes; Mod+Enter
  *   or the plus button adds it and clears the text for the next one.
  * - obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=p0,werk&project=tuin&estimate=20
  *   opens the same modal filled in; every parameter is optional.
@@ -345,7 +345,7 @@ export function registerTaskFeatures(
     });
 
     registerTasksUriHandler(plugin, () => plugin.settings);
-    registerNewTask(plugin, projects && (() => projects.active()));
+    registerNewTask(plugin, projects && (() => projects.open()));
     registerTaskManager(plugin, recency, projects);
 
     registerTaskCount(plugin);

@@ -12,7 +12,7 @@ A modal to capture a task quickly and add it to one of the GTD notes, with tags,
   | `text` | The task's text. |
   | `note` | `today`, `overview`, `inbox` or `someday`; anything else falls back to the inbox. |
   | `tags` | Comma-separated tags. One in **Task filter tags** switches its chip on; any other goes in the **Other tags** field. |
-  | `project` | An active project by its note's name. Part of the name will do when only one project has it (`tuin-opknappen` finds `260901-tuin-opknappen`). |
+  | `project` | An open project by its note's name. Part of the name will do when only one project has it (`tuin-opknappen` finds `260901-tuin-opknappen`). |
   | `estimate` | Minutes, such as `20`. |
 
 ## The modal
@@ -23,7 +23,7 @@ From top to bottom:
 2. The GTD notes that are set in settings, as chips; exactly one is on. The inbox is picked when the modal opens without a note.
 3. The levels `#p0`, `#p1` and `#p2` (see `docs/domain/task.md`), as chips; at most one is on. Picking the one that is on takes it off.
 4. The chips of **Task filter tags**, the same ones the task search uses.
-5. Fields for other tags (separated by spaces or commas, with or without `#`), a project (suggestions from the active projects), and an estimate in minutes.
+5. Fields for other tags (separated by spaces or commas, with or without `#`), a project (suggestions from the open projects), and an estimate in minutes.
 6. On desktop only, a line naming the shortcuts.
 
 ## Keys
@@ -53,7 +53,7 @@ The task goes on a line of its own at the end of the chosen GTD note:
 - A tag the text already carries isn't added again, and an estimate typed in the text wins over the field.
 - The level comes first, then the chip tags in chip order, then the other tags as typed. A level typed in the tags field gives way to the one picked, so a task gets one.
 
-A task without text isn't added. An estimate that isn't a positive whole number, or a project that matches no active project or more than one, gives a notice and leaves the modal open.
+A task without text isn't added. An estimate that isn't a positive whole number, or a project that matches no open project or more than one, gives a notice and leaves the modal open.
 
 ## Where the code is
 
@@ -62,7 +62,7 @@ A task without text isn't added. An estimate that isn't a positive whole number,
 
 ## Projects and the dependency rules
 
-Which projects are active rests on the project statuses, a setting of `projects/`, and `tasks/` may not import from another feature. So `main.ts` passes `activeProjectsOf(plugin)` from `projects/` to `registerTaskFeatures`, the way it passes the tab history. (Since task manager 0.6 that is `projectSourceOf(plugin)`, whose `active` the modal uses.) Without it the modal has no project field, so `tasks/` stays separable.
+Which projects are active rests on the project statuses, a setting of `projects/`, and `tasks/` may not import from another feature. So `main.ts` passes `activeProjectsOf(plugin)` from `projects/` to `registerTaskFeatures`, the way it passes the tab history. (Since task manager 0.6 that is `projectSourceOf(plugin)`, whose `active`, since 2026-12-12 `open`, the modal uses.) Without it the modal has no project field, so `tasks/` stays separable.
 
 ## Templates
 

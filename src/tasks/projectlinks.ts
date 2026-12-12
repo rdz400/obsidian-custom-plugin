@@ -16,7 +16,7 @@ import { LINK_RE } from '../shared/markdown';
 /** What the tasks feature asks of the projects feature; main.ts passes it in. */
 export interface ProjectSource {
     /** The open projects: the ones that can be picked. */
-    active(): TFile[];
+    open(): TFile[];
     /** Whether `file` is a project, open or closed. */
     isProject(file: TFile): boolean;
 }

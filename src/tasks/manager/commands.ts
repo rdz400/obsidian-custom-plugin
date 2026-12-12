@@ -120,7 +120,7 @@ export function openProject(view: CommandView): void {
             for (const { path } of [...own, ...inherited]) counts.set(path, (counts.get(path) ?? 0) + 1);
         }
     }
-    const open = source.active().map((file) => ({ file, path: file.path, name: file.basename }));
+    const open = source.open().map((file) => ({ file, path: file.path, name: file.basename }));
     const ordered = projectOrder(open, counts, view.lastProject).map(({ file }) => file);
 
     const projects = targets.map(({ task }) => taskProjects(task, lookup));

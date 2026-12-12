@@ -325,7 +325,7 @@ class NewTaskModal extends Modal {
         if (projectName.length > 0) {
             const project = findProject(this.projects ?? [], projectName);
             if (!project) {
-                new Notice(`No active project "${projectName}"`);
+                new Notice(`No open project "${projectName}"`);
                 this.projectInput?.focus();
                 return;
             }

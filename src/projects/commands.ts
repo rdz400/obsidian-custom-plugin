@@ -12,7 +12,7 @@ const PROJECTS_BASE = '0-werkruimte/bases/projecten.base';
  * Open the projects base: reveal the tab already showing it, or open it in the
  * most recent tab of the main area.
  */
-export async function openProjects(app: App): Promise<void> {
+export async function openProjectsBase(app: App): Promise<void> {
     const projecten = app.vault.getFileByPath(PROJECTS_BASE);
     if (!projecten) {
         new Notice('Note "projecten" not found');
@@ -70,7 +70,7 @@ export async function moveProjectNotesToFolder(app: App): Promise<void> {
  * status that doesn't close them, leaving out the project template. These are
  * what "Add project to frontmatter" and the tasks' "New task" modal offer.
  */
-export function activeProjects(app: App, statuses: readonly ProjectStatus[]): TFile[] {
+export function openProjects(app: App, statuses: readonly ProjectStatus[]): TFile[] {
     const isTemplate = templateMatcher(app);
     return app.vault.getMarkdownFiles().filter((file) => {
         if (isTemplate(file)) return false;
@@ -80,7 +80,7 @@ export function activeProjects(app: App, statuses: readonly ProjectStatus[]): TF
 }
 
 /**
- * Pick an active project via a fuzzy-search modal and append a link to it to the
+ * Pick an open project via a fuzzy-search modal and append a link to it to the
  * active note's `project` frontmatter list.
  */
 export function addProjectToFrontmatter(app: App, statuses: readonly ProjectStatus[]): void {
@@ -91,7 +91,7 @@ export function addProjectToFrontmatter(app: App, statuses: readonly ProjectStat
     }
     const file = view.file;
 
-    const projects = activeProjects(app, statuses);
+    const projects = openProjects(app, statuses);
 
     new NoteSuggestModal(
         app,

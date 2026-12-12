@@ -51,7 +51,7 @@ Always opens the modal, so the task is checked before **Add** (or Enter) writes 
 - `text`: the task's text.
 - `note`: the GTD note to add to: `today`, `overview`, `inbox` or `someday`. Without it, or with another value, the inbox.
 - `tags`: comma-separated tags, such as `tags=p0,werk`. A level (`p0`, `p1`, `p2`) picks its chip, a tag in **Task filter tags** switches its chip on, and any other goes in the **Other tags** field.
-- `project`: an active project, by its note's name. Part of the name will do when only one project has it, so `project=tuin-opknappen` finds `260901-tuin-opknappen`.
+- `project`: an open project, by its note's name. Part of the name will do when only one project has it, so `project=tuin-opknappen` finds `260901-tuin-opknappen`.
 - `estimate`: the estimate in minutes, such as `estimate=20`.
 
 ```

@@ -41,7 +41,7 @@ export function pickHeading(view: NarrowingView): void {
 export function pickProject(view: NarrowingView): void {
     const { header, projects } = view;
     if (!projects) return;
-    const open = new Set(projects.active().map((file) => file.path));
+    const open = new Set(projects.open().map((file) => file.path));
     const choices = projectChoices(
         view.snapshots(),
         header.filter(),

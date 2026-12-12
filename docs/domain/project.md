@@ -61,7 +61,6 @@ The defaults; the list can be changed in settings.
 
 ## Where the code differs
 
-- `activeProjects` (`projects/commands.ts`) and `ProjectSource.active` return the open projects. By the decision above they should be called `openProjects` and `open`.
 - `frontmatter?.type === 'project'` is written out in five places (`projects/commands.ts` twice, `projects/taskmodal.ts`, `projects/search.ts`, `projects/index.ts`).
 
 ## Open questions

@@ -389,7 +389,7 @@ A task belongs to a project through a link to the project's note on its line: `-
 ↵ set · esc cancel
 ```
 
-- A `SuggestModal`. **Candidates:** the open projects (`ProjectSource.active`, read when the modal opens). Order: the project picked last in this view (kept in memory while the view is open), then by how many open tasks in the task notes belong to it (own or inherited), most first, then by name.
+- A `SuggestModal`. **Candidates:** the open projects (`ProjectSource.open`, read when the modal opens). Order: the project picked last in this view (kept in memory while the view is open), then by how many open tasks in the task notes belong to it (own or inherited), most first, then by name.
 - **Typing** narrows the list (`matchesQuery` on the name), so "verb" finds `2612-verbouwing`.
 - A ✓ marks the project every target already has as its own.
 - **No project**, the last row, takes the project off. It is offered while at least one target has a project of its own, and it is matched on its words when typing.
@@ -899,7 +899,7 @@ function setEditableBody(raw: string, body: string): string;
 /** What the tasks feature asks of the projects feature; main.ts passes it in (§6.2). */
 interface ProjectSource {
     /** The open projects: what can be picked. */
-    active(): TFile[];
+    open(): TFile[];
     /** Whether `file` is a project, open or closed. */
     isProject(file: TFile): boolean;
 }
@@ -1289,7 +1289,7 @@ No new settings. The view uses existing ones, read when needed:
 | **Task filter tags** | The tag chips, and the first tag candidates. |
 | **Tags to insert at end of line** | Tag candidates. |
 
-| **Project statuses** (projects feature, 0.6) | Which projects are open: `p` and `P` offer only those. Read through `ProjectSource.active` when a modal opens. |
+| **Project statuses** (projects feature, 0.6) | Which projects are open: `p` and `P` offer only those. Read through `ProjectSource.open` when a modal opens. |
 
 0.4 adds no setting: the names "Later" and "Uit vandaag" are fixed in the code. 0.5 adds none either: **empty headings** is view state, toggled with `e`. Nor does 0.6.
 

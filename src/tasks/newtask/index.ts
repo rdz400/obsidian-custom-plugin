@@ -10,7 +10,7 @@ import { registerNewTaskUriHandler } from './urihandler';
  * estimate. See the overview in `tasks/index.ts`.
  *
  * `projects` lists the projects a task can link to. The tasks feature doesn't
- * know what makes a project active, so main.ts passes it in from projects/;
+ * know what makes a project open, so main.ts passes it in from projects/;
  * without it the modal has no project field.
  *
  * The settings are read when the modal opens, so a tag or GTD note changed in

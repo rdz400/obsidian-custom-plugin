@@ -34,7 +34,7 @@
  * - "Open projecten" (also a ribbon icon) opens the projects base,
  *   0-werkruimte/bases/projecten.base.
  * - "Add project to frontmatter" adds a link to an open project to the note's
- *   `project` list; it doesn't offer the project template. `activeProjects`
+ *   `project` list; it doesn't offer the project template. `openProjects`
  *   lists those open projects; main.ts hands it to the tasks feature
  *   (`projectSourceOf`), whose "New task" links a task to one, and whose task
  *   manager shows, sets and filters on a task's project.
@@ -59,7 +59,7 @@
  * - search.ts        the project search and its task counts
  * - taskmodal.ts     the search through the milestones in the project notes
  * - projecttasks.ts  finding those tasks in a note, and leaving out finished ones
- * - commands.ts      the other project commands, and `activeProjects`
+ * - commands.ts      the other project commands, and `openProjects`
  * - statuses.ts      the statuses and which ones close a project or are hidden
  * - settings.ts      the "Project statuses" setting
  * - urihandler.ts    obsidian://ronald-projects
@@ -69,10 +69,10 @@ import type { TFile } from 'obsidian';
 
 import type RonaldPlugin from '../main';
 import {
-    activeProjects,
     addProjectToFrontmatter,
     moveProjectNotesToFolder,
     openProjects,
+    openProjectsBase,
     setStatusInFrontmatter,
 } from './commands';
 import { searchProjects } from './search';
@@ -80,17 +80,17 @@ import { searchProjectTasks } from './taskmodal';
 import { registerProjectsUriHandler } from './urihandler';
 
 /**
- * What other features ask about projects: the active ones, read with the
+ * What other features ask about projects: the open ones, read with the
  * settings each time, which they offer to link to; and whether a note is a
  * project at all, open or closed. Passed on by main.ts, since no feature
  * imports another.
  */
 export function projectSourceOf(plugin: RonaldPlugin): {
-    active: () => TFile[];
+    open: () => TFile[];
     isProject: (file: TFile) => boolean;
 } {
     return {
-        active: () => activeProjects(plugin.app, plugin.settings.projectStatuses),
+        open: () => openProjects(plugin.app, plugin.settings.projectStatuses),
         isProject: (file) => plugin.app.metadataCache.getFileCache(file)?.frontmatter?.type === 'project',
     };
 }
@@ -101,10 +101,10 @@ export function registerProjectFeatures(plugin: RonaldPlugin): void {
         id: 'open-projecten',
         name: 'Open projecten',
         icon: 'folder-open',
-        callback: () => openProjects(plugin.app),
+        callback: () => openProjectsBase(plugin.app),
     });
 
-    plugin.addRibbonIcon('folder-open', 'Open projecten', () => openProjects(plugin.app));
+    plugin.addRibbonIcon('folder-open', 'Open projecten', () => openProjectsBase(plugin.app));
 
     plugin.addCommand({
         id: 'move-project-notes-to-folder',
