@@ -76,8 +76,6 @@ export default tseslint.config(
 		'dist',
 		'esbuild.config.mjs',
 		'test-resolve.mjs',
-		'version-bump.mjs',
-		'versions.json',
 		'main.js',
 		'package.json',
 		'package-lock.json',

@@ -1,13 +1,12 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "plugin-van-ronald",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "A personal Obsidian plugin for one vault",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"lint": "eslint .",
 		"test": "node --import ./test-resolve.mjs --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
 		"commands": "node scripts/commandsdoc.ts"

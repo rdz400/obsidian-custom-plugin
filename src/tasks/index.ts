@@ -10,6 +10,18 @@
  * Four task notes have a GTD role, set in settings each with a tag:
  * today (#vandaag), someday (#misschien), overview and inbox.
  *
+ * Terms
+ * -----
+ * The code in this folder (reorder.ts, gtdnotes.ts and the moves) uses these:
+ * - A task hierarchy is a top-level task with all of its nested subtasks. It
+ *   always starts at a top-level task; a subtask is never its root.
+ * - A subtree is any task with all of its descendants.
+ * - A leaf task has no subtasks.
+ *
+ *     - [ ] test        top-level task, root of the task hierarchy
+ *       - [ ] abc       subtask; abc + def is a subtree, not a task hierarchy
+ *         - [ ] def     nested subtask, a leaf task
+ *
  * How to use it
  * -------------
  * Finding tasks

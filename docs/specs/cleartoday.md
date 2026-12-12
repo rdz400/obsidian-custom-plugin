@@ -10,7 +10,7 @@ A command to empty the today note of the tasks left over at the end of a day, so
 
 ## What moves
 
-The unit is a **task hierarchy**: a top-level task with all of its nested subtasks and nested plain bullets (see the definitions in `AGENTS.md`), the same unit **Move tagged tasks to their GTD notes** moves.
+The unit is a **task hierarchy**: a top-level task with all of its nested subtasks and nested plain bullets (see the terms in the overview in `src/tasks/index.ts`), the same unit **Move tagged tasks to their GTD notes** moves.
 
 - Every task hierarchy in today moves, **except a finished one**: the top-level task is `[x]` or `[X]` and so is every checkbox below it. Those stay for **Move finished tasks to "klaar"**, which uses the same definition.
 - So an open task moves with its finished subtasks, and a `[-]` or `[o]` task counts as not finished and moves.

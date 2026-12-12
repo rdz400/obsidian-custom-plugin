@@ -8,8 +8,8 @@
 # npm
 node_modules
 
-# Don't include the compiled main.js file in the repo.
-# They should be uploaded to GitHub releases instead.
+# Don't include the compiled main.js file in the repo: the build writes it
+# and to-vault.sh deploys it.
 main.js
 
 # Exclude sourcemaps
@@ -23,3 +23,6 @@ data.json
 
 # Local script that fills the TestVault; not committed for now
 make-testvault.sh
+
+# Claude Code: local settings stay local; .claude/skills/ is shared
+.claude/settings.local.json
