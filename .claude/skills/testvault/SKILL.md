@@ -38,6 +38,7 @@ Two quirks of the TestVault:
 
 - It doesn't focus new tabs. Open a note with `app.workspace.getLeaf(false).openFile(…)` before running a command on the active note.
 - The `editor:undo` command does nothing while the editor has no focus. Undo a move with `app.workspace.activeEditor.editor.undo()`.
+- Close a modal with an Escape `keydown` on its input; clicking `.modal-close-button` from `eval` can leave it open. A modal left open survives a plugin reload with the old code, and `document.querySelector('.modal-container')` then finds that one first: check that `document.querySelectorAll('.modal-container').length` is 0 before a test, and `location.reload()` when it isn't.
 
 ## After moving code
 
