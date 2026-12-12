@@ -44,8 +44,8 @@
  * - "Move "project" notes to 1-projecten folder" moves the project notes in
  *   0-inbox to 1-projecten.
  *
- * The open task counts read the task notes in the task folder from the task
- * settings.
+ * The open task counts read the task notes (in the task folder from the task
+ * settings, with `type: taken`).
  *
  * Settings → Plugin van Ronald → "Project statuses" lists the statuses, in
  * the order the picker, the search chips (Mod+1…Mod+9) and the search results
@@ -60,6 +60,7 @@
  * - taskmodal.ts     the search through the milestones in the project notes
  * - projecttasks.ts  finding those tasks in a note, and leaving out finished ones
  * - commands.ts      the other project commands, and `openProjects`
+ * - projectnote.ts   what makes a note a project: `type: project`, in any folder
  * - statuses.ts      the statuses and which ones close a project or are hidden
  * - settings.ts      the "Project statuses" setting
  * - urihandler.ts    obsidian://ronald-projects
@@ -75,6 +76,7 @@ import {
     openProjectsBase,
     setStatusInFrontmatter,
 } from './commands';
+import { projectNoteMatcher } from './projectnote';
 import { searchProjects } from './search';
 import { searchProjectTasks } from './taskmodal';
 import { registerProjectsUriHandler } from './urihandler';
@@ -91,7 +93,7 @@ export function projectSourceOf(plugin: RonaldPlugin): {
 } {
     return {
         open: () => openProjects(plugin.app, plugin.settings.projectStatuses),
-        isProject: (file) => plugin.app.metadataCache.getFileCache(file)?.frontmatter?.type === 'project',
+        isProject: (file) => projectNoteMatcher(plugin.app)(file),
     };
 }
 

@@ -1,7 +1,7 @@
 import { App, Notice, TFile } from 'obsidian';
 
 import { addMissing, linksOnLine, tagsOnLine } from '../../shared/markdown';
-import { isDoneMarker, taskMarker } from '../../shared/taskline';
+import { isClosedMarker, taskMarker } from '../../shared/taskline';
 import { setProjectLink } from '../projectlinks';
 import {
     findTaskLine,
@@ -77,7 +77,7 @@ function retask(task: TaskItem, raw: string, line: number): TaskItem {
         raw,
         line,
         text: taskText(raw),
-        done: marker !== undefined && isDoneMarker(marker),
+        done: marker !== undefined && isClosedMarker(marker),
         tags: addMissing(tagsOnLine(raw), task.tags.filter((tag) => !ownTags.includes(tag))),
         links: addMissing(linksOnLine(raw), task.links.filter((link) => !ownLinks.includes(link))),
     };

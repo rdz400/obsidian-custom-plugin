@@ -2,7 +2,9 @@
 
 ## Definition
 
-A project is an outcome that needs more than one step, with a note of its own: `type: project` in its frontmatter. Notes in the templates folder are never projects (`templateMatcher` in `shared/vault.ts`).
+A project is an outcome that needs more than one step, with a note of its own: `type: project` in its frontmatter. That property is the one rule; the folder doesn't count. Notes in the templates folder are never projects. In code: `projectNoteMatcher` in `src/projects/projectnote.ts`.
+
+Project notes are kept in `1-projecten` for order. Its subfolders (such as `archief` and `actief`) are history: the plugin reads neither the folder nor its subfolders, and a project's status says whether it is open.
 
 ## Representation
 
@@ -14,7 +16,7 @@ eind: 2026-12-12   # only while the status closes the project
 ---
 ```
 
-- **Milestones** are the checkboxes in the project note itself. They stand for the project's outcomes, not for steps to take: the steps are tasks in the task notes that link to the project.
+- **Milestones** are the checkboxes in the project note itself. They stand for the project's outcomes, not for steps to take: the steps are tasks in the task notes that link to the project. Unlike a task, a milestone may carry more states than open and closed; which markers mean what is not defined yet. The plugin reads `[x]` as reached and any other marker as not reached (**Search project milestones**).
 - **Tasks** belong to a project by linking to its note, see [interactions.md](interactions.md).
 - **Other notes** belong to a project through a `project` frontmatter list of links.
 
@@ -57,11 +59,7 @@ The defaults; the list can be changed in settings.
   - `value`: the frontmatter value (binding);
   - `closed`: whether the status closes the project (domain meaning, the value per status is configuration);
   - `icon` and `hidden`: how the project search shows it (presentation, not domain).
-- Fixed: the keys `type`, `status`, `eind` and `project`; the value `project`; the folders `0-inbox` and `1-projecten`; the base `0-werkruimte/bases/projecten.base`.
-
-## Where the code differs
-
-- `frontmatter?.type === 'project'` is written out in five places (`projects/commands.ts` twice, `projects/taskmodal.ts`, `projects/search.ts`, `projects/index.ts`).
+- Fixed: the keys `type`, `status`, `eind` and `project`; the value `project`; the base `0-werkruimte/bases/projecten.base`. The folders `0-inbox` and `1-projecten` only matter to **Move "project" notes to 1-projecten folder**; nothing else reads them.
 
 ## Open questions
 

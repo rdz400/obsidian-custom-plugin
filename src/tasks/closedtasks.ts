@@ -5,7 +5,7 @@ import { type ItemLines, listItemsFrom } from './listblocks';
 
 /**
  * The closed tasks "Move finished tasks to klaar" takes: every task that is
- * done or cancelled (`[x]`, `[-]`) and has no open checkbox below it,
+ * closed (`[x]`, `[-]`, any marker but `[ ]`) and has no open checkbox below it,
  * wherever it sits: at the top level, under a plain bullet, or under an open
  * task. Each goes with everything below it; one below another taken task goes
  * along with that one. A closed task with an open task below it stays, as

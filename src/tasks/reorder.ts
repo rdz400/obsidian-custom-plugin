@@ -14,7 +14,7 @@ interface Line {
 /**
  * A top-level task and its subtasks: lines [from, to], both inclusive.
  * `finished` when every checkbox in it, the root's included, is closed:
- * done (`[x]`) or cancelled (`[-]`).
+ * anything but `[ ]` (`isClosedMarker`).
  */
 interface Block {
     root: ListItemCache;
@@ -25,7 +25,7 @@ interface Block {
 
 const isBlank = (line: Line | undefined) => line !== undefined && line.text.trim() === '';
 
-/** A task whose checkbox isn't closed (`[x]`, `[X]`, `[-]`). Plain bullets aren't. */
+/** A task whose checkbox is open (`[ ]`). Plain bullets aren't. */
 const isOpenTask = (item: ListItemCache) => item.task !== undefined && !isClosedMarker(item.task);
 
 /**

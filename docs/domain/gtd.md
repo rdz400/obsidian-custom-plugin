@@ -2,7 +2,7 @@
 
 ## Definition
 
-Tasks live in **task notes**: the notes directly in the task folder. A note in a subfolder isn't one, so a subfolder serves as an archive.
+Tasks live in **task notes**: the notes directly in the task folder that have `type: taken` in their frontmatter (decided 2026-12-12). Both must hold: a note in a subfolder isn't one, so a subfolder serves as an archive (klaar has `type: taken` but sits in `1-taken/archief`), and a note in the folder without the type isn't one either.
 
 Four task notes have a role, a **list** in GTD terms. The list a task is in says how far you've committed to it:
 
@@ -43,6 +43,7 @@ Not a concept of the system (decided 2026-12-12). The lists are enough: an open 
 ## Binding
 
 - **Task notes folder** (`taskFolder`).
+- Fixed: the type value `taken` (`TASK_NOTE_TYPE` in `src/shared/tasknotes.ts`).
 - Per list, a note: `todayNote`, `overviewNote`, `inboxNote`, `somedayNote`.
 - Fixed: the note name `klaar`, the heading "Later", the heading "Uit vandaag".
 

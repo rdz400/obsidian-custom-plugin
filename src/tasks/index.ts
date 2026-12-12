@@ -3,9 +3,13 @@
  * =====
  *
  * Tasks are checkbox lines ("- [ ] Bel Jan") in task notes: the notes directly
- * in the task folder (setting "Task notes folder", 1-taken by default). Notes
- * in a subfolder don't count, so a subfolder can serve as an archive. A task
- * can have subtasks indented below it; a task with its subtasks moves as one.
+ * in the task folder (setting "Task notes folder", 1-taken by default) with
+ * `type: taken` in their frontmatter. Notes in a subfolder don't count, so a
+ * subfolder can serve as an archive. A task can have subtasks indented below
+ * it; a task with its subtasks moves as one.
+ *
+ * A task is open ([ ]) or closed: done ([x]) or cancelled ([-]). Any other
+ * marker closes it too; it only gets there by accident.
  *
  * Four task notes have a GTD role, each set in settings: today, overview,
  * inbox and someday. A task's role is the note it is in.
@@ -257,7 +261,7 @@ export function registerTaskFeatures(
         icon: 'arrow-up-to-line',
         // Only offered in task notes.
         editorCheckCallback: (checking, editor, ctx) => {
-            if (!ctx.file || !isTaskNote(ctx.file, plugin.settings.taskFolder)) return false;
+            if (!ctx.file || !isTaskNote(plugin.app, ctx.file, plugin.settings.taskFolder)) return false;
             if (!checking) void moveTasksToTop(plugin.app, ctx.file, editor);
             return true;
         },

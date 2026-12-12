@@ -14,9 +14,9 @@ import {
     registerNewTabEnter,
     wantsAltAction,
 } from '../shared/ui/openfile';
-import { isDoneMarker } from '../shared/taskline';
+import { isClosedMarker } from '../shared/taskline';
 import { readTaskNoteLines } from '../shared/tasknotes';
-import { templateMatcher } from '../shared/vault';
+import { projectNoteMatcher } from './projectnote';
 import { findStatus, isShownByDefault, statusRank, type ProjectStatus } from './statuses';
 
 /**
@@ -87,7 +87,7 @@ async function collectOpenTaskCounts(
 
     for (const { file, lines } of await readTaskNoteLines(app, taskFolder)) {
         for (const { marker, links } of lines) {
-            if (marker === undefined || isDoneMarker(marker)) continue;
+            if (marker === undefined || isClosedMarker(marker)) continue;
 
             const targets = new Set<string>();
             for (const link of links) {
@@ -128,14 +128,9 @@ async function collectProjects(
 ): Promise<ProjectItem[]> {
     const taskCounts = await collectOpenTaskCounts(app, taskFolder);
 
-    const isTemplate = templateMatcher(app);
-
     return app.vault
         .getMarkdownFiles()
-        .filter((file) => {
-            if (isTemplate(file)) return false;
-            return app.metadataCache.getFileCache(file)?.frontmatter?.type === 'project';
-        })
+        .filter(projectNoteMatcher(app))
         .map((file) => toProjectItem(app, file, taskCounts))
         .sort(
             (a, b) =>

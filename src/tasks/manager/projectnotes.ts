@@ -46,7 +46,7 @@ export function watchProjects(
     if (!source) return;
     owner.registerEvent(
         app.metadataCache.on('changed', (file) => {
-            if (isTaskNote(file, taskFolder())) return;
+            if (isTaskNote(app, file, taskFolder())) return;
             if (linked().has(file.path) || source.isProject(file)) redraw();
         }),
     );

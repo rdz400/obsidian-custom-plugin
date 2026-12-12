@@ -1,7 +1,7 @@
 import type { TFile } from 'obsidian';
 
 import { blockIdOf, LINK_RE, TAG_RE, withoutBlockId } from '../shared/markdown';
-import { isDoneMarker, type ListLine } from '../shared/taskline';
+import { isClosedMarker, type ListLine } from '../shared/taskline';
 import type { GtdNote } from './gtdnotes';
 
 /**
@@ -26,7 +26,7 @@ export interface TaskItem {
     raw: string;
     /** The task text with list marker, checkbox and tags stripped out. */
     text: string;
-    /** True when the checkbox is ticked. */
+    /** True when the task is closed: any marker but `[ ]`, see `isClosedMarker`. */
     done: boolean;
     /** How deeply the task is nested: 1 for a top-level item, 2 under it, etc. */
     depth: number;
@@ -173,7 +173,7 @@ export function noteTaskItems(
             line,
             raw,
             text: taskText(raw),
-            done: isDoneMarker(marker),
+            done: isClosedMarker(marker),
             depth,
             tags,
             links,

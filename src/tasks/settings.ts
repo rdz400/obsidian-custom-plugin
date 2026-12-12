@@ -28,7 +28,8 @@ export interface TaskSettings {
     /**
      * The folder whose notes are the task notes: the ones the task search, the
      * project task counts and the tag commands work on. Only notes directly in
-     * it count, not those in a subfolder. The GTD notes are expected here.
+     * it with `type: taken` in their frontmatter count, not those in a
+     * subfolder. The GTD notes are expected here.
      */
     taskFolder: string;
 
@@ -84,14 +85,14 @@ export function taskSettingSections({ plugin, save }: SettingSectionContext): Se
             items: [
                 {
                     name: 'Task notes folder',
-                    desc: 'Notes directly in this folder hold tasks; subfolders are left out.',
+                    desc: 'Notes directly in this folder with type: taken hold tasks; subfolders are left out.',
                     control: {
                         type: 'folder',
                         key: 'taskFolder',
                         placeholder: 'Select a folder',
                     },
                 },
-                // Only notes in the task folder are offered, so a GTD note
+                // Only task notes are offered (in the task folder, `type: taken`), so a GTD note
                 // is always a task note; any note while no folder is set,
                 // so the picker isn't left empty.
                 ...GTD_NOTES.map((note) => ({
@@ -104,7 +105,7 @@ export function taskSettingSections({ plugin, save }: SettingSectionContext): Se
                         filter: (file: TFile) => {
                             const { taskFolder } = plugin.settings;
                             if (taskFolder.length === 0) return file.extension === 'md';
-                            return isTaskNote(file, taskFolder);
+                            return isTaskNote(plugin.app, file, taskFolder);
                         },
                     },
                 })),

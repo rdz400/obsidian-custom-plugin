@@ -15,7 +15,7 @@ import { registerEstimateTotal } from './statusbar';
  * no reload; an open note picks it up on its next edit.
  */
 export function registerEstimates(plugin: RonaldPlugin): void {
-    const applies = (file: TFile) => isTaskNote(file, plugin.settings.taskFolder);
+    const applies = (file: TFile) => isTaskNote(plugin.app, file, plugin.settings.taskFolder);
 
     plugin.registerEditorExtension(
         lineMarker(applies, (text) => {

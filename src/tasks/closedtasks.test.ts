@@ -33,18 +33,19 @@ const taken = (text: string) => {
 test('closedSubtrees takes every closed task with no open work below it, wherever it is', () => {
     const { roots } = taken(note);
     // A (top level), B1 and B2 (under open B), C (cancelled), D2 (under D,
-    // which stays for its open D1), E (under a plain bullet).
-    assert.deepEqual(roots, [1, 5, 6, 9, 12, 14]);
+    // which stays for its open D1), E (under a plain bullet), F (a stray
+    // marker closes a task too).
+    assert.deepEqual(roots, [1, 5, 6, 9, 12, 14, 15]);
 });
 
 test('closedSubtrees takes a task with everything below it', () => {
     const { lines } = taken(note);
-    assert.deepEqual(lines, [1, 2, 3, 5, 6, 7, 9, 12, 14]);
+    assert.deepEqual(lines, [1, 2, 3, 5, 6, 7, 9, 12, 14, 15]);
 });
 
-test('closedSubtrees leaves open tasks, unknown markers, plain bullets and quotes', () => {
+test('closedSubtrees leaves open tasks, plain bullets and quotes', () => {
     const { lines } = taken(note);
-    for (const line of [0, 4, 8, 10, 11, 13, 15, 17]) assert.equal(lines.includes(line), false, `line ${line}`);
+    for (const line of [0, 4, 8, 10, 11, 13, 17]) assert.equal(lines.includes(line), false, `line ${line}`);
 });
 
 test('closedSubtrees finds nothing in a note without closed tasks', () => {

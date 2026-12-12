@@ -28,15 +28,15 @@ Each note has a **Binding** section that names the settings and fixed names invo
 | Word | Meaning | Note |
 |---|---|---|
 | task | A checkbox list item in a task note | task.md |
-| open / closed (task) | `[ ]` / `[x]` or `[-]` | task.md |
+| open / closed (task) | `[ ]` / any other marker | task.md |
 | level | How soon a task should be done: `#p0`, `#p1`, `#p2` | task.md |
 | done, cancelled | `[x]`, `[-]`: the two ways a task closes | task.md |
 | subtask, task hierarchy, subtree, leaf | The structure of nested tasks | task.md |
-| task note | A note directly in the task folder | gtd.md |
+| task note | A note directly in the task folder, with `type: taken` | gtd.md |
 | list | One of the four GTD roles a task note can have: inbox, today, overview, someday | gtd.md |
 | klaar | The archive of finished tasks, by day | gtd.md |
 | Later | A section in today: kept for today, but not now | gtd.md |
-| project | A note with `type: project`: an outcome needing more than one step | project.md |
+| project | A note with `type: project`, in any folder: an outcome needing more than one step | project.md |
 | open / closed (project) | Its status doesn't, or does, close it | project.md |
 | active (project) | Its status is `actief`. Not the same as open | project.md |
 | milestone | A checkbox in a project note: an outcome of the project, not a task | project.md |
@@ -56,6 +56,9 @@ Each note has a **Binding** section that names the settings and fixed names invo
 | 2026-12-12 | The checkbox cycle is plain bullet → `[ ]` → `[x]` → `[-]` → plain bullet | task.md |
 | 2026-12-12 | Cancelled tasks go to klaar with the done ones; klaar takes every closed subtree, nested ones too | task.md |
 | 2026-12-12 | A task that grows into a project is removed | interactions.md |
+| 2026-12-12 | A task is open (`[ ]`) or closed (any other marker); richer states are for milestones | task.md |
+| 2026-12-12 | A task note is directly in the task folder and has `type: taken` | gtd.md |
+| 2026-12-12 | A project is `type: project`; the folder `1-projecten` and its subfolders carry no meaning | project.md |
 | 2026-12-12 | Lists have no tags: the four "Tag for …" settings and **Move tagged tasks to their GTD notes** are gone. Tasks move with the task manager or **Move line(s) to …** | gtd.md |
 
 ## Not covered yet

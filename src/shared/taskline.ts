@@ -10,17 +10,23 @@ export function taskMarker(line: string): string | undefined {
     return TASK_LINE_RE.exec(line)?.[2];
 }
 
-/** Whether a checkbox marker means the task is finished. */
+/**
+ * Whether a checkbox marker is ticked: `x` or `X`. Read for milestones in a
+ * project note, whose other markers the plugin doesn't interpret; a task in a
+ * task note is open or closed, see `isClosedMarker`.
+ */
 export function isDoneMarker(marker: string): boolean {
     return marker === 'x' || marker === 'X';
 }
 
 /**
- * Whether a checkbox marker closes the task: done (`x`, `X`) or cancelled
- * (`-`). Any other marker leaves it open (docs/domain/task.md).
+ * Whether a checkbox marker closes a task in a task note. A task there is
+ * open (`[ ]`) or closed: done (`[x]`) or cancelled (`[-]`), and any other
+ * marker, which only gets there by accident, closes it too
+ * (docs/domain/task.md).
  */
 export function isClosedMarker(marker: string): boolean {
-    return isDoneMarker(marker) || marker === '-';
+    return marker !== ' ';
 }
 
 /** One list item of a note, with what it carries from the items it hangs under. */

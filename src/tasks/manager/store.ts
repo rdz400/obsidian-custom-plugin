@@ -78,7 +78,7 @@ export class TaskNoteStore {
     }
 
     private changed(file: TFile, data: string, cache: CachedMetadata): void {
-        if (!isTaskNote(file, this.settings().taskFolder)) {
+        if (!isTaskNote(this.app, file, this.settings().taskFolder)) {
             if (this.notes.delete(file.path)) {
                 this.byKey = undefined;
                 this.onChange(false, file.path);

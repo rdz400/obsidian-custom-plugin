@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { isDoneMarker, listLines, taskMarker } from './taskline';
+import { isClosedMarker, isDoneMarker, listLines, taskMarker } from './taskline';
 import { cacheOf } from './testcache';
 
 /** The list lines of `text`, with the cache built from it. */
@@ -14,6 +14,11 @@ test('taskMarker reads the checkbox of a task line only', () => {
     assert.equal(taskMarker('\t* [x] Klaar'), 'x');
     assert.equal(taskMarker('- Gewoon item'), undefined);
     assert.equal(taskMarker('Tekst [ ] met haken'), undefined);
+});
+
+test('isClosedMarker is false for a space only', () => {
+    assert.equal(isClosedMarker(' '), false);
+    for (const marker of ['x', 'X', '-', 'o', '?']) assert.equal(isClosedMarker(marker), true, marker);
 });
 
 test('isDoneMarker is true for x and X only', () => {

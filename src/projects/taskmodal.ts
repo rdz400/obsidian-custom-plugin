@@ -4,7 +4,7 @@ import { bulletMarkdown, matchesQuery } from '../shared/bullets';
 import { FilterBar } from '../shared/ui/filterbar';
 import { openFileFromSearch, registerNewTabEnter } from '../shared/ui/openfile';
 import { renderBullet } from '../shared/ui/renderedbullet';
-import { templateMatcher } from '../shared/vault';
+import { projectNoteMatcher } from './projectnote';
 import { OPEN_TASKS, TASK_CHIPS, openTaskMarkdown, taskHierarchies } from './projecttasks';
 import { renderStatusPill, statusFilters } from './search';
 import { isShownByDefault, statusRank, type ProjectStatus } from './statuses';
@@ -36,14 +36,9 @@ export async function collectProjectTasks(
     app: App,
     statuses: readonly ProjectStatus[],
 ): Promise<ProjectTask[]> {
-    const isTemplate = templateMatcher(app);
     const projects = app.vault
         .getMarkdownFiles()
-        .filter(
-            (file) =>
-                !isTemplate(file) &&
-                app.metadataCache.getFileCache(file)?.frontmatter?.type === 'project',
-        )
+        .filter(projectNoteMatcher(app))
         .map((file) => {
             const status: unknown = app.metadataCache.getFileCache(file)?.frontmatter?.status;
             return { file, status: typeof status === 'string' ? status : '' };

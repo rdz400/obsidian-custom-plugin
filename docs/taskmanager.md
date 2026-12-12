@@ -329,6 +329,6 @@ Mod is Cmd on a Mac and Ctrl elsewhere. The task manager doesn't use Mod+digit o
 
 - **Always up to date.** A change made anywhere (in an editor, by another command, by Sync) shows within a moment. You never need to refresh. Obsidian saves what you type in an editor about two seconds after you stop; when you switch to the task manager sooner, it saves those notes first, so the list is current the moment you look.
 - **Safe writes.** Each change first finds the task again in the note as it is now. If the task changed in the meantime, it's left alone and the notice says "not found (changed meanwhile)". Nothing is overwritten.
-- **Which notes.** Only notes directly in the **Task notes folder** are listed, not notes in its subfolders. Finished tasks aren't listed.
+- **Which notes.** Only notes directly in the **Task notes folder** with `type: taken` in their frontmatter are listed, not notes in its subfolders. Closed tasks (any marker but `[ ]`) aren't listed.
 - **Tasks in a quote or callout** can be tagged, edited and ticked off, but not moved or deleted from here: the notice says they were left alone.
 - **Settings.** The task manager has no settings of its own. It uses **Task notes folder**, the GTD notes, **Task filter tags**, **Tags to insert at end of line**, and **Project statuses** to tell which projects are finished. After changing the folder or the chip tags, close and reopen the tab.

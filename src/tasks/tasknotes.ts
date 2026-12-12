@@ -7,7 +7,7 @@ import type { TaskSettings } from './settings';
 import { noteTaskItems, type TaskItem } from './taskitems';
 
 /**
- * Every task in every task note, the notes directly in the task folder, for
+ * Every task in every task note (see `isTaskNote`), for
  * the task search; see `noteTaskItems`.
  */
 export async function collectTaskNoteTasks(
@@ -59,7 +59,7 @@ export function registerTaskNoteRenames(plugin: RonaldPlugin): void {
                 // before the folder's, while the setting still has the old name.
                 const folderStands =
                     plugin.app.vault.getFolderByPath(settings.taskFolder) !== null;
-                if (file instanceof TFile && folderStands && !isTaskNote(file, settings.taskFolder)) {
+                if (file instanceof TFile && folderStands && !isTaskNote(plugin.app, file, settings.taskFolder)) {
                     new Notice(
                         `"${note.name}" note moved out of ${settings.taskFolder}; ` +
                             'its tasks no longer show in Search tasks',

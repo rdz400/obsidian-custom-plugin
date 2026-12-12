@@ -2,7 +2,7 @@ import { App, MarkdownView, Notice, TFile, WorkspaceLeaf } from 'obsidian';
 
 import { formatDate } from '../shared/date';
 import { NoteSuggestModal, StringSuggestModal } from '../shared/ui/modals';
-import { templateMatcher } from '../shared/vault';
+import { projectNoteMatcher } from './projectnote';
 import { findStatus, isOpenStatus, type ProjectStatus } from './statuses';
 
 /** The base listing the projects, opened by "Open projecten". */
@@ -45,11 +45,10 @@ export async function moveProjectNotesToFolder(app: App): Promise<void> {
         await app.vault.createFolder(targetFolder);
     }
 
-    const files = app.vault.getMarkdownFiles().filter((file) => {
-        if (!file.path.startsWith(`${sourceFolder}/`)) return false;
-        const cache = app.metadataCache.getFileCache(file);
-        return cache?.frontmatter?.type === 'project';
-    });
+    const isProject = projectNoteMatcher(app);
+    const files = app.vault
+        .getMarkdownFiles()
+        .filter((file) => file.path.startsWith(`${sourceFolder}/`) && isProject(file));
 
     let moved = 0;
     for (const file of files) {
@@ -71,12 +70,14 @@ export async function moveProjectNotesToFolder(app: App): Promise<void> {
  * what "Add project to frontmatter" and the tasks' "New task" modal offer.
  */
 export function openProjects(app: App, statuses: readonly ProjectStatus[]): TFile[] {
-    const isTemplate = templateMatcher(app);
-    return app.vault.getMarkdownFiles().filter((file) => {
-        if (isTemplate(file)) return false;
-        const fm = app.metadataCache.getFileCache(file)?.frontmatter;
-        return fm?.type === 'project' && isOpenStatus(statuses, fm.status);
-    });
+    const isProject = projectNoteMatcher(app);
+    return app.vault
+        .getMarkdownFiles()
+        .filter(
+            (file) =>
+                isProject(file) &&
+                isOpenStatus(statuses, app.metadataCache.getFileCache(file)?.frontmatter?.status),
+        );
 }
 
 /**

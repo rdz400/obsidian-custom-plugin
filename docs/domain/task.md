@@ -23,12 +23,16 @@ In this order, as **New task** writes it:
 
 ## States
 
+A task is open or closed, nothing in between (decided 2026-12-12). Richer states are for milestones in project notes ([project.md](project.md)), not for tasks.
+
 | Marker | State | Open or closed |
 |---|---|---|
 | `[ ]` | open | open |
 | `[x]`, `[X]` | done | closed |
 | `[-]` | cancelled: decided not to do it | closed |
-| anything else | unknown: not part of the system | treated as open, so it isn't lost from sight |
+| anything else | an accident: the cycle never writes it | closed |
+
+So the one rule is: `[ ]` is open, any other marker is closed (`isClosedMarker` in `src/shared/taskline.ts`). The rule holds in task notes only; a checkbox in another note isn't a task.
 
 **Lifecycle**: captured (in inbox) → clarified (in a list, tagged, perhaps linked to a project) → planned (in today) → done or cancelled → archived in klaar. A task note's subfolder is an archive too: notes there are no task notes.
 
@@ -99,7 +103,7 @@ The levels replace `#prio` (importance), `#vandaag` and `#week` (timing), droppe
 
 | # | Invariant | Kept by | Checked for hand edits |
 |---|---|---|---|
-| T1 | Every checkbox in a task note is `[ ]`, `[x]` or `[-]` | The checkbox cycle | No |
+| T1 | Every checkbox in a task note is `[ ]`, `[x]` or `[-]` | The checkbox cycle | No: another marker counts as closed |
 | T2 | A task has at most one project link of its own | **New task**, task manager `p` | No |
 | T3 | An estimate is a positive whole number of minutes, at the end of the text | **New task** | No |
 | T4 | Moving never separates a task from its subtasks | Every move (`reorder.ts`, `listblocks.ts`, `manager/moves.ts`) | Not applicable |
@@ -113,6 +117,7 @@ The levels replace `#prio` (importance), `#vandaag` and `#week` (timing), droppe
 
 ## Where the code differs
 
-- `[-]` still counts as open in the project task counts (`projects/search.ts`), the estimate total (`tasks/estimate/estimate.ts`), the task manager's list and Search tasks: they test `isDoneMarker`, not `isClosedMarker` (`shared/taskline.ts`). Moving to klaar and clearing today use `isClosedMarker`.
-- A task has four shapes in code (`ListLine`, `TaskItem`, `KeyedTask`, and the milestones' `TaskHierarchy`), each with its own idea of done.
+- **Move finished tasks to klaar** works in any note, so it applies the task rule to checkboxes outside task notes too, such as milestones in a project note.
+- `TaskItem.done` (`tasks/taskitems.ts`) means closed; the name stays because the `done` URI parameter of Search tasks matches it.
+- A task has three shapes in code (`ListLine`, `TaskItem`, `KeyedTask`), and a milestone a fourth (`TaskHierarchy`). The task shapes all read open and closed through `isClosedMarker`; the milestones read `isDoneMarker`.
 

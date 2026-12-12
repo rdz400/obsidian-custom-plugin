@@ -1,4 +1,4 @@
-import { isDoneMarker, taskMarker } from '../../shared/taskline';
+import { isClosedMarker, taskMarker } from '../../shared/taskline';
 
 /**
  * A time estimate: a backslash and the minutes, as the last word of a task's
@@ -47,14 +47,14 @@ export interface EstimateTotal {
 }
 
 /**
- * The estimates of every task in `text` that isn't done, added up. Each task
+ * The estimates of every open task in `text`, added up. Each task
  * counts its own estimate only: a parent's isn't taken to cover its subtasks.
  */
 export function openEstimateTotal(text: string): EstimateTotal {
     const total: EstimateTotal = { minutes: 0, tasks: 0 };
     for (const line of text.split('\n')) {
         const marker = taskMarker(line);
-        if (marker === undefined || isDoneMarker(marker)) continue;
+        if (marker === undefined || isClosedMarker(marker)) continue;
         const estimate = findEstimate(line);
         if (!estimate) continue;
         total.minutes += estimate.minutes;

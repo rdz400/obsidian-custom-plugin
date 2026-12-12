@@ -23,7 +23,7 @@ export function wireCatchUp(
             const folder = taskFolder();
             for (const other of app.workspace.getLeavesOfType('markdown')) {
                 const view = other.view;
-                if (!(view instanceof MarkdownView) || !view.file || !isTaskNote(view.file, folder)) continue;
+                if (!(view instanceof MarkdownView) || !view.file || !isTaskNote(app, view.file, folder)) continue;
                 if (view.editor.getValue() !== (await app.vault.cachedRead(view.file))) await view.save();
             }
         } finally {
