@@ -64,6 +64,8 @@ npm run commands
 
 ## Docs
 
+- `docs/domain/`: what the concepts mean (task, project, the GTD lists, and the rules between them), with their invariants and decisions. The source of truth for meaning: read it before changing code that interprets tasks, projects or lists, and update it in the same change.
+- `brainstorm/`: git-ignored ideas and evaluations that aren't decided yet. Never committed; what gets decided moves to `docs/`.
 - `docs/howto.md`: step by step, how to add a command, a feature or a setting, and how to register listeners.
 - `docs/searchcards.md`: the design of search results as cards (see below).
 - `docs/taskmanager.md`: the user guide of the task manager.

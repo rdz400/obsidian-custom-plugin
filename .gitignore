@@ -26,3 +26,6 @@ make-testvault.sh
 
 # Claude Code: local settings stay local; .claude/skills/ is shared
 .claude/settings.local.json
+
+# Ideas and evaluations that aren't decided yet; never committed
+brainstorm/
