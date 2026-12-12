@@ -12,6 +12,7 @@ cp styles.css "$sample_plugin"/
 cp manifest.json "$sample_plugin"/
 
 # Reload in the vault deployed to, not in whichever vault was focused last.
-obsidian vault="$(basename "$VAULT_OBSIDIAN")" plugin:reload id=plugin-van-ronald
+# The CLI has no plugin:reload any more, so switch the plugin off and on.
+obsidian vault="$(basename "$VAULT_OBSIDIAN")" eval code="(async () => { await app.plugins.disablePlugin('plugin-van-ronald'); await app.plugins.enablePlugin('plugin-van-ronald'); return 'reloaded'; })()"
 
 if [[ "${1:-}" == "restart" ]]; then obsidian restart; fi

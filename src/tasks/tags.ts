@@ -45,17 +45,11 @@ export function toggleLevelTag(editor: Editor, level: Level): void {
     }
 }
 
-/** Toggle a `#tag` on each selected list item. */
-export function toggleTag(editor: Editor, tag: string): void {
-    const { from, to } = selectedLineRange(editor);
-    toggleTagOnLines(editor, tag, from, to);
-}
-
 /**
  * Remove a `#tag` from every list item in every task note, the notes directly
  * in `taskFolder`.
  *
- * Only list items are touched, matching {@link toggleTag}: the tag is a marker
+ * Only list items are touched, as by {@link insertTag}: the tag is a marker
  * on a task, and an occurrence in prose or in frontmatter is not one.
  */
 export async function removeTagFromTaskNotes(

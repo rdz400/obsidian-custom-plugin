@@ -74,9 +74,8 @@
  *
  * Tagging
  * - "Toggle #p0 tag" (and #p1, #p2) toggles a level on the selected list
- *   items, in place of any other level; "Toggle #misschien tag" toggles that
- *   tag. "Insert tag at end of line" asks which tag, from "Tags to insert at
- *   end of line".
+ *   items, in place of any other level. "Insert tag at end of line" asks which tag,
+ *   from "Tags to insert at end of line", and toggles it.
  * - "Remove #tag from all task notes" exists for each tag in "Tags to clear
  *   from task notes", for example to clear a tag at the end of the day.
  *   Changing that list needs a plugin reload.
@@ -178,7 +177,7 @@ import { registerNewTask } from './newtask';
 import { searchTasks } from './search';
 import { moveTasksToTop } from './sorttasks';
 import { LEVELS } from './levels';
-import { insertTag, removeTagFromTaskNotes, toggleLevelTag, toggleTag } from './tags';
+import { insertTag, removeTagFromTaskNotes, toggleLevelTag } from './tags';
 import { registerTaskCount } from './taskcount';
 import { openTaskNotes, registerTaskNoteRenames } from './tasknotes';
 import { undoableMoves } from './undomove';
@@ -235,13 +234,6 @@ export function registerTaskFeatures(
             editorCallback: (editor: Editor) => toggleLevelTag(editor, tag),
         });
     }
-
-    plugin.addCommand({
-        id: 'toggle-misschien-tag',
-        name: 'Toggle #misschien tag',
-        icon: 'hash',
-        editorCallback: (editor: Editor) => toggleTag(editor, 'misschien'),
-    });
 
     // One command per tag rather than one command that asks which tag: this
     // way each can carry its own hotkey. Reading the list at load means an
