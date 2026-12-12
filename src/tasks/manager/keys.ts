@@ -1,5 +1,6 @@
 import type { App, Scope } from 'obsidian';
 
+import { HELP_KEY, type KeyHelpSection } from '../../shared/ui/keyhelp';
 import { inTextField, listScope } from '../../shared/ui/listscope';
 import { GTD_NOTES, type GtdNote } from '../gtdlist';
 import { LEVELS, type Level } from '../levels';
@@ -42,6 +43,8 @@ export interface KeyCommands {
     toggleEmptyHeadings(): void;
     /** Clear the query, every chip and the heading filter. */
     clearFilters(): void;
+    /** Show the keys overlay. */
+    help(): void;
 }
 
 /**
@@ -53,7 +56,7 @@ export interface KeyCommands {
  * handled here.
  */
 export function managerScope(app: App, search: HTMLInputElement, run: KeyCommands): Scope {
-    const { scope, bind, leaving } = listScope(app, search, () => run.focusList());
+    const { scope, bind, leaving, typed } = listScope(app, search, () => run.focusList());
 
     leaving([], 'ArrowDown', () => run.moveFocus(1), true);
     bind([], 'j', () => run.moveFocus(1));
@@ -73,13 +76,9 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'h', () => run.heading());
     bind([], 'c', () => run.clear('overview'));
     bind([], 'b', () => run.clear('later'));
-    // `#` by the character typed: Shift+3 on most layouts, so with any
-    // modifiers but Mod, Ctrl and Meta, which leave the app its chords.
-    scope.register(null, '#', (event) => {
-        if (inTextField() || event.metaKey || event.ctrlKey) return true;
-        run.remove();
-        return false;
-    });
+    // By the character typed: Shift+3 and Shift+/ on most layouts.
+    typed('#', () => run.remove());
+    typed(HELP_KEY, () => run.help());
     leaving([], 'Enter', () => run.edit());
     bind(['Mod'], 'l', () => run.tick());
     bind([], 'o', () => run.open(false));
@@ -99,3 +98,54 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     }
     return scope;
 }
+
+/** What the keys overlay (`?`) shows: the keys above, grouped. */
+export const TASK_MANAGER_KEYS: readonly KeyHelpSection[] = [
+    {
+        title: 'Focus and selection',
+        rows: [
+            { keys: ['↓', 'j'], does: 'Next task' },
+            { keys: ['↑', 'k'], does: 'Previous task' },
+            { keys: ['→', 'PageDown'], does: 'A page down' },
+            { keys: ['←', 'PageUp'], does: 'A page up' },
+            { keys: ['x'], does: 'Select or deselect the focused task' },
+            { keys: ['Mod+A'], does: 'Select every visible task' },
+            { keys: ['Escape'], does: 'Dismiss the focus, then the selection' },
+        ],
+    },
+    {
+        title: 'Selected or focused tasks',
+        rows: [
+            { keys: ['v'], does: 'Move' },
+            { keys: ['t'], does: 'Tag' },
+            { keys: ['p'], does: 'Set the project' },
+            { keys: ['Mod+L'], does: 'Tick off' },
+            { keys: ['#'], does: 'Delete' },
+            { keys: ['Enter'], does: 'Edit the focused task' },
+            { keys: ['c'], does: 'Move today to overview' },
+            { keys: ['b'], does: 'Move today to Later' },
+            { keys: ['Mod+Z'], does: 'Undo' },
+        ],
+    },
+    {
+        title: 'Filters',
+        rows: [
+            { keys: ['/'], does: 'Search' },
+            { keys: ['1–9'], does: 'Tag chips, by their place' },
+            { keys: LEVELS.map((level) => level.letter), does: LEVELS.map((level) => `#${level.tag}`).join(', ') },
+            { keys: GTD_NOTES.map((note) => note.letter), does: GTD_NOTES.map((note) => note.name).join(', ') },
+            { keys: ['h'], does: 'Filter on a heading' },
+            { keys: ['Shift+P'], does: 'Filter on a project' },
+            { keys: ['Shift+H'], does: 'Show or hide empty headings' },
+            { keys: ['0'], does: 'Clear every filter' },
+        ],
+    },
+    {
+        title: 'Open',
+        rows: [
+            { keys: ['o'], does: "The focused task's note" },
+            { keys: ['Mod+Enter'], does: 'The same, in a new tab' },
+            { keys: [HELP_KEY], does: 'These keys' },
+        ],
+    },
+];

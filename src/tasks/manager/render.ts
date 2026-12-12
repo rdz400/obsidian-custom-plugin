@@ -9,9 +9,8 @@ import type { ProjectRef } from './projects';
 
 /**
  * The DOM of the task manager's list: a sticky title and a card per note,
- * task lines and heading lines in it, a task's projects below its text, and
- * the hint line under the list. The
- * view draws the focus and the selection on the rows (`paintRows`), so
+ * task lines and heading lines in it, and a task's projects below its text.
+ * The view draws the focus and the selection on the rows (`paintRows`), so
  * moving them needs no redraw.
  */
 
@@ -181,17 +180,4 @@ function renderBlockId(meta: HTMLElement, id: string): void {
     setIcon(mark, 'link-2');
     // Sets the aria-label too.
     setTooltip(mark, label);
-}
-
-/** The hint line: the selection count and the main keys. */
-export function renderHint(hint: HTMLElement, selected: number, hidden: number): void {
-    hint.empty();
-    if (selected > 0) {
-        const count = hidden > 0 ? `${selected} selected (${hidden} hidden)` : `${selected} selected`;
-        hint.createSpan({ cls: 'ronald-task-manager-count', text: count });
-    }
-    hint.createSpan({
-        cls: 'ronald-task-manager-keys',
-        text: 'x select · v move · t tag · p project · # delete · c clear · b later · h heading · P by project · ↵ edit · mod+L done · o open · H empty headings · 0 no filters',
-    });
 }

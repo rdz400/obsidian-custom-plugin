@@ -81,16 +81,3 @@ function renderRow(card: HTMLElement, row: ProjectRow): HTMLElement {
     }
     return el;
 }
-
-/** The hint line: the selection count and the main keys. */
-export function renderHint(hint: HTMLElement, selected: number, hidden: number): void {
-    hint.empty();
-    if (selected > 0) {
-        const count = hidden > 0 ? `${selected} selected (${hidden} hidden)` : `${selected} selected`;
-        hint.createSpan({ cls: 'ronald-task-manager-count', text: count });
-    }
-    hint.createSpan({
-        cls: 'ronald-task-manager-keys',
-        text: 'x select · ⇧A–H status · n new project · t new task · m milestones · o open · 0 no filters',
-    });
-}

@@ -5,7 +5,9 @@ import type { TabRecency } from '../../shared/tabrecency';
 import { isTaskNote } from '../../shared/tasknotes';
 import { wireCatchUp } from '../../shared/ui/catchup';
 import { FloatingBar } from '../../shared/ui/floatingbar';
+import { KeyHelpModal } from '../../shared/ui/keyhelp';
 import { wantsNewTab } from '../../shared/ui/openfile';
+import { renderSelectionCount } from '../../shared/ui/rowlist';
 import type { ProjectSource } from '../projectlinks';
 import { editableBody, type TaskItem } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
@@ -13,14 +15,13 @@ import { buildCards, type KeyedTask, listedTasks, listedUnder, type Narrowing, t
 import { clear, type CommandView, openMove, openProject, openTag, remove, tick } from './commands';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState, type ViewState } from './header';
-import { managerScope } from './keys';
+import { managerScope, TASK_MANAGER_KEYS } from './keys';
 import { TaskList } from './list';
 import { headingClicked, type NarrowingView, pickHeading, pickProject, projectClicked } from './narrowing';
 import { openNoteAt } from '../../shared/ui/opennote';
 import { wirePointer } from './pointer';
 import { projectLookup, watchProjects } from './projectnotes';
 import type { ProjectLookup } from './projects';
-import { renderHint } from './render';
 import { Selection } from '../../shared/ui/selection';
 import { TaskNoteStore } from './store';
 import { UndoStack } from './undo';
@@ -56,7 +57,8 @@ export class TaskManagerView extends ItemView {
     private list!: TaskList;
     /** What the heading and project filters see of the view. */
     private filterView!: NarrowingView;
-    private hintEl: HTMLElement | undefined;
+    /** The selection count under the list, on the desktop. */
+    private countEl: HTMLElement | undefined;
     private bar: FloatingBar | undefined;
     private undoEl!: HTMLElement;
     private filtersEl!: HTMLElement;
@@ -134,7 +136,7 @@ export class TaskManagerView extends ItemView {
                 { icon: 'x', label: 'Clear selection', run: () => this.clearSelection() },
             ]);
         } else {
-            this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
+            this.countEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
         }
         // Each action goes before the ones added earlier: clear filters, to
         // overview, to Later, undo.
@@ -179,6 +181,7 @@ export class TaskManagerView extends ItemView {
             toggleLevel: (level) => this.header.toggleLevel(level),
             toggleEmptyHeadings: () => this.toggleEmptyHeadings(),
             clearFilters: () => this.header.clearFilters(),
+            help: () => new KeyHelpModal(this.app, TASK_MANAGER_KEYS).open(),
         });
 
         this.store.register(this);
@@ -339,11 +342,11 @@ export class TaskManagerView extends ItemView {
         this.paint();
     }
 
-    /** Mark the focus and the selection, and bring the hint, bar and undo action up to date. */
+    /** Mark the focus and the selection, and bring the count, bar and undo action up to date. */
     private paint(): void {
         this.list.paint(this.selection);
         const count = this.selection.selected.size;
-        if (this.hintEl) renderHint(this.hintEl, count, this.selection.hiddenCount());
+        if (this.countEl) renderSelectionCount(this.countEl, count, this.selection.hiddenCount());
         this.bar?.update(count);
         disable(this.undoEl, this.undo.size === 0);
         disable(this.filtersEl, !this.header.isFiltered());

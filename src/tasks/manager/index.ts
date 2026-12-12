@@ -93,6 +93,9 @@
  *   to the search field. A click on a card title opens the note.
  * - Mod+Z, or the undo action in the view's header, undoes the view's last
  *   change, but only while every note it changed is still as it left it.
+ * - ? (Shift+/ on most layouts) shows every key and what it does, in an
+ *   overlay (shared/ui/keyhelp.ts); ? or Escape closes it. Under the list,
+ *   the desktop shows how many tasks are selected, hidden ones counted.
  * - On the phone a tap selects or deselects a task, and a long press opens its
  *   note at its line (on a heading line: at that heading). While tasks are
  *   selected, a bar at the bottom moves, tags, sets the project of, edits,
@@ -113,14 +116,14 @@
  * - projectnotes.ts which links are projects; redrawing when a project note changes
  * - header.ts      the search field and chips, and what is kept of them on restart
  * - list.ts        the list element, its rows by task key, and paging
- * - keys.ts        the keys
+ * - keys.ts        the keys, and what the keys overlay (?) lists
  * - commands.ts    v, t, # and Mod+L on the selection or focused task; c and b
  * - clearing.ts    which tasks c and b act on
  * - later.ts       today's Later section
  * - store.ts       the task notes as last read, kept in step with the metadata cache
  * - cards.ts       snapshots of the notes, task keys, the cards and rows to draw,
  *                  and the heading and project filters
- * - render.ts      the DOM of the cards, rows and hint line
+ * - render.ts      the DOM of the cards and rows
  * - editrow.ts     the field that edits a task in its row
  * - movemodal.ts   where to move tasks to
  * - tagmodal.ts    which tags to add or remove, a checkbox each

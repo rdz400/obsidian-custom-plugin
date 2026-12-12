@@ -1286,33 +1286,27 @@ body {
     color: var(--text-muted);
 }
 
+/*
+ * The selection count under the list (desktop), on the left: the status bar
+ * floats over the right of the bottom edge. Only while something is
+ * selected; the keys are in the overlay `?` shows.
+ */
 .ronald-task-manager-hint {
     flex-shrink: 0;
     display: flex;
-    gap: 12px;
     padding: 4px calc(12px + var(--ronald-task-manager-gutter));
     border-top: var(--border-width) solid var(--ronald-border);
     font-size: var(--font-smallest);
-    color: var(--text-faint);
+}
+
+.ronald-task-manager-hint:empty {
+    display: none;
 }
 
 .ronald-task-manager-count {
-    flex-shrink: 0;
     white-space: nowrap;
     font-weight: var(--font-medium);
     color: var(--text-normal);
-}
-
-/*
- * Left, after the count: the status bar floats over the right of the bottom
- * edge. One line, cut off with an ellipsis when the view is too narrow; the
- * zero min-width lets it shrink below its text to do so.
- */
-.ronald-task-manager-keys {
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /*
@@ -1553,6 +1547,60 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 .ronald-task-manager-tag-count {
     font-size: var(--font-ui-small);
     color: var(--text-muted);
+}
+
+/*
+ * The keys overlay of the task manager and the project manager (`?`): its
+ * groups side by side where there is room, each a column of keys and what
+ * they do. Ink only; the keys stand apart on the raised surface.
+ */
+.ronald-key-help {
+    width: min(760px, 92vw);
+}
+
+.ronald-key-help-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--size-4-4) var(--size-4-8);
+}
+
+.ronald-key-help-title {
+    margin-bottom: var(--size-4-2);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+.ronald-key-help-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--size-4-1) var(--size-4-3);
+    align-items: baseline;
+    margin: 0;
+}
+
+.ronald-key-help-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+}
+
+.ronald-key-help-keys kbd {
+    padding: 0 var(--size-4-1);
+    border: var(--border-width) solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    background: var(--background-secondary);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    color: var(--text-normal);
+}
+
+.ronald-key-help-does {
+    margin: 0;
+    font-size: var(--font-ui-small);
+    color: var(--text-normal);
 }
 
 /* The rename plan in the naming convention confirmation modal. */

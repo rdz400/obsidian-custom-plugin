@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: project manager view |
-| Version | 0.1 |
-| Status | Draft of 2026-12-12 from `brainstorm/2026-12-12-project-manager.md`, revised the same day with Ronald's notes (§9). 0.1 built on 2026-12-12: everything below except what is marked **later**. Checked in the TestVault on the desktop (status keys, undo, new project, `t`, `m`); the phone (F30–F32) not yet. Open questions in §8 |
+| Version | 0.2 |
+| Status | Draft of 2026-12-12 from `brainstorm/2026-12-12-project-manager.md`, revised the same day with Ronald's notes (§9). 0.1 built on 2026-12-12: everything below except what is marked **later**. Checked in the TestVault on the desktop (status keys, undo, new project, `t`, `m`); the phone (F30–F32) not yet. 0.2 built on 2026-12-12 and checked in the TestVault on the desktop: `?` shows every key in an overlay, and the line under the list keeps only the selection count (F34). Open questions in §8 |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `FileManager.processFrontMatter`), `node:test` |
 | Code | `src/projects/manager/`, a sub-feature of `projects/` |
@@ -45,7 +45,7 @@ The task manager's principles (`docs/specs/taskmanager.md` §1.4) hold here too:
 
 1. **The note is the source of truth.** The view shows what it last read, and every write reads the note as it is now.
 2. **Always in step.** A change to a project note or a task note, wherever it comes from, shows without a refresh.
-3. **Separate but not duplicated.** The view reuses the project search's counting, the milestone parsing and the task manager's building blocks (filter bar, focus and selection, pointer handling, floating bar, look) through `shared/` and `styles.css`, rather than copying them.
+3. **Separate but not duplicated.** The view reuses the project search's counting, the milestone parsing and the task manager's building blocks (filter bar, focus and selection, pointer handling, floating bar, keys overlay, look) through `shared/` and `styles.css`, rather than copying them.
 4. **Nothing gets lost.** A status change can be undone, `eind` included.
 5. **The app's keys stay the app's.** No Mod+letter or Mod+digit chords of the app are taken, except Mod+A, Mod+Z and Mod+Enter, which mean in the view what they mean in the task manager.
 
@@ -187,6 +187,7 @@ Must unless marked **should**, **could** or **later**.
 
 - **F20.** Focus and selection work as in the task manager (`docs/specs/taskmanager.md` §2.4): ↓/↑ and `j`/`k` move the focus, →/← and PageDown/PageUp a page, `x` selects, Mod+A selects all visible, Escape takes off the focus and then the selection.
 - **F21.** Enter or `o` opens the focused project's note, in the tab used last other than the view's own; Mod+Enter in a new tab. A click focuses, Mod+click selects too, a click on the card title does nothing.
+- **F34 (0.2).** `?` shows every key in an overlay, as in the task manager (`docs/specs/taskmanager.md` §2.20): in the groups **Focus and selection**, **Set the status**, **Projects**, **Filters** and **Open**, with `t` only while **New task** is passed in (N7). `?` again or Escape closes it. In a text field `?` types. Under the list the desktop shows only the selection count, while something is selected; the keys that line listed until 0.2 are in the overlay.
 
 ### 4.6 Tasks and milestones
 
@@ -216,7 +217,7 @@ Must unless marked **should**, **could** or **later**.
 
 ## 5. Layout
 
-The view looks like the task manager: the same header, chips, sticky card titles, cards, rows, focus ring, selection bar, hint line and floating bar. It reuses the task manager's layout classes in `styles.css` and adds its own only for what differs.
+The view looks like the task manager: the same header, chips, sticky card titles, cards, rows, focus ring, selection bar, selection count, keys overlay and floating bar. It reuses the task manager's layout classes in `styles.css` and adds its own only for what differs.
 
 ```
 ┌─ Projects ──────────────────────────────── ⊘ + ↶ ┐   clear filters, new project, undo
@@ -232,7 +233,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 │ ⏱ wachten                                        │
 │ ...                                              │
 ├──────────────────────────────────────────────────┤
-│ 1 selected  x select · ⇧A–H status · n project…  │   hint line (desktop)
+│ 1 selected                                       │   selection count (desktop, while something is selected)
 └──────────────────────────────────────────────────┘
 ```
 
@@ -251,6 +252,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | `/` | Search field |
 | `0` | Clear every filter |
 | Mod+Z | Undo the last status change |
+| `?` | Show every key in an overlay (F34) |
 
 ---
 
@@ -262,7 +264,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 - **N4. Speed.** Opening and every redraw stay under 100 ms with 300 projects on the phone. Task counts are recounted per changed task note, not by reading every task note again.
 - **N5. Mobile.** Usable on a 390px phone without sideways scrolling; everything the keys do can be done by touch.
 - **N6. Accessibility.** The list is a listbox with `aria-activedescendant`; chips and bar buttons have labels.
-- **N7. Separable.** `projects/` doesn't import `tasks/`. Opening **New task** with a project comes from the tasks feature through `main.ts`, as a function, as `projectSourceOf` goes the other way. Without it `t` is absent. What both managers use (selection, pointer handling, floating bar, opening a note, the naming convention) moves to `shared/`.
+- **N7. Separable.** `projects/` doesn't import `tasks/`. Opening **New task** with a project comes from the tasks feature through `main.ts`, as a function, as `projectSourceOf` goes the other way. Without it `t` is absent. What both managers use (selection, pointer handling, floating bar, the keys overlay and the selection count, opening a note, the naming convention) moves to `shared/`.
 - **N8. Testable.** Grouping, ordering, filtering, the `eind` rule, drift and the new project's name and content are pure functions in files of their own, with `node:test` tests.
 - **N9. No new settings.**
 - **N10. Docs.** The feature overview in `projects/index.ts`, `docs/domain/project.md`, `docs/domain/README.md` and `docs/commands.md` are updated with the change. **Later**: a user guide `docs/projectmanager.md`.
@@ -291,6 +293,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | A task linking to two projects | Counts for both. |
 | A task that inherits a project link from a list item above it | Counts, as in **Search projects**. |
 | `t` or `m` with no project focused | Does nothing. |
+| `?` in the search field or the new project's name | Types a question mark; the overlay opens only from the list. |
 | New project with a name that already exists today | Notice "already exists"; nothing created. |
 | New project while a chip hides backlog | Created, with a notice; not focused, as it isn't listed. |
 | Undo after the note changed elsewhere | That project is skipped, with a notice; the others are undone. |
@@ -322,3 +325,4 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | 2026-12-12 | **Search projects**, **Search project milestones** and the base stay |
 | 2026-12-12 | No WIP limit for now |
 | 2026-12-12 | `refining` and `nu` are legacy statuses, not in use |
+| 2026-12-12 | `?` shows every key in an overlay, in both managers; the hint line under the list keeps only the selection count |

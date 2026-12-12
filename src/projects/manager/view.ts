@@ -5,8 +5,9 @@ import type { TabRecency } from '../../shared/tabrecency';
 import { isTaskNote } from '../../shared/tasknotes';
 import { wireCatchUp } from '../../shared/ui/catchup';
 import { FloatingBar } from '../../shared/ui/floatingbar';
+import { KeyHelpModal } from '../../shared/ui/keyhelp';
 import { openNoteAt } from '../../shared/ui/opennote';
-import { RowList } from '../../shared/ui/rowlist';
+import { renderSelectionCount, RowList } from '../../shared/ui/rowlist';
 import { wireClicks, wireFocusDismiss, wireLongPress } from '../../shared/ui/rowpointer';
 import { Selection } from '../../shared/ui/selection';
 import { PROJECT_TYPE, projectNoteMatcher } from '../projectnote';
@@ -15,9 +16,9 @@ import { PROJECT_STATUSES, type ProjectStatus } from '../statuses';
 import { showMilestones } from '../taskmodal';
 import { TaskCountStore } from './counts';
 import { managerState, ProjectHeader, type ProjectManagerState } from './header';
-import { projectManagerScope } from './keys';
+import { projectManagerKeys, projectManagerScope } from './keys';
 import { NewProjectModal } from './newprojectmodal';
-import { PROJECT_ROW, renderCards, renderEmpty, renderHint } from './render';
+import { PROJECT_ROW, renderCards, renderEmpty } from './render';
 import { buildCards, chipCounts, openRows, type ProjectInput, type ProjectRow } from './rows';
 import { setStatus, StatusUndo, undoStatus } from './writes';
 
@@ -41,7 +42,8 @@ export class ProjectManagerView extends ItemView {
     private readonly undo = new StatusUndo();
     private header!: ProjectHeader;
     private list!: RowList;
-    private hintEl: HTMLElement | undefined;
+    /** The selection count under the list, on the desktop. */
+    private countEl: HTMLElement | undefined;
     private bar: FloatingBar | undefined;
     private undoEl!: HTMLElement;
     private filtersEl!: HTMLElement;
@@ -95,7 +97,7 @@ export class ProjectManagerView extends ItemView {
                 { icon: 'x', label: 'Clear selection', run: () => this.clearSelection(), end: true },
             ]);
         } else {
-            this.hintEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
+            this.countEl = contentEl.createDiv({ cls: 'ronald-task-manager-hint' });
         }
         // Each action goes before the ones added earlier: clear filters, new project, undo.
         this.undoEl = this.addAction('undo-2', 'Undo', () => void this.runUndo());
@@ -118,6 +120,7 @@ export class ProjectManagerView extends ItemView {
             focusSearch: () => this.header.search.inputEl.focus(),
             focusList: () => this.list.el.focus(),
             clearFilters: () => this.header.clearFilters(),
+            help: () => new KeyHelpModal(this.app, projectManagerKeys(this.newTaskFor !== undefined)).open(),
         });
         this.wire();
 
@@ -278,11 +281,11 @@ export class ProjectManagerView extends ItemView {
         this.paint();
     }
 
-    /** Mark the focus and the selection, and bring the hint, bar and header actions up to date. */
+    /** Mark the focus and the selection, and bring the count, bar and header actions up to date. */
     private paint(): void {
         this.list.paint(this.selection);
         const count = this.selection.selected.size;
-        if (this.hintEl) renderHint(this.hintEl, count, this.selection.hiddenCount());
+        if (this.countEl) renderSelectionCount(this.countEl, count, this.selection.hiddenCount());
         this.bar?.update(count);
         disable(this.undoEl, this.undo.size === 0);
         disable(this.filtersEl, !this.header.isFiltered());

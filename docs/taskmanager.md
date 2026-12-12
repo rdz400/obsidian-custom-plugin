@@ -48,7 +48,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 │   Thuis                                          │   heading without tasks
 │ ──────────────────────────────────────────────── │
 ├──────────────────────────────────────────────────┤
-│ 1 selected   x select · v move · t tag · # del…  │   hint line (desktop)
+│ 1 selected                                       │   selection count (desktop)
 └──────────────────────────────────────────────────┘
 ```
 
@@ -63,7 +63,7 @@ A link with filters replaces the filters you had, so the same link always shows 
 - **Block ids.** A block id at the end of a line (`^abc123`, which links like `[[inbox#^abc123]]` point to) isn't shown as text. A faint link icon after the tags says the task has one; hover over it to see the id.
 - **The focused task** has a ring around it: the one keys like Enter and `o` act on. When the task manager opens, no task has the focus; press an arrow key to focus the first task.
 - **Selected tasks** have a coloured bar on the left and a light tint.
-- **The hint line** at the bottom (desktop only) shows how many tasks are selected and the main keys.
+- **The selection count** at the bottom (desktop only) shows how many tasks are selected, while any are. Press `?` to see every key.
 
 ## Finding tasks
 
@@ -153,7 +153,7 @@ Focus and selection are separate: focusing a task doesn't select it, and dismiss
 | Escape | Dismiss the focus; press it again to clear the selection |
 | Mod+click | Select or deselect a task with the mouse |
 
-The selection survives searching and filtering. If you select a task and then search for something else, it stays selected, and the hint line says so: "3 selected (1 hidden)". Actions still apply to hidden selected tasks, so check the count before you act.
+The selection survives searching and filtering. If you select a task and then search for something else, it stays selected, and the count at the bottom says so: "3 selected (1 hidden)". Actions still apply to hidden selected tasks, so check the count before you act.
 
 ## Working on tasks
 
@@ -294,7 +294,7 @@ On a phone the task manager works by touch, and it's laid out compactly:
 
 ## Keys at a glance
 
-These keys work while the list has the focus. In the search field and the edit field, keys type as usual.
+Press `?` (Shift+/) while the list has the focus to see all of them in an overlay; `?` again or Escape closes it. These keys work while the list has the focus. In the search field and the edit field, keys type as usual.
 
 | Key | Does |
 |---|---|
@@ -315,6 +315,7 @@ These keys work while the list has the focus. In the search field and the edit f
 | Mod+Enter | Open the task's note in a new tab |
 | Mod+Z | Undo |
 | `/` | Go to the search field |
+| `?` | Show every key |
 | `h` | Filter on a heading |
 | `P` | Filter on a project |
 | `0` | Clear the search, every chip, the heading and the project filter |

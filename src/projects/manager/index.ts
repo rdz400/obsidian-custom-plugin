@@ -18,9 +18,9 @@
  * -----------------
  * - view.ts             the view: layout, state, drawing, focus and selection, wiring
  * - header.ts           the search field and the status chips, and what is kept of them
- * - keys.ts             the keys
+ * - keys.ts             the keys, and what the keys overlay (?) lists
  * - rows.ts             the open projects, their cards, the filter, chip counts, drift
- * - render.ts           the DOM of the cards, rows and hint line
+ * - render.ts           the DOM of the cards and rows
  * - counts.ts           the open-task counts, per task note
  * - statusedit.ts       a status change on the frontmatter, and taking it back
  * - writes.ts           writing a status to the notes, and undo
@@ -28,8 +28,9 @@
  * - newprojectmodal.ts  asking for its name, and making the note
  *
  * From shared/ui/, as the task manager uses them: the focus and selection,
- * the row list, clicks and the long press, the floating bar, the keys'
- * helpers, opening a note and catching up on typing not saved yet.
+ * the row list and the selection count, clicks and the long press, the
+ * floating bar, the keys' helpers and the keys overlay, opening a note and
+ * catching up on typing not saved yet.
  */
 
 import type { App } from 'obsidian';

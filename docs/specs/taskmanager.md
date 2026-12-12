@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.8 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4). 0.8 agreed and implemented on 2026-12-12: the level chips `q`, `w`, `e` (§2.19), with empty headings moving from `e` to Shift+H (§2.14). Also on 2026-12-12 the GTD tags (**Tag for today** and the others) were removed: `c` no longer takes a tag off, and the tag modal no longer offers them |
+| Version | 0.9 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4). 0.8 agreed and implemented on 2026-12-12: the level chips `q`, `w`, `e` (§2.19), with empty headings moving from `e` to Shift+H (§2.14). Also on 2026-12-12 the GTD tags (**Tag for today** and the others) were removed: `c` no longer takes a tag off, and the tag modal no longer offers them. 0.9 agreed and implemented on 2026-12-12, checked in the TestVault on the desktop: `?` shows every key in an overlay (§2.20), and the line under the list keeps only the selection count |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -76,7 +76,7 @@ The task manager is a view that stays open in a tab. It lists the tasks of the t
 │ ────────────────────────────────────────────────── │
 │ …                                                  │
 ├────────────────────────────────────────────────────┤
-│ 1 selected  x select · v move · t tag · # delete ·…│   hint line (desktop only; cut off when narrow)
+│ 1 selected                                         │   selection count (desktop only, while something is selected; 0.9)
 └────────────────────────────────────────────────────┘
 ```
 
@@ -86,7 +86,7 @@ From top to bottom:
 2. **Chips.** The `FilterBar` rows of **Search tasks**: the tags in **Task filter tags** (`1`…`9` in the list; a task needs all active tags) and the GTD notes (`a`, `s`, `d`, `f` in the list; a task may be in any active one). Each chip has a count. Unlike **Search tasks**, the chips have no Mod or Alt keys (§2.5).
 3. **Heading chip.** Only while a heading filter is active (§2.10): "› Werk" with a ✕ that clears it. It takes no space otherwise. 0.6: the project filter's chip sits in the same row (§2.18).
 4. **Cards.** One per task note with visible tasks. Each card has a sticky title above it: the GTD role with its icon ("today"), or the note's name. The order is the order of **Search tasks**: GTD notes in chip order, then the other task notes by name. Inside a card, the rows are in note order and are either **task lines** or **heading lines**.
-5. **Hint line** (desktop only): the selection count and the main keys.
+5. **Selection count** (desktop only, while something is selected): "3 selected (1 hidden)". Until 0.9 this was the hint line, which listed the main keys after the count; the keys are in the overlay `?` shows now (§2.20).
 
 ### 2.3 Rows
 
@@ -118,7 +118,7 @@ From top to bottom:
 - The **selection** is any set of tasks, marked with an accent bar on the left and a light accent tint. Following the compact-UI preference, there is one cue per state and no checkboxes.
 - **Focus and selection are independent.** Focusing a task never selects it, and dismissing the focus never deselects one. A selected focused row shows both cues: the tint and bar of the selection, and the ring, which is drawn apart from them so it never hides them.
 - A command (`v`, `t`, `p`, `#`, Mod+L) acts on **the selection, or the focused task when nothing is selected**; with neither, it does nothing. Enter, `x` and `o` always act on the focused task, and do nothing without one.
-- The selection survives filtering. A selected task that is filtered out stays selected, and the hint line says so: "3 selected (1 hidden)". A command acts on hidden selected tasks too. The modal title says how many tasks it will change ("Move 3 tasks to…"), so nothing happens unseen. `#` has no modal: its notice says how many it deleted, hidden ones included, and Mod+Z puts them back.
+- The selection survives filtering. A selected task that is filtered out stays selected, and the selection count under the list says so: "3 selected (1 hidden)". A command acts on hidden selected tasks too. The modal title says how many tasks it will change ("Move 3 tasks to…"), so nothing happens unseen. `#` has no modal: its notice says how many it deleted, hidden ones included, and Mod+Z puts them back.
 
 ### 2.5 Keyboard (desktop)
 
@@ -146,6 +146,7 @@ The keys work while the list has the keyboard focus. The view binds no Mod+digit
 | `o` | Opens the focused task's note at its line, in the tab used last other than the view's own (`openNoteAt` in `opennote.ts`). |
 | Mod+Enter | The same, in a new tab. |
 | `/` | Focuses the search field. |
+| `?` | Shows every key in an overlay (0.9, §2.20). |
 | Mod+Z | Undoes the view's last action (§3.9). |
 | `1`…`9` | Toggles a tag chip: the digit is the chip's place in the row. |
 | `q`, `w`, `e` | Toggles the level chip of `#p0`, `#p1` or `#p2`: the `letter`s in `LEVELS`, the row above the GTD letters (0.8, §2.19). |
@@ -153,7 +154,7 @@ The keys work while the list has the keyboard focus. The view binds no Mod+digit
 
 In the search field, ↓, Enter and Escape move the keyboard focus to the list, and ↓ also focuses the first task (0.7). Every other key types into the field, digits included. Single keys never act while a text field has focus. So typing "thuis 2" searches, and ↓ then `2` toggles the second tag chip.
 
-**`#`** is matched on the character typed, with or without Shift, so it is Shift+3 on a US or Dutch keyboard and whatever gives `#` on another layout.
+**`#`** and **`?`** are matched on the character typed, with or without Shift, so they are Shift+3 and Shift+/ on a US keyboard and whatever gives `#` or `?` on another layout (`typed` in `shared/ui/listscope.ts`).
 
 **Paging.** A page is the list's visible height less one row. → moves the focus to the task line nearest one page below it (heading lines are skipped), and scrolls the list by as much, so the focused task keeps its place on screen. ← does the same upwards. Past the end of the list the focus goes to the last task, past the top to the first; where the list can't scroll that far, the focus still moves the whole page. With no task focused, → and ← focus the first task. The selection doesn't change. PageDown and PageUp do the same, so they move the focus instead of only scrolling under it.
 
@@ -179,7 +180,7 @@ In the search field, ↓, Enter and Escape move the keyboard focus to the list, 
 - **Clearing today** (0.4) is two more actions in the view header, next to undo: `sunset` for `c` and `arrow-down-to-line` for `b` (§2.13). They are in the header rather than the floating bar, because they also work with nothing selected, when the bar is hidden, and the bar has no room for two more buttons. They are never behind a menu.
 - **Clearing filters** (0.5) is a fourth header action, `filter-x`, left of `sunset` (§2.15). It is how the phone clears every filter at once. With four actions it must still not go behind a menu on a 390px-wide phone (criterion 79).
 - **Empty headings** (0.5) have no control on the phone. The phone's view state is its own, so it shows them (the default) unless toggled there with a keyboard.
-- The hint line is hidden on mobile. The bar replaces it.
+- The selection count under the list is hidden on mobile. The bar shows it.
 
 ### 2.7 Move modal (`v`)
 
@@ -434,6 +435,17 @@ A level says how soon a task should be done: `#p0` very soon and not optional, `
 - **Filter.** The level chips count as a filter: while one is on the list isn't unfiltered (§2.14), and `0` clears them. They are part of the view state as `levels`. A link sets them through `tags=`: a level among the tags switches on its level chip (`tags=p0,thuis`).
 - **One level per task.** In the tag modal (§2.8) the levels are offered first, and ticking one empties the others; applying a level replaces any other level on the line (`applyTagChanges`). Editing a line by hand can still give it two; the first one counts.
 - **Search tasks** has the same row, with Alt+Q/W/E. **New task** has it too, with at most one chip on.
+
+### 2.20 Keys overlay (`?`) (0.9)
+
+Until 0.9 a hint line under the list showed the main keys. It held only some of them and was cut off in a narrow view. `?` now shows them all, and the line under the list keeps only the selection count.
+
+- **Opening.** `?` (Shift+/ on most layouts) while the list has the keyboard focus opens an overlay titled **Keys**, over the view: an Obsidian modal. In a text field `?` types, as every single key does: in the search field, the edit field (§2.9) and a modal's field it is a character, not a key of the view. Mod, Ctrl and Meta chords never open it.
+- **Content.** Every key of §2.5 with what it does, in four groups: **Focus and selection**, **Selected or focused tasks**, **Filters** and **Open**. A group is a column of keys and their text; the groups sit side by side where the overlay is wide enough. Keys that do the same share a line (`↓` `j`). Mod shows as Cmd on macOS and Ctrl elsewhere.
+- **Closing.** `?` again, Escape, or a click outside. While it is open the view's keys rest. The focus and the selection stay as they were, and the keyboard focus goes back to the list, so the keys work at once.
+- **One list.** The overlay's lines are kept next to the bindings, in `keys.ts` (`TASK_MANAGER_KEYS`), with the chip letters read from `GTD_NOTES` and `LEVELS`. A new key goes in both places in the same change. The overlay itself is `shared/ui/keyhelp.ts`, which the project manager uses too.
+- **Phone.** No `?` without a keyboard: the floating bar and the header actions are the phone's controls.
+- **The selection count stays,** under the list on the desktop, while something is selected: a command acts on selected tasks the filter hides, so they are counted (§2.4).
 
 ---
 
@@ -998,7 +1010,7 @@ src/tasks/manager/
                   headingsAbove, headingChoices for the heading filter     [tested]
   headingmodal.ts the heading filter modal
   selection.ts    focus and selection by key, rekeying after a redraw      [tested]
-  render.ts       DOM of cards, rows, heading lines, the hint line
+  render.ts       DOM of cards, rows, heading lines
   touch.ts        long press, floating bar
   movemodal.ts    the move target modal
   moves.ts        takeTasks, insertTasks, deleteTasks, as text             [tested]
@@ -1160,11 +1172,11 @@ function noteCounts(tasks: readonly TaskItem[], filter: TaskFilter, chips: reado
 
 The search field and both chip rows stay at the top of the view while the cards scroll: the header sits above the list, which scrolls on its own. The group titles stick to the top of the list, just under them.
 
-The header, the cards and the hint line keep to a centred column of at most 800px (`--ronald-task-manager-width`), so lines stay readable in a wide view. The space beside it is padding, so the list still scrolls from anywhere in the view and its scrollbar stays at the edge.
+The header, the cards and the selection count keep to a centred column of at most 800px (`--ronald-task-manager-width`), so lines stay readable in a wide view. The space beside it is padding, so the list still scrolls from anywhere in the view and its scrollbar stays at the edge.
 
 ### 7.3 Responsive behaviour
 
-- **Narrow** (sidebar or phone, under 400px of view width, a container query): the chip rows scroll sideways instead of wrapping, without a scrollbar. The pills stay on the task's line, so a task is one line. The hint line stays on one line and is cut off with an ellipsis (0.4, when `c` and `b` make it longer).
+- **Narrow** (sidebar or phone, under 400px of view width, a container query): the chip rows scroll sideways instead of wrapping, without a scrollbar. The pills stay on the task's line, so a task is one line.
 - **Phone:** the list runs from edge to edge (`.is-phone`), which gives a line 20px more; the text keeps its distance to the edge, and the group titles start in line with the headings' text.
 - **Mobile:** compact, following the compact-UI preference. Rows have no minimum touch height (7px padding, as on the desktop), and the group titles and headings have little padding. Headings are as large as on the desktop (`--font-ui-medium`). The floating bar sits 12px above whatever covers the bottom of the view: the home indicator, and Obsidian's own toolbar where it floats over the view (on iOS). That is Obsidian's `--view-bottom-spacing` with the floating navigation bar (as Bases uses it), or `--native-toolbar-clearance` with the native iOS toolbar, kept in `--ronald-bottom-clearance`. The list gets bottom padding as tall as the bar plus that clearance, so the last task can scroll out from under both.
 
@@ -1176,6 +1188,7 @@ Only Obsidian CSS variables are used. Light and dark need one rule apart: the ca
 
 - The list is `role="listbox"` with `aria-multiselectable="true"`. A task line is `role="option"` with `aria-selected`. A heading line is `role="presentation"`, and the card title is `role="heading"`.
 - The focused task is announced through `aria-activedescendant`; with no task focused the attribute is removed.
+- The keys overlay (0.9) is a definition list: each line's keys a `dt` of `kbd`s, what they do its `dd`.
 - Floating bar buttons, the heading chip's ✕, the undo action, the two clearing actions, the clear-filters action and the block icon have `aria-label`s.
 - A tag modal row has `aria-checked` `true`, `false` or `mixed`.
 - The selection doesn't rely on colour alone: the bar on the left is a shape too.
@@ -1333,7 +1346,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 **Selection**
 
 11. `x` toggles the focused task in the selection. Mod+A selects all visible tasks. Escape with no task focused clears the selection (0.7, criterion 96).
-12. With a selected task filtered out, the hint says "(1 hidden)", and `t` changes that task too.
+12. With a selected task filtered out, the count under the list says "(1 hidden)", and `t` changes that task too.
 13. On the phone, a tap selects a task and the floating bar appears with the count. More taps toggle other tasks. Clearing the last one hides the bar. A long press opens the task's note at its line.
 
 **Moving**
@@ -1424,7 +1437,7 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 58. A selection with tasks in today and inbox: `c` moves only today's; the inbox tasks stay selected and the notice says "2 not in today, left alone".
 59. `b` on tasks already in Later writes nothing and says "Already in Later".
 60. The header actions do what `c` and `b` do, on desktop and on the phone, with and without a selection.
-61. The hint line shows `c clear · b later`. **Move open tasks to overview** still moves all of today, Later included.
+61. The keys overlay (`?`; until 0.9 the hint line) lists `c` and `b`. **Move open tasks to overview** still moves all of today, Later included.
 62. `npm test` covers `findLater`: no Later, an empty Later, two Laters, `### Later` under another heading, Later with subheadings, "Later vandaag", and casing.
 
 **0.5: empty headings**
@@ -1501,6 +1514,13 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 108. **Search tasks** has the level row with Alt+Q/W/E; **New task** has it with at most one chip on, and writes the level first among the tags.
 109. `npm test` covers `levels.ts` (`levelOf`, `setLevel`, `toggleLevel`, `withOneLevel`, `splitLevels`), `matchesLevel` and `levelCounts`, `isUnfiltered` with a level, `applyTagChanges` with a level, and `linkState` with levels.
 
+**0.9: keys overlay**
+
+110. With the list focused, `?` opens **Keys** with the four groups, and every key of §2.5 is in it. `?` again closes it, and so does Escape; then `j` moves the focus at once.
+111. In the search field, and while editing a task, `?` types a question mark and opens nothing.
+112. With nothing selected there is no line under the list; with two tasks selected it says "2 selected", and "(1 hidden)" when a filter hides one. The keys are no longer there.
+113. On macOS the overlay shows Cmd+A, Cmd+L, Cmd+Z and Cmd+Enter; elsewhere Ctrl.
+
 ---
 
 ## 12. Scope
@@ -1533,6 +1553,10 @@ Projects: a task's project shown below it instead of in its text (§2.17), `p` t
 
 The focus in place of the cursor (§2.4): a focus ring instead of a shade (§7.1); no task focused when the view opens; an arrow key focusing the first task when none is; the focus dismissed by Escape, by a press outside the focused row, or by the keyboard focus moving to another element, the view's own modals and edit field excepted, without touching the selection; Escape with no task focused clearing the selection; a tap on the phone no longer focusing. Leaving the view dismisses the focus too (a design decision, §2.4).
 
+### 0.9 (implemented)
+
+The keys overlay (`?`, §2.20) in place of the keys on the hint line, which keeps only the selection count.
+
 ### Future
 
 - Redo.
@@ -1562,6 +1586,13 @@ The focus in place of the cursor (§2.4): a focus ring instead of a shade (§7.1
 ## 13. Implementation sequence
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
+
+### 13.0c Version 0.9 (done)
+
+1. **Overlay.** `KeyHelpModal` in `shared/ui/keyhelp.ts`; `typed` in `listscope.ts` for `#` and `?`. *Deliverable:* criteria 110, 111, 113.
+2. **Lines.** `TASK_MANAGER_KEYS` in `keys.ts`, the project manager's in its own `keys.ts`. *Deliverable:* criterion 110.
+3. **Count.** `renderSelectionCount` in `shared/ui/rowlist.ts` in place of `renderHint`; the line hidden while empty. *Deliverable:* criterion 112.
+4. **Documentation.** This spec, `docs/specs/projectmanager.md`, `docs/taskmanager.md` and the overviews in `manager/index.ts` and `projects/index.ts`.
 
 ### 13.0b Version 0.7 (done)
 

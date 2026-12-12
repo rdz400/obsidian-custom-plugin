@@ -24,9 +24,9 @@
  *   view); n makes a new project, in 1-projecten, named YYMMDD-name, with
  *   the template's frontmatter and status backlog; t opens "New task" with
  *   the focused project filled in; m shows its milestones, without its name
- *   above them; Mod+Z undoes the last status change. Focus, selection,
- *   opening and the phone's taps, long press and floating bar work as in
- *   the task manager. See
+ *   above them; Mod+Z undoes the last status change; ? shows every key in
+ *   an overlay. Focus, selection, opening and the phone's taps, long press
+ *   and floating bar work as in the task manager. See
  *   docs/specs/projectmanager.md.
  * - "Search projects" (also a ribbon icon) lists the projects, closed ones
  *   too (behind their chips), in a card per status under a heading with its pill, in the order of

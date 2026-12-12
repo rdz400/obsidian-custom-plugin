@@ -31,6 +31,18 @@ export function paintRows(
 }
 
 /**
+ * The selection count under the list on the desktop: "3 selected (1
+ * hidden)", or nothing while nothing is selected. A command acts on the
+ * hidden ones too, so they are counted.
+ */
+export function renderSelectionCount(el: HTMLElement, selected: number, hidden: number): void {
+    el.empty();
+    if (selected === 0) return;
+    const text = hidden > 0 ? `${selected} selected (${hidden} hidden)` : `${selected} selected`;
+    el.createSpan({ cls: 'ronald-task-manager-count', text });
+}
+
+/**
  * The row a page below (`direction` 1) or above (-1) the row `current`,
  * scrolling `list` along by as much, so the focus keeps its place on screen
  * wherever the list can scroll that far. A page is the list's visible height

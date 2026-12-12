@@ -18,6 +18,12 @@ export interface ListScope {
      * Escape); `alsoThere` says whether it then acts in the list too.
      */
     leaving: (modifiers: Modifier[], key: string, action: () => void, alsoThere?: boolean) => void;
+    /**
+     * A key by the character it types (`#`, `?`), so with whatever Shift or
+     * Alt the layout needs for it; never with Mod, Ctrl or Meta, which leave
+     * the app its chords. It types in a text field.
+     */
+    typed: (char: string, action: () => void) => void;
 }
 
 /**
@@ -45,6 +51,13 @@ export function listScope(app: App, search: HTMLInputElement, focusList: () => v
                 if (field && field !== search) return true;
                 if (field === search) focusList();
                 if (!field || alsoThere) action();
+                return false;
+            });
+        },
+        typed: (char, action) => {
+            scope.register(null, char, (event) => {
+                if (inTextField() || event.metaKey || event.ctrlKey) return true;
+                action();
                 return false;
             });
         },

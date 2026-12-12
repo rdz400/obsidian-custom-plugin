@@ -1,5 +1,6 @@
 import type { App, Scope } from 'obsidian';
 
+import { HELP_KEY, type KeyHelpRow, type KeyHelpSection } from '../../shared/ui/keyhelp';
 import { listScope } from '../../shared/ui/listscope';
 import { OPEN_STATUSES, PROJECT_STATUSES, type ProjectStatus } from '../statuses';
 
@@ -25,6 +26,8 @@ export interface ProjectKeyCommands {
     focusSearch(): void;
     focusList(): void;
     clearFilters(): void;
+    /** Show the keys overlay. */
+    help(): void;
 }
 
 /**
@@ -34,7 +37,7 @@ export interface ProjectKeyCommands {
  * Escape go to the list.
  */
 export function projectManagerScope(app: App, search: HTMLInputElement, run: ProjectKeyCommands): Scope {
-    const { scope, bind, leaving } = listScope(app, search, () => run.focusList());
+    const { scope, bind, leaving, typed } = listScope(app, search, () => run.focusList());
 
     leaving([], 'ArrowDown', () => run.moveFocus(1), true);
     bind([], 'j', () => run.moveFocus(1));
@@ -58,5 +61,54 @@ export function projectManagerScope(app: App, search: HTMLInputElement, run: Pro
     bind([], '/', () => run.focusSearch());
     bind([], '0', () => run.clearFilters());
     bind(['Mod'], 'z', () => run.undo());
+    typed(HELP_KEY, () => run.help());
     return scope;
+}
+
+/** What the keys overlay (`?`) shows: the keys above, grouped; `t` only when it works. */
+export function projectManagerKeys(newTask: boolean): KeyHelpSection[] {
+    const project: KeyHelpRow[] = [
+        { keys: ['n'], does: 'New project' },
+        ...(newTask ? [{ keys: ['t'], does: 'New task for the focused project' }] : []),
+        { keys: ['m'], does: 'Milestones of the focused project' },
+        { keys: ['Mod+Z'], does: 'Undo the last status change' },
+    ];
+    return [
+        {
+            title: 'Focus and selection',
+            rows: [
+                { keys: ['↓', 'j'], does: 'Next project' },
+                { keys: ['↑', 'k'], does: 'Previous project' },
+                { keys: ['→', 'PageDown'], does: 'A page down' },
+                { keys: ['←', 'PageUp'], does: 'A page up' },
+                { keys: ['x'], does: 'Select or deselect the focused project' },
+                { keys: ['Mod+A'], does: 'Select every visible project' },
+                { keys: ['Escape'], does: 'Dismiss the focus, then the selection' },
+            ],
+        },
+        {
+            title: 'Set the status',
+            rows: PROJECT_STATUSES.map((status) => ({
+                keys: [`Shift+${status.letter.toUpperCase()}`],
+                does: status.value,
+            })),
+        },
+        { title: 'Projects', rows: project },
+        {
+            title: 'Filters',
+            rows: [
+                { keys: ['/'], does: 'Search' },
+                { keys: OPEN_STATUSES.map((status) => status.letter), does: OPEN_STATUSES.map((s) => s.value).join(', ') },
+                { keys: ['0'], does: 'Clear every filter' },
+            ],
+        },
+        {
+            title: 'Open',
+            rows: [
+                { keys: ['Enter', 'o'], does: "The focused project's note" },
+                { keys: ['Mod+Enter'], does: 'The same, in a new tab' },
+                { keys: [HELP_KEY], does: 'These keys' },
+            ],
+        },
+    ];
 }
