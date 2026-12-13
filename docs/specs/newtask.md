@@ -39,7 +39,7 @@ From top to bottom:
 
 On a phone the chips are tapped, and are a little bigger there. Tapping a chip or button keeps the keyboard up.
 
-Enter in the project field is left to its suggestions, which use it to pick one. Picking a project, by key or by tap, sends the cursor back to the text.
+Enter in the project field adds the task, as in the other fields (2026-12-13; before, Enter there only picked a suggestion). While the suggestions are open, Enter picks the highlighted project and adds the task in one go; Mod+Enter closes them and adds the task with the project as typed, which may be part of its name. Picking a project with a tap or click sends the cursor back to the text.
 
 ## What it writes
 

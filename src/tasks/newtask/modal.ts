@@ -74,6 +74,8 @@ class NewTaskModal extends Modal {
     private tagsInput!: HTMLInputElement;
     private projectInput: HTMLInputElement | undefined;
     private projectSuggest: ProjectSuggest | undefined;
+    /** A project was just picked with Enter, which adds the task already. */
+    private justPicked = false;
     private estimateInput!: HTMLInputElement;
     /** Set while a task is being written, so a second Enter doesn't add it twice. */
     private busy = false;
@@ -202,17 +204,20 @@ class NewTaskModal extends Modal {
         });
         this.submitOnEnter(this.tagsInput);
 
-        // Enter here is left to the suggestions, which use it to pick one;
-        // a pick sends the cursor back to the text, where Enter adds the task.
         if (this.projects) {
             this.projectInput = row.createEl('input', {
                 type: 'text',
                 cls: 'ronald-new-task-project',
-                attr: { placeholder: 'Project' },
+                attr: { placeholder: 'Project', enterkeyhint: 'done' },
             });
-            this.projectSuggest = new ProjectSuggest(this.app, this.projectInput, this.projects, () =>
-                this.textInput.focus(),
+            this.projectSuggest = new ProjectSuggest(
+                this.app,
+                this.projectInput,
+                this.projects,
+                (event) => this.projectPicked(event),
+                () => void this.submit(true),
             );
+            this.submitProjectOnEnter(this.projectInput, this.projectSuggest);
         }
 
         this.estimateInput = row.createEl('input', {
@@ -315,6 +320,39 @@ class NewTaskModal extends Modal {
             event.preventDefault();
             void this.submit(Keymap.isModifier(event, 'Mod'));
         });
+    }
+
+    /**
+     * Enter in the project field adds the task, as in the other fields. While
+     * the suggestions are open the press is theirs: Enter picks one, and
+     * `projectPicked` adds the task then, so one Enter does both; Mod+Enter
+     * closes them and adds the task with the name as typed, which
+     * `findProject` also finds by part of it.
+     */
+    private submitProjectOnEnter(input: HTMLInputElement, suggest: ProjectSuggest): void {
+        input.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            // Obsidian may have let the suggestions pick, and close, first.
+            if (suggest.isShown || this.justPicked) return;
+            event.preventDefault();
+            void this.submit(Keymap.isModifier(event, 'Mod'));
+        });
+    }
+
+    /**
+     * A project was picked: with Enter (Mod+Enter) the task is added at once,
+     * as Enter does in the other fields; with a click or tap the cursor goes
+     * back to the text.
+     */
+    private projectPicked(event: MouseEvent | KeyboardEvent): void {
+        if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') {
+            this.textInput.focus();
+            return;
+        }
+        // The same key press can still reach the field's own listener.
+        this.justPicked = true;
+        window.setTimeout(() => (this.justPicked = false));
+        void this.submit(Keymap.isModifier(event, 'Mod'));
     }
 
     /**
