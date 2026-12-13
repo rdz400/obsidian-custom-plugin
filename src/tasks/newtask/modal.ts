@@ -59,7 +59,8 @@ export function newTask(
  * adds it and clears the text for the next one, keeping the note, tags and
  * project. Alt+A/S/D/F picks the GTD note, the letters of "Switch to GTD
  * note"; Alt+Q/W/E picks a level, or takes it off again; Mod+1…9 toggles a
- * tag chip, as in the task search.
+ * tag chip, as in the task search; Alt+P goes to the project field with the
+ * projects listed.
  */
 class NewTaskModal extends Modal {
     private note: GtdNote;
@@ -72,6 +73,7 @@ class NewTaskModal extends Modal {
     private textInput!: HTMLInputElement;
     private tagsInput!: HTMLInputElement;
     private projectInput: HTMLInputElement | undefined;
+    private projectSuggest: ProjectSuggest | undefined;
     private estimateInput!: HTMLInputElement;
     /** Set while a task is being written, so a second Enter doesn't add it twice. */
     private busy = false;
@@ -200,14 +202,17 @@ class NewTaskModal extends Modal {
         });
         this.submitOnEnter(this.tagsInput);
 
-        // Enter here is left to the suggestions, which use it to pick one.
+        // Enter here is left to the suggestions, which use it to pick one;
+        // a pick sends the cursor back to the text, where Enter adds the task.
         if (this.projects) {
             this.projectInput = row.createEl('input', {
                 type: 'text',
                 cls: 'ronald-new-task-project',
                 attr: { placeholder: 'Project' },
             });
-            new ProjectSuggest(this.app, this.projectInput, this.projects);
+            this.projectSuggest = new ProjectSuggest(this.app, this.projectInput, this.projects, () =>
+                this.textInput.focus(),
+            );
         }
 
         this.estimateInput = row.createEl('input', {
@@ -224,7 +229,7 @@ class NewTaskModal extends Modal {
         const letters = this.notes.map((note) => note.letter.toUpperCase()).join('/');
         contentEl.createDiv({
             cls: 'ronald-new-task-hint',
-            text: `${alt}+${letters} note · ${alt}+Q/W/E level · ${mod}+1–9 tag · ${mod}+Enter add another`,
+            text: `${alt}+${letters} note · ${alt}+Q/W/E level · ${mod}+1–9 tag${this.projectInput ? ` · ${alt}+P project` : ''} · ${mod}+Enter add another`,
         });
     }
 
@@ -247,9 +252,8 @@ class NewTaskModal extends Modal {
     }
 
     /**
-     * Mod+digit for the tag chips, Alt+A/S/D/F for the GTD notes and Alt+Q/W/E
-     * for the levels, wherever
-     * focus is. Listened for in the capture phase so Obsidian's own Mod+digit
+     * Mod+digit for the tag chips, Alt+A/S/D/F for the GTD notes, Alt+Q/W/E
+     * for the levels and Alt+P for the project field, wherever focus is. Listened for in the capture phase so Obsidian's own Mod+digit
      * (switch tab, off macOS) never sees them.
      *
      * The letter is read off `code`: on macOS Option+A arrives as "å".
@@ -262,6 +266,7 @@ class NewTaskModal extends Modal {
                 const level = this.levelForKey(event);
                 if (note) this.selectNote(note);
                 else if (level) this.pickLevel(level);
+                else if (this.isProjectKey(event)) this.goToProject();
                 else if (!this.tagBar.handleKeyDown(event)) return;
                 event.preventDefault();
                 event.stopPropagation();
@@ -280,6 +285,22 @@ class NewTaskModal extends Modal {
     private levelForKey(event: KeyboardEvent): Level | undefined {
         if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return undefined;
         return LEVELS.find((level) => event.code === `Key${level.letter.toUpperCase()}`)?.tag;
+    }
+
+    private isProjectKey(event: KeyboardEvent): boolean {
+        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+        return this.projectInput !== undefined && event.code === 'KeyP';
+    }
+
+    /**
+     * To the project field, its text selected so typing replaces it, with the
+     * suggestions open: every open project, or those matching what is there.
+     */
+    private goToProject(): void {
+        if (!this.projectInput) return;
+        this.projectInput.focus();
+        this.projectInput.select();
+        this.projectSuggest?.show();
     }
 
     private selectNote(note: GtdNote): void {

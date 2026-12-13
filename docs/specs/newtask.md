@@ -35,10 +35,11 @@ From top to bottom:
 | Alt+A / S / D / F | Picks today / overview / inbox / someday, the letters of **Switch to GTD note**. Alt because plain letters would be typed into the field. |
 | Alt+Q / W / E | Picks `#p0` / `#p1` / `#p2`, or takes it off again: the row above the note letters, as `q`, `w`, `e` in the task manager. |
 | Mod+1…9 | Toggles a tag chip, as in the task search. |
+| Alt+P | Goes to the project field, its text selected, with the suggestions open: every open project while it is empty, else those matching. Enter picks one, and the cursor goes back to the text, where Enter adds the task (2026-12-13). |
 
 On a phone the chips are tapped, and are a little bigger there. Tapping a chip or button keeps the keyboard up.
 
-Enter in the project field is left to its suggestions, which use it to pick one.
+Enter in the project field is left to its suggestions, which use it to pick one. Picking a project, by key or by tap, sends the cursor back to the text.
 
 ## What it writes
 

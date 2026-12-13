@@ -63,7 +63,9 @@
  *   inbox unless another is picked: Alt+A/S/D/F, or a tap, picks today,
  *   overview, inbox or someday. Below the text are the levels (Alt+Q/W/E,
  *   at most one), the chips of "Task filter tags" (Mod+1…Mod+9), a field for
- *   other tags, an open project to link to, and an estimate in minutes. Enter adds the task and closes; Mod+Enter
+ *   other tags, an open project to link to (Alt+P goes there with the
+ *   projects listed; a pick sends the cursor back to the text), and an
+ *   estimate in minutes. Enter adds the task and closes; Mod+Enter
  *   or the plus button adds it and clears the text for the next one. Run
  *   from the project manager, it fills in the project focused there (or the
  *   one selected).
