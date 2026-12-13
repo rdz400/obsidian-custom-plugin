@@ -50,7 +50,8 @@ export function wirePointer(owner: Component, doc: Document, view: PointerView):
 }
 
 /**
- * A click focuses a task, Mod+click selects it too, a double click edits
+ * A click focuses a task, Mod+click selects it too, Shift+click selects
+ * every visible task from the focused one to it, a double click edits
  * it. On the phone a tap selects or deselects the task without focusing
  * it, so no focus ring shows there; a long press opens it.
  */
@@ -64,8 +65,9 @@ function wireRows(owner: Component, view: PointerView): void {
                 selection.toggle(key);
                 return view.paint();
             }
-            selection.setFocus(key);
-            if (event.metaKey || event.ctrlKey) selection.toggle(key);
+            if (event.shiftKey) selection.extendTo(key);
+            else selection.setFocus(key);
+            if (!event.shiftKey && (event.metaKey || event.ctrlKey)) selection.toggle(key);
             list.el.focus();
             view.paint();
         },

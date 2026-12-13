@@ -152,6 +152,13 @@ Focus and selection are separate: focusing a task doesn't select it, and dismiss
 | Mod+A | Select every task in the list |
 | Escape | Dismiss the focus; press it again to clear the selection |
 | Mod+click | Select or deselect a task with the mouse |
+| Shift+↓, Shift+↑ | Extend the selection down or up |
+| Shift+→, Shift+← | Extend the selection a screen down or up (Shift+PageDown, Shift+PageUp too) |
+| Shift+click | Extend the selection to the clicked task |
+
+Shift+↓ and Shift+↑ select a range, as in a file list. With task 3 focused and nothing selected, Shift+↑ selects tasks 3 and 2 and moves the focus to 2; again, and task 1 joins. Go back the other way and the range shrinks again, but a task you had selected before you started stays selected. Only tasks you can see join: tasks a filter hides in between are left alone. With no task focused, Shift+↓ focuses and selects the first task.
+
+The range starts at the task that had the focus. Moving the focus any other way, pressing `x`, or changing a filter ends it; the next Shift+↓ starts a new range from the focus, and keeps what you selected.
 
 The selection survives searching and filtering. If you select a task and then search for something else, it stays selected, and the count at the bottom says so: "3 selected (1 hidden)". Actions still apply to hidden selected tasks, so check the count before you act.
 
@@ -300,6 +307,8 @@ Press `?` (Shift+/) while the list has the focus to see all of them in an overla
 |---|---|
 | ↓ / `j`, ↑ / `k` | Focus the next / previous task (the first, when none has the focus) |
 | → / PageDown, ← / PageUp | One screen down / up |
+| Shift+↓, Shift+↑ | Extend the selection down / up |
+| Shift+→, Shift+← | Extend the selection a screen down / up |
 | `x` | Select or deselect the focused task |
 | Mod+A | Select every task in the list |
 | Escape | Dismiss the focus, or with no task focused, clear the selection |

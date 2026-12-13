@@ -27,8 +27,9 @@
  *   the link to the project); m shows its milestones, without its name
  *   above them; the tasks' "New task", run while the view is active, has
  *   the focused project filled in; Mod+Z undoes the last status change; ? shows every key in
- *   an overlay. Focus, selection, opening and the phone's taps, long press
- *   and floating bar work as in the task manager. See
+ *   an overlay. Focus, selection (Shift+↓/↑ and Shift+click extending it),
+ *   opening and the phone's taps, long press and floating bar work as in
+ *   the task manager. See
  *   docs/specs/projectmanager.md.
  * - "Search projects" (also a ribbon icon) lists the projects, closed ones
  *   too (behind their chips), in a card per status under a heading with its pill, in the order of

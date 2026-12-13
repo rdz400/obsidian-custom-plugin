@@ -12,6 +12,10 @@ export interface KeyCommands {
     moveFocus(delta: number): void;
     /** Move the focus a page down (1) or up (-1); without a focus, to the first task. */
     page(direction: 1 | -1): void;
+    /** Extend the selection `delta` tasks down or up, from where it started to the focus. */
+    extend(delta: number): void;
+    /** Extend the selection a page down (1) or up (-1). */
+    extendPage(direction: 1 | -1): void;
     toggleSelected(): void;
     selectAll(): void;
     /** Dismiss the focus; without a focus, clear the selection. */
@@ -66,6 +70,12 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'PageDown', () => run.page(1));
     bind([], 'ArrowLeft', () => run.page(-1));
     bind([], 'PageUp', () => run.page(-1));
+    bind(['Shift'], 'ArrowDown', () => run.extend(1));
+    bind(['Shift'], 'ArrowUp', () => run.extend(-1));
+    bind(['Shift'], 'ArrowRight', () => run.extendPage(1));
+    bind(['Shift'], 'PageDown', () => run.extendPage(1));
+    bind(['Shift'], 'ArrowLeft', () => run.extendPage(-1));
+    bind(['Shift'], 'PageUp', () => run.extendPage(-1));
     bind([], 'x', () => run.toggleSelected());
     bind(['Mod'], 'a', () => run.selectAll());
     leaving([], 'Escape', () => run.escape());
@@ -108,6 +118,10 @@ export const TASK_MANAGER_KEYS: readonly KeyHelpSection[] = [
             { keys: ['↑', 'k'], does: 'Previous task' },
             { keys: ['→', 'PageDown'], does: 'A page down' },
             { keys: ['←', 'PageUp'], does: 'A page up' },
+            { keys: ['Shift+↓'], does: 'Extend the selection down' },
+            { keys: ['Shift+↑'], does: 'Extend the selection up' },
+            { keys: ['Shift+→', 'Shift+PageDown'], does: 'Extend it a page down' },
+            { keys: ['Shift+←', 'Shift+PageUp'], does: 'Extend it a page up' },
             { keys: ['x'], does: 'Select or deselect the focused task' },
             { keys: ['Mod+A'], does: 'Select every visible task' },
             { keys: ['Escape'], does: 'Dismiss the focus, then the selection' },

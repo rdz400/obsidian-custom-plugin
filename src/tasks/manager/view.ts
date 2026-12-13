@@ -160,6 +160,8 @@ export class TaskManagerView extends ItemView {
         this.scope = managerScope(this.app, this.header.search.inputEl, {
             moveFocus: (delta) => this.moveFocus(delta),
             page: (direction) => this.page(direction),
+            extend: (delta) => this.extend(delta),
+            extendPage: (direction) => this.extendPage(direction),
             toggleSelected: () => this.toggleSelected(this.selection.focused),
             selectAll: () => this.paintAfter(() => this.selection.selectAll()),
             escape: () => this.escape(),
@@ -367,6 +369,20 @@ export class TaskManagerView extends ItemView {
         const key = this.list.page(this.selection.focused, direction);
         if (key === undefined) return;
         this.paintAfter(() => this.selection.setFocus(key));
+        this.list.reveal(key);
+    }
+
+    /** Shift+↓/↑: extend the selection by one, from where it started to the focus. */
+    private extend(delta: number): void {
+        this.paintAfter(() => this.selection.extend(delta));
+        this.list.reveal(this.selection.focused);
+    }
+
+    /** Shift+→/←: extend the selection a page, the list scrolling as for a page. */
+    private extendPage(direction: 1 | -1): void {
+        const key = this.list.page(this.selection.focused, direction);
+        if (key === undefined) return;
+        this.paintAfter(() => this.selection.extendTo(key));
         this.list.reveal(key);
     }
 

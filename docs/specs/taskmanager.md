@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: task manager view |
-| Version | 0.9 |
-| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4). 0.8 agreed and implemented on 2026-12-12: the level chips `q`, `w`, `e` (§2.19), with empty headings moving from `e` to Shift+H (§2.14). Also on 2026-12-12 the GTD tags (**Tag for today** and the others) were removed: `c` no longer takes a tag off, and the tag modal no longer offers them. 0.9 agreed and implemented on 2026-12-12, checked in the TestVault on the desktop: `?` shows every key in an overlay (§2.20), and the line under the list keeps only the selection count |
+| Version | 0.10 |
+| Status | 0.1 agreed on 2026-12-05 and implemented. 0.2 agreed and implemented on 2026-12-06: deleting (`#`), paging (←/→), the heading filter (`h`), chip keys without Mod, and the tag modal with checkboxes. Phone behaviour of 0.2 (criteria 44, 47) not checked on a phone yet. 0.3 implemented on 2026-12-06: `obsidian://ronald-task-manager` (§2.12), and a blank line below a heading when tasks move under it (§3.4). 0.4 agreed and implemented on 2026-12-06: clearing today with `c` and `b` (§2.13, §3.10); header actions not checked on a phone yet (criterion 60). 0.5 agreed and implemented on 2026-12-07, checked in the TestVault on the desktop; the phone (criteria 79, 80) not yet: empty headings (§2.14), ticked tasks leave at once (§3.7), block ids (§2.16), clearing all filters (§2.15), headings told apart from the cursor, now the focus (§7.1), and the consistency windows (§4.5). 0.6 agreed and implemented on 2026-12-08, checked in the TestVault on the desktop; the phone (criteria 90, 93) not yet: projects under the task (§2.17), setting them with `p` (§3.11) and filtering on them with `P` (§2.18). 0.7 agreed and implemented on 2026-12-11, checked in the TestVault on the desktop; the phone (criterion 100) not yet, and the keyboard focus moving (criteria 98, 99) only with synthetic events, as the TestVault's window wasn't in front: the focus in place of the cursor, a focus ring that can be dismissed, and none when the view opens (§2.4). 0.8 agreed and implemented on 2026-12-12: the level chips `q`, `w`, `e` (§2.19), with empty headings moving from `e` to Shift+H (§2.14). Also on 2026-12-12 the GTD tags (**Tag for today** and the others) were removed: `c` no longer takes a tag off, and the tag modal no longer offers them. 0.9 agreed and implemented on 2026-12-12, checked in the TestVault on the desktop: `?` shows every key in an overlay (§2.20), and the line under the list keeps only the selection count. 0.10 agreed and implemented on 2026-12-13: Shift+↓/↑, Shift+→/← and Shift+click extend the selection over a range (§2.4) |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`, `minAppVersion` 1.13.0 is enough) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `Vault.process`), esbuild, `node:test` |
 | Code | `src/tasks/manager/`, a sub-feature of `tasks/` |
@@ -117,6 +117,14 @@ From top to bottom:
 - **Design decision (0.7): leaving the view dismisses the focus.** Opening a note with `o`, switching to another tab, or clicking into an editor dismisses it. Back in the view, no task is focused and ↓ starts at the first task again. This follows the rule "moving focus to another interactive element dismisses it" to the letter. The alternative was to keep the focus while the keyboard focus is outside the view, and dismiss it only for elements inside the view (the search field, a chip, a header action); that is close to how the cursor behaved until 0.6, when the keys went on where they left off. To change to it: in `wireDismiss` in `pointer.ts`, dismiss on `focusout` only when the new element is inside the view (pass it the view's `contentEl` and test `contains(to)`), on `pointerdown` only for targets inside the view, and drop the `active-leaf-change` handler; then update this paragraph, §8, criterion 99 and `docs/taskmanager.md`.
 - The **selection** is any set of tasks, marked with an accent bar on the left and a light accent tint. Following the compact-UI preference, there is one cue per state and no checkboxes.
 - **Focus and selection are independent.** Focusing a task never selects it, and dismissing the focus never deselects one. A selected focused row shows both cues: the tint and bar of the selection, and the ring, which is drawn apart from them so it never hides them.
+- **Extending the selection (0.10).** Shift+↓ and Shift+↑ extend the selection over a range of visible tasks, as in a file list:
+  - The range runs from its **anchor**, the task focused when it started, to the focus. Shift+↓ moves the focus one task down and selects every visible task from the anchor to it; Shift+↑ the same upwards. So with task 3 focused and nothing selected, Shift+↑ selects tasks 3 and 2 and focuses 2.
+  - **Going back toward the anchor shrinks the range**: the visible tasks it passes are deselected again, and past the anchor the range grows the other way. A task that was selected before the range started stays selected.
+  - **Only visible tasks** join the range: tasks the filter hides between the anchor and the focus are left as they are.
+  - Shift+→ / Shift+← (and Shift+PageDown / Shift+PageUp) extend it a page, the focus and the list moving as for a page (§2.5). On the desktop, **Shift+click** on a task extends it to that task.
+  - **With no task focused**, Shift+↓ or Shift+↑ focuses the first task and selects it, whatever the direction; Shift+click selects the clicked task and focuses it. The range starts there.
+  - **The range ends** when the focus moves any other way (↓, a click, Escape, a task moving away), when the selection changes any other way (`x`, Mod+click, Mod+A, a command clearing it), and when the list changes (a filter, a task coming, going or moving; a redraw that leaves the list as it was keeps it). What it selected stays selected, also tasks a filter now hides. The next Shift+↓ starts a new range at the focus.
+  - Paging, Mod+A and the range skip heading lines, as the focus does. The phone has no Shift: a tap selects, as before (§2.6).
 - A command (`v`, `t`, `p`, `#`, Mod+L) acts on **the selection, or the focused task when nothing is selected**; with neither, it does nothing. Enter, `x` and `o` always act on the focused task, and do nothing without one.
 - The selection survives filtering. A selected task that is filtered out stays selected, and the selection count under the list says so: "3 selected (1 hidden)". A command acts on hidden selected tasks too. The modal title says how many tasks it will change ("Move 3 tasks to…"), so nothing happens unseen. `#` has no modal: its notice says how many it deleted, hidden ones included, and Mod+Z puts them back.
 
@@ -128,6 +136,8 @@ The keys work while the list has the keyboard focus. The view binds no Mod+digit
 |---|---|
 | ↓ / `j`, ↑ / `k` | Moves the focus to the next or previous task line, skipping heading lines and moving across cards. With no task focused, focuses the first task (0.7). |
 | → / ←, PageDown / PageUp | Moves the focus a page down or up (below). With no task focused, focuses the first task (0.7). |
+| Shift+↓, Shift+↑ | Extends the selection down or up by one task, from the anchor to the focus; back toward the anchor shrinks it. With no task focused, focuses and selects the first task (0.10, §2.4). |
+| Shift+→ / Shift+←, Shift+PageDown / Shift+PageUp | Extends the selection a page down or up (0.10). |
 | `x` | Selects or deselects the focused task. The focus stays put. |
 | Mod+A | Selects every visible task. |
 | Escape | Dismisses the focus and leaves the selection (0.7). With no task focused, clears the selection; with neither, does nothing. |
@@ -158,7 +168,7 @@ In the search field, ↓, Enter and Escape move the keyboard focus to the list, 
 
 **Paging.** A page is the list's visible height less one row. → moves the focus to the task line nearest one page below it (heading lines are skipped), and scrolls the list by as much, so the focused task keeps its place on screen. ← does the same upwards. Past the end of the list the focus goes to the last task, past the top to the first; where the list can't scroll that far, the focus still moves the whole page. With no task focused, → and ← focus the first task. The selection doesn't change. PageDown and PageUp do the same, so they move the focus instead of only scrolling under it.
 
-**Mouse.** A click on a task line focuses that task and gives the list the keyboard focus. A press anywhere else dismisses the focus (§2.4). A click on a project below a task filters on it; Mod+click opens the project (0.6, §2.17). Mod+click focuses the task and toggles it in the selection. A double click edits the task. A click on a card title opens that note; Mod+click, or a middle click, opens it in a new tab. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
+**Mouse.** A click on a task line focuses that task and gives the list the keyboard focus. A press anywhere else dismisses the focus (§2.4). A click on a project below a task filters on it; Mod+click opens the project (0.6, §2.17). Mod+click focuses the task and toggles it in the selection. Shift+click extends the selection from the anchor to the clicked task and focuses it (0.10, §2.4); a Shift+press neither dismisses the focus nor starts a text selection. A double click edits the task. A click on a card title opens that note; Mod+click, or a middle click, opens it in a new tab. A click on a heading line filters on it; Mod+click opens the note there (§2.3).
 
 ### 2.6 Mobile
 
@@ -1009,7 +1019,7 @@ src/tasks/manager/
   cards.ts        snapshotOf, task keys; buildCards: rows and visible headings;
                   headingsAbove, headingChoices for the heading filter     [tested]
   headingmodal.ts the heading filter modal
-  selection.ts    focus and selection by key, rekeying after a redraw      [tested]
+  selection.ts    focus, selection and range by key, rekeying after a redraw [tested]
   render.ts       DOM of cards, rows, heading lines
   touch.ts        long press, floating bar
   movemodal.ts    the move target modal
@@ -1281,6 +1291,10 @@ Only Obsidian CSS variables are used. Light and dark need one rule apart: the ca
 | Two projects with the same file name in different folders | Both show by name; the filter matches both. Not worth more: project names carry a date. |
 | The task manager without the projects feature | No link is a project; `p` and `P` do nothing. |
 | An arrow key, PageDown or PageUp with no task focused (0.7) | The first task gets the focus, whatever the direction. Nothing is selected. |
+| Shift+arrow, Shift+PageDown or Shift+PageUp with no task focused (0.10) | The first task gets the focus and is selected, whatever the direction. |
+| Shift+↑ on the first task, Shift+↓ on the last (0.10) | The focus stays; the task is selected (a new range of one, or the range as it was). |
+| Shift+↓ over a range, then a filter change that hides tasks in it, then Shift+↑ (0.10) | The filter ended the range: the hidden tasks stay selected, and Shift+↑ starts a new range at the focus, deselecting nothing. |
+| Shift+↓ after `x` on the focused task (0.10) | A new range from the focus: the focused task is selected again, and the next one. |
 | `x`, Enter, `o`, `v`, `t`, `p`, `#` or Mod+L with no task focused and nothing selected | Nothing happens. |
 | A modal of the view open (`v`, `t`, `p`, `h`, `P`) | The focus stays and shows behind the modal; a press in the modal or on its backdrop keeps it. |
 | `o` opens a note, or another tab or pane gets the keyboard focus | The focus is dismissed (design decision in §2.4). Back in the view, ↓ focuses the first task. |
@@ -1521,6 +1535,18 @@ Checked in the TestVault (`VAULT_OBSIDIAN="$VAULT_TEST" ./to-vault.sh`) and with
 112. With nothing selected there is no line under the list; with two tasks selected it says "2 selected", and "(1 hidden)" when a filter hides one. The keys are no longer there.
 113. On macOS the overlay shows Cmd+A, Cmd+L, Cmd+Z and Cmd+Enter; elsewhere Ctrl.
 
+**0.10: extending the selection**
+
+114. With task 3 focused and nothing selected, Shift+↑ selects tasks 2 and 3 and focuses 2; another Shift+↑ adds task 1.
+115. From task 2, Shift+↓ three times selects tasks 2–5; Shift+↑ then deselects 5 and focuses 4. Shift+↑ three more times leaves tasks 1 and 2 selected, the focus on 1.
+116. With task 4 selected by `x`, a range from task 2 down to 4 and back leaves 4 selected.
+117. With a chip hiding some tasks, Shift+↓ selects only visible ones; the count under the list shows no hidden ones.
+118. With no task focused, Shift+↓ (or Shift+↑) focuses and selects the first task.
+119. Shift+→ selects every visible task down to the one a page below and scrolls as → does. Shift+click on a task selects every visible task from the focused one to it, without a text selection.
+120. ↓, then Shift+↓, starts a new range at the task ↓ focused; what the earlier range selected stays. So does a chip toggled between two Shift+↓ presses.
+121. `?` lists Shift+↓, Shift+↑, Shift+→ and Shift+← under **Focus and selection**.
+122. `npm test` covers `extend` and `extendTo` in `Selection`: starting a range, shrinking it, keeping what was selected before, only visible tasks, and a new range after another focus move, `x` or a changed list.
+
 ---
 
 ## 12. Scope
@@ -1557,12 +1583,15 @@ The focus in place of the cursor (§2.4): a focus ring instead of a shade (§7.1
 
 The keys overlay (`?`, §2.20) in place of the keys on the hint line, which keeps only the selection count.
 
+### 0.10 (implemented)
+
+Extending the selection over a range (§2.4): Shift+↓/↑ by a task, Shift+→/← and Shift+PageDown/PageUp by a page, Shift+click to a task; from an anchor, shrinking back toward it, visible tasks only. The project manager has it too.
+
 ### Future
 
 - Redo.
 - Rewriting links to a block that moved to another note (0.5 only warns, §2.16).
 - A phone control for empty headings.
-- Shift+↑/↓ to extend the selection over a range.
 - A chip or key to show finished tasks.
 - Moving tasks to non-task notes (project notes), behind an explicit choice in the move modal.
 - Reordering within a card (Alt+↑/↓) and drag and drop.
@@ -1586,6 +1615,12 @@ The keys overlay (`?`, §2.20) in place of the keys on the hint line, which keep
 ## 13. Implementation sequence
 
 Each phase ends with `npm test`, `npm run lint` and a deploy to the TestVault.
+
+### 13.0d Version 0.10 (done)
+
+1. **Range, pure.** `extend`, `extendTo` and the anchor in `shared/ui/selection.ts`, with tests. *Deliverable:* criterion 122.
+2. **Keys and mouse.** The Shift keys in both views' `keys.ts` and the overlay; Shift+click in `pointer.ts` and the project manager's view; `wireClicks` and `wireFocusDismiss` leaving a Shift+press alone. *Deliverable:* criteria 114–121.
+3. **Documentation.** This spec, `docs/specs/projectmanager.md`, `docs/taskmanager.md` and the overview in `manager/index.ts`.
 
 ### 13.0c Version 0.9 (done)
 

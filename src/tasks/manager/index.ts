@@ -54,7 +54,11 @@
  *   to another control or pane, dismisses it too; a modal the view opens
  *   doesn't. Focus and selection are independent: x selects or deselects
  *   the focused task, Mod+A selects every visible task, and a selected task
- *   stays selected when the filter hides it.
+ *   stays selected when the filter hides it. Shift+↓/↑ extend the selection
+ *   over the visible tasks from where the range started (its anchor) to the
+ *   focus, and back toward the anchor shrink it; Shift+→/← (or
+ *   Shift+PageDown/PageUp) by a page, Shift+click to a task. Any other focus
+ *   move, selection change or change to the list ends the range.
  * - A command acts on the selection, or on the focused task when nothing is
  *   selected:
  *   - v asks where to move the tasks, with their subtasks: the end of a task

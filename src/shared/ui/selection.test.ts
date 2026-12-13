@@ -122,3 +122,96 @@ test('after gives the task that follows the first of those that move', () => {
     assert.equal(s.after(['b', 'd']), 'c');
     assert.equal(s.after(['d']), undefined);
 });
+
+test('extend without a selection selects the focused task and the next one', () => {
+    const s = new Selection();
+    s.layout(['a', 'b', 'c', 'd'], all(['a', 'b', 'c', 'd']));
+    s.setFocus('c');
+    s.extend(-1);
+    assert.deepEqual([...s.selected].sort(), ['b', 'c']);
+    assert.equal(s.focused, 'b');
+});
+
+test('extend without a focus focuses and selects the first task', () => {
+    const s = new Selection();
+    s.layout(['a', 'b', 'c'], all(['a', 'b', 'c']));
+    s.extend(-1);
+    assert.equal(s.focused, 'a');
+    assert.deepEqual([...s.selected], ['a']);
+    s.extend(1);
+    assert.deepEqual([...s.selected].sort(), ['a', 'b']);
+});
+
+test('going back toward the anchor shrinks the range, and past it grows the other way', () => {
+    const s = new Selection();
+    s.layout(['a', 'b', 'c', 'd', 'e'], all(['a', 'b', 'c', 'd', 'e']));
+    s.setFocus('b');
+    s.extend(1);
+    s.extend(1);
+    s.extend(1);
+    assert.deepEqual([...s.selected].sort(), ['b', 'c', 'd', 'e']);
+    s.extend(-1);
+    assert.deepEqual([...s.selected].sort(), ['b', 'c', 'd']);
+    assert.equal(s.focused, 'd');
+    s.extend(-3);
+    assert.deepEqual([...s.selected].sort(), ['a', 'b']);
+    assert.equal(s.focused, 'a');
+});
+
+test('shrinking never deselects what was selected before the range started', () => {
+    const s = new Selection();
+    s.layout(['a', 'b', 'c', 'd'], all(['a', 'b', 'c', 'd']));
+    s.toggle('d');
+    s.setFocus('b');
+    s.extend(2);
+    assert.deepEqual([...s.selected].sort(), ['b', 'c', 'd']);
+    s.extend(-2);
+    assert.deepEqual([...s.selected].sort(), ['b', 'd']);
+});
+
+test('another focus move or a selection change ends the range', () => {
+    const s = new Selection();
+    s.layout(['a', 'b', 'c', 'd'], all(['a', 'b', 'c', 'd']));
+    s.setFocus('a');
+    s.extend(1);
+    s.move(1);
+    s.extend(1);
+    s.extend(-2);
+    // A new range from c: back to a, keeping a and b from the first one.
+    assert.deepEqual([...s.selected].sort(), ['a', 'b', 'c']);
+    // x on b ends the range: the next one starts at b, with c kept.
+    s.toggle('b');
+    s.extend(1);
+    s.extend(-1);
+    assert.deepEqual([...s.selected].sort(), ['a', 'b', 'c']);
+    assert.equal(s.focused, 'b');
+});
+
+test('extendTo selects the visible tasks between the focus and the one clicked', () => {
+    const s = new Selection();
+    s.layout(['a', 'c', 'e'], all(['a', 'b', 'c', 'd', 'e']));
+    s.setFocus('a');
+    s.extendTo('e');
+    assert.deepEqual([...s.selected].sort(), ['a', 'c', 'e']);
+    assert.equal(s.focused, 'e');
+    s.extendTo('c');
+    assert.deepEqual([...s.selected].sort(), ['a', 'c']);
+    s.extendTo('b');
+    assert.deepEqual([...s.selected].sort(), ['a', 'c']);
+});
+
+test('a changed list ends the range and keeps what it selected; the same list keeps it going', () => {
+    const s = new Selection();
+    s.layout(['a', 'b', 'c'], all(['a', 'b', 'c']));
+    s.setFocus('a');
+    s.extend(2);
+    s.layout(['a', 'b', 'c'], all(['a', 'b', 'c']));
+    s.extend(-1);
+    assert.deepEqual([...s.selected].sort(), ['a', 'b']);
+    s.extend(1);
+    s.layout(['a', 'c'], all(['a', 'b', 'c']));
+    s.extend(-1);
+    assert.deepEqual([...s.selected].sort(), ['a', 'b', 'c']);
+    assert.equal(s.focused, 'a');
+    assert.equal(s.hiddenCount(), 1);
+});

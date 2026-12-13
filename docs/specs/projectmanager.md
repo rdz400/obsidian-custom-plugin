@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: project manager view |
-| Version | 0.4 |
-| Status | Draft of 2026-12-12 from `brainstorm/2026-12-12-project-manager.md`, revised the same day with Ronald's notes (§9). 0.1 built on 2026-12-12: everything below except what is marked **later**. Checked in the TestVault on the desktop (status keys, undo, new project, `t`, `m`); the phone (F30–F32) not yet. 0.2 built on 2026-12-12 and checked in the TestVault on the desktop: `?` shows every key in an overlay, and the line under the list keeps only the selection count (F34). 0.3 agreed and built on 2026-12-13, checked in the TestVault on the desktop; the phone not yet: Shift+`T` shows the focused project's open tasks (F35), and a note chosen in that modal or in `m`'s opens outside the view's tab. 0.4 agreed and built on 2026-12-13: the open tasks move to plain `t`, and the view's own `t` for **New task** goes: the **New task** command fills in the project the view is on (F22). Open questions in §8 |
+| Version | 0.5 |
+| Status | Draft of 2026-12-12 from `brainstorm/2026-12-12-project-manager.md`, revised the same day with Ronald's notes (§9). 0.1 built on 2026-12-12: everything below except what is marked **later**. Checked in the TestVault on the desktop (status keys, undo, new project, `t`, `m`); the phone (F30–F32) not yet. 0.2 built on 2026-12-12 and checked in the TestVault on the desktop: `?` shows every key in an overlay, and the line under the list keeps only the selection count (F34). 0.3 agreed and built on 2026-12-13, checked in the TestVault on the desktop; the phone not yet: Shift+`T` shows the focused project's open tasks (F35), and a note chosen in that modal or in `m`'s opens outside the view's tab. 0.4 agreed and built on 2026-12-13: the open tasks move to plain `t`, and the view's own `t` for **New task** goes: the **New task** command fills in the project the view is on (F22). 0.5 agreed and built on 2026-12-13: Shift+↓/↑, Shift+→/← and Shift+click extend the selection over a range, as in the task manager (F36). Open questions in §8 |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `FileManager.processFrontMatter`), `node:test` |
 | Code | `src/projects/manager/`, a sub-feature of `projects/` |
@@ -186,6 +186,7 @@ Must unless marked **should**, **could** or **later**.
 ### 4.5 Focus, selection and opening
 
 - **F20.** Focus and selection work as in the task manager (`docs/specs/taskmanager.md` §2.4): ↓/↑ and `j`/`k` move the focus, →/← and PageDown/PageUp a page, `x` selects, Mod+A selects all visible, Escape takes off the focus and then the selection.
+- **F36 (0.5).** Shift+↓ and Shift+↑ extend the selection over a range of visible projects, as in the task manager (`docs/specs/taskmanager.md` §2.4, 0.10): from the project focused when the range started to the focus, which moves along. With `261103-tuin` focused and nothing selected, Shift+↑ selects it and the project above, and focuses that one. Going back toward the start shrinks the range again, but never deselects a project selected before it started; projects the chips or the query hide are never added. Shift+→/← and Shift+PageDown/PageUp extend it a page, Shift+click to the clicked project. With no project focused, Shift+↓ or Shift+↑ focuses and selects the first one. The range crosses cards, as the focus does. Any other focus move or selection change ends it, and so does a change to the list (a chip, a status change moving a project). What it selected stays selected.
 - **F21.** Enter or `o` opens the focused project's note, in the tab used last other than the view's own; Mod+Enter in a new tab. A click focuses, Mod+click selects too, a click on the card title does nothing.
 - **F34 (0.2).** `?` shows every key in an overlay, as in the task manager (`docs/specs/taskmanager.md` §2.20): in the groups **Focus and selection**, **Set the status**, **Projects**, **Filters** and **Open**. 0.4: `t` (open tasks) in **Projects**; **New task** isn't a key of the view, so it isn't listed. `?` again or Escape closes it. In a text field `?` types. Under the list the desktop shows only the selection count, while something is selected; the keys that line listed until 0.2 are in the overlay.
 
@@ -254,6 +255,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | `t` | Open tasks of the focused project (F35) |
 | `m` | Milestones of the focused project (F23) |
 | ↓ ↑ `j` `k`, → ← PageDown PageUp | Move the focus, by one or by a page |
+| Shift+↓ Shift+↑, Shift+→ Shift+← Shift+PageDown Shift+PageUp | Extend the selection, by one or by a page (F36) |
 | `x`, Mod+A, Escape | Select, select all, dismiss |
 | Enter, `o`, Mod+Enter | Open the note, in a new tab |
 | `/` | Search field |
@@ -300,6 +302,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | A task linking to two projects | Counts for both. |
 | A task that inherits a project link from a list item above it | Counts, as in **Search projects**. |
 | `t` or `m` with no project focused | Does nothing. |
+| Shift+↓ over projects, then Shift+letter moves them to another card | The list changed, so the range ends; the projects stay selected (F12), and the next Shift+↓ starts a new range at the focus. |
 | **New task** while the view is active, with no project focused and not exactly one selected | Opens empty, as elsewhere. |
 | **New task** while the view is open but another tab is active | Opens empty; only the active view fills in. |
 | `t`: a task that belongs through a plain bullet above it (`- Verbouwing [[2612-verbouwing]]` with tasks under it) | The bullet isn't shown; each open task under it is a hierarchy of its own. |
@@ -340,4 +343,5 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | 2026-12-12 | No WIP limit for now |
 | 2026-12-12 | `refining` and `nu` are legacy statuses, not in use |
 | 2026-12-12 | `?` shows every key in an overlay, in both managers; the hint line under the list keeps only the selection count |
+| 2026-12-13 | Shift+↓/↑ extend the selection from an anchor, as in a file list: going back shrinks the range, visible projects only, with no focus the first project is focused and selected. Shift+→/← and Shift+click do the same by a page and to a row. Shared with the task manager (0.10) |
 | 2026-12-13 | `t` shows a project's open tasks in a modal (Shift+`T` in 0.3), as `m` its milestones: as hierarchies, in a card per task note, to open only. Opening the task manager filtered on the project (F24) stays later |

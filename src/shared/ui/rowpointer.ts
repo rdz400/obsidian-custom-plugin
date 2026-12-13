@@ -83,12 +83,19 @@ export interface RowClicks {
     doubleClick?(key: string, event: MouseEvent): void;
 }
 
-/** Hand clicks and double clicks on the rows of `list` matching `selector` to `clicks`. */
+/**
+ * Hand clicks and double clicks on the rows of `list` matching `selector` to
+ * `clicks`. A Shift+press on a row starts no text selection, as Shift+click
+ * extends the selection of rows.
+ */
 export function wireClicks(owner: Component, list: HTMLElement, selector: string, clicks: RowClicks): void {
     const keyOf = (event: MouseEvent) => {
         const row = rowOf(event, selector);
         return row ? clicks.keyOf(row) : undefined;
     };
+    owner.registerDomEvent(list, 'mousedown', (event) => {
+        if (event.shiftKey && rowOf(event, selector)) event.preventDefault();
+    });
     owner.registerDomEvent(list, 'click', (event) => {
         const key = keyOf(event);
         if (key !== undefined) clicks.click(key, event);
@@ -122,7 +129,8 @@ export interface DismissView {
  * focus without a `focusout` saying where it went. Not dismissed by a modal
  * or menu the view opens, which act on the focused row, by the list's
  * scrollbar, or by switching to another app, which moves the focus nowhere
- * in it.
+ * in it. Nor by a Shift+press in the list: Shift+click extends the selection
+ * from the focused row.
  */
 export function wireFocusDismiss(owner: Component, doc: Document, view: DismissView): void {
     const { listEl } = view;
@@ -134,7 +142,8 @@ export function wireFocusDismiss(owner: Component, doc: Document, view: DismissV
     };
     owner.registerDomEvent(doc, 'pointerdown', (event) => {
         const onScrollbar = event.target === listEl && event.offsetX >= listEl.clientWidth;
-        if (!kept(event.target) && !onScrollbar) view.dismiss();
+        const extending = event.shiftKey && event.target instanceof Node && listEl.contains(event.target);
+        if (!kept(event.target) && !onScrollbar && !extending) view.dismiss();
     });
     owner.registerDomEvent(listEl, 'focusout', (event) => {
         const to = event.relatedTarget;
