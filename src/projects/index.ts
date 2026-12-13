@@ -23,8 +23,9 @@
  *   on the selected projects or the focused one (a closed one leaves the
  *   view); n makes a new project, in 1-projecten, named YYMMDD-name, with
  *   the template's frontmatter and status backlog; t opens "New task" with
- *   the focused project filled in; m shows its milestones, without its name
- *   above them; Mod+Z undoes the last status change; ? shows every key in
+ *   the focused project filled in; Shift+T shows its open tasks, as
+ *   hierarchies in a card per task note (without the link to the project);
+ *   m shows its milestones, without its name above them; Mod+Z undoes the last status change; ? shows every key in
  *   an overlay. Focus, selection, opening and the phone's taps, long press
  *   and floating bar work as in the task manager. See
  *   docs/specs/projectmanager.md.
@@ -73,6 +74,8 @@
  * - taskcounts.ts    how many open tasks in a task note link to each project
  * - taskmodal.ts     the search through the milestones in the project notes,
  *                    and the milestones of one project (the manager's m)
+ * - hierarchymodal.ts what that modal and the manager's open tasks (Shift+T)
+ *                    share: task hierarchies rendered in a card per note
  * - projecttasks.ts  finding those milestones in a note, counting them, and
  *                    leaving out finished ones
  * - commands.ts      the other project commands, and `openProjects`
@@ -93,7 +96,7 @@ import {
     setStatusInFrontmatter,
 } from './commands';
 import { registerProjectManager } from './manager';
-import type { NewTaskFor } from './manager/view';
+import type { TasksForProjects } from './manager/view';
 import { projectNoteMatcher } from './projectnote';
 import { searchProjects } from './search';
 import { searchProjectTasks } from './taskmodal';
@@ -117,15 +120,16 @@ export function projectSourceOf(plugin: RonaldPlugin): {
 
 /**
  * Register the project features. `recency` is the plugin's tab history, where
- * the project manager opens a project; `newTaskFor` opens the tasks'
- * "New task" with a project filled in, which main.ts passes on.
+ * the project manager opens a project; `tasks` is what the project manager
+ * asks of the tasks feature ("New task" with a project filled in, and how a
+ * task note's card is headed), which main.ts passes on.
  */
 export function registerProjectFeatures(
     plugin: RonaldPlugin,
     recency: TabRecency,
-    newTaskFor?: NewTaskFor,
+    tasks?: TasksForProjects,
 ): void {
-    registerProjectManager(plugin, recency, newTaskFor);
+    registerProjectManager(plugin, recency, tasks);
 
     plugin.addCommand({
         id: 'open-projecten',

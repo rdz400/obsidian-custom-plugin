@@ -1,5 +1,5 @@
 import { linksOnLine } from '../../shared/markdown';
-import { linkSpans, removeLinks } from '../projectlinks';
+import { linkSpans, removeLinks } from '../../shared/linkspans';
 import { type TaskItem, taskText } from '../taskitems';
 
 /**

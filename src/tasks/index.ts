@@ -173,7 +173,7 @@ import type { TabRecency } from '../shared/tabrecency';
 import { toggleCheckBoxAdvanced } from './checkbox';
 import { moveOpenTasksToOverview } from './cleartoday';
 import { registerEstimates } from './estimate';
-import { GTD_NOTES, registerGtdNoteCommands } from './gtdnotes';
+import { GTD_NOTES, gtdNoteOf, registerGtdNoteCommands } from './gtdnotes';
 import { goToGtdNote, showGtdSwitcher } from './gtdswitcher';
 import { moveLinesToHeading } from './headingmodal';
 import { moveFinishedTasksToKlaar, openKlaar } from './klaar';
@@ -185,16 +185,35 @@ import { moveTasksToTop } from './sorttasks';
 import { LEVELS } from './levels';
 import { insertTag, removeTagFromTaskNotes, toggleLevelTag } from './tags';
 import { registerTaskCount } from './taskcount';
+import { groupRank } from './taskorder';
 import { openTaskNotes, registerTaskNoteRenames } from './tasknotes';
 import { undoableMoves } from './undomove';
 import { registerTasksUriHandler } from './urihandler';
 
 /**
- * What the projects feature asks of the tasks feature: opening "New task"
- * with a project filled in, for the project manager. main.ts passes it on.
+ * What the projects feature asks of the tasks feature, for the project
+ * manager: opening "New task" with a project filled in, and how "Search
+ * tasks" heads and orders a task note's card (the GTD notes first, with
+ * their role and icon; then the others by name). main.ts passes it on.
  */
-export function newTaskOpenerOf(plugin: RonaldPlugin, projects?: ProjectSource): (project: TFile) => void {
-    return newTaskForProject(plugin, projects && (() => projects.open()));
+export function tasksForProjectsOf(
+    plugin: RonaldPlugin,
+    projects?: ProjectSource,
+): {
+    newTask: (project: TFile) => void;
+    cardOf: (file: TFile) => { rank: number; title: string; gtd?: { id: string; icon: string } };
+} {
+    return {
+        newTask: newTaskForProject(plugin, projects && (() => projects.open())),
+        cardOf: (file) => {
+            const note = gtdNoteOf(file, plugin.settings);
+            return {
+                rank: groupRank({ gtd: note?.id }),
+                title: note?.name ?? file.basename,
+                ...(note ? { gtd: { id: note.id, icon: note.icon } } : {}),
+            };
+        },
+    };
 }
 
 /**

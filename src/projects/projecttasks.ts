@@ -57,18 +57,21 @@ export function milestoneCount(listItems: readonly ListItemCache[]): MilestoneCo
 
 /**
  * The markdown of a hierarchy, moved left like `bulletMarkdown`, without the
- * tasks in it that are ticked off: each goes with all that hangs under it.
+ * tasks in it that are finished: each goes with all that hangs under it. A
+ * milestone is finished when it is ticked off (`[x]`); a task in a task note
+ * passes `isClosedMarker`, so a cancelled one goes too.
  */
 export function openTaskMarkdown(
     lines: readonly string[],
     listItems: readonly ListItemCache[],
     hierarchy: LineRange,
+    finished: (marker: string) => boolean = isDoneMarker,
 ): string {
     const dropped = new Set<number>();
     listItems.forEach((item, index) => {
         const start = item.position.start.line;
         if (start < hierarchy.line || start > hierarchy.endLine) return;
-        if (item.task === undefined || !isDoneMarker(item.task)) return;
+        if (item.task === undefined || !finished(item.task)) return;
         for (let line = start; line <= subtreeEnd(listItems, index); line++) dropped.add(line);
     });
 

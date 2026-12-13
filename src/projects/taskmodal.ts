@@ -1,16 +1,12 @@
-import { App, Component, Notice, SuggestModal, TFile } from 'obsidian';
+import { App, Notice, TFile } from 'obsidian';
 
 import { bulletMarkdown, matchesQuery } from '../shared/bullets';
 import { FilterBar } from '../shared/ui/filterbar';
-import { openFileFromSearch, registerNewTabEnter } from '../shared/ui/openfile';
-import { renderBullet } from '../shared/ui/renderedbullet';
+import { HierarchyModal, type OpenAt } from './hierarchymodal';
 import { projectNoteMatcher } from './projectnote';
 import { OPEN_TASKS, TASK_CHIPS, openTaskMarkdown, taskHierarchies } from './projecttasks';
 import { renderStatusPill, statusFilters } from './search';
 import { isOpenStatus, statusRank } from './statuses';
-
-/** How many tasks the list shows; typing or a chip narrows it to the rest. */
-const MAX_RESULTS = 100;
 
 /** A task hierarchy in a project note, with the project. */
 export interface ProjectTask {
@@ -76,31 +72,19 @@ export async function collectProjectTasks(app: App, only?: TFile): Promise<Proje
  * until it is switched off. Enter or a click opens the project at the task, Mod+Enter in a new
  * tab; a click on a link in a task follows that link instead.
  */
-export class ProjectTasksModal extends SuggestModal<ProjectTask> {
+export class ProjectTasksModal extends HierarchyModal<ProjectTask> {
     private readonly tasks: readonly ProjectTask[];
     private readonly statusBar: FilterBar;
     private readonly taskBar: FilterBar;
-    /** Owns what the markdown renderer sets up; unloaded with the modal. */
-    private readonly component = new Component();
-    /** Each task's rendered markdown, with and without its finished tasks. */
-    private readonly rendered = new Map<string, HTMLElement>();
-    /** The tasks in the current list that get their project's heading above them. */
-    private projectOpeners: ReadonlySet<ProjectTask> = new Set();
-    /** The tasks in the current list that close their project's card. */
-    private projectClosers: ReadonlySet<ProjectTask> = new Set();
-
     /** The milestones of one project, as the project manager shows them: no status chips, no heading. */
     private readonly single: boolean;
 
-    constructor(app: App, tasks: readonly ProjectTask[], single = false) {
-        super(app);
+    constructor(app: App, tasks: readonly ProjectTask[], single = false, open?: OpenAt) {
+        super(app, open);
         this.tasks = tasks;
         this.single = single;
-        this.limit = MAX_RESULTS;
         this.emptyStateText = 'No matching milestones';
         this.setPlaceholder('Search project milestones…');
-        this.modalEl.addClass('ronald-project-task-search');
-        registerNewTabEnter(this);
 
         this.statusBar = new FilterBar({
             chips: single ? [] : statusFilters(),
@@ -146,22 +130,12 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         (this as unknown as { onInput(): void }).onInput();
     }
 
-    onOpen(): void {
-        this.component.load();
-        void super.onOpen();
-    }
-
-    onClose(): void {
-        super.onClose();
-        this.component.unload();
-    }
-
     private get hidesDone(): boolean {
         return this.taskBar.activeValues.has(OPEN_TASKS);
     }
 
     /** The markdown shown for a task: without its finished tasks while "open" is on. */
-    private markdownOf(task: ProjectTask): string {
+    protected markdownOf(task: ProjectTask): string {
         return this.hidesDone ? task.openMarkdown : task.markdown;
     }
 
@@ -182,24 +156,14 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         return !(wanted.has(OPEN_TASKS) && task.done);
     }
 
-    getSuggestions(query: string): ProjectTask[] {
-        const results = this.tasks
-            .filter(
-                (task) =>
-                    this.matchesStatus(task, this.statusBar.activeValues) &&
-                    this.matchesTasks(task, this.taskBar.activeValues) &&
-                    this.matchesText(task, query),
-            )
-            .slice(0, MAX_RESULTS);
-
+    protected matching(query: string): ProjectTask[] {
         this.setCounts(query);
-        this.projectOpeners = new Set(
-            results.filter((task, index) => results[index - 1]?.file !== task.file),
+        return this.tasks.filter(
+            (task) =>
+                this.matchesStatus(task, this.statusBar.activeValues) &&
+                this.matchesTasks(task, this.taskBar.activeValues) &&
+                this.matchesText(task, query),
         );
-        this.projectClosers = new Set(
-            results.filter((task, index) => results[index + 1]?.file !== task.file),
-        );
-        return results;
     }
 
     /**
@@ -229,58 +193,13 @@ export class ProjectTasksModal extends SuggestModal<ProjectTask> {
         );
     }
 
-    renderSuggestion(task: ProjectTask, el: HTMLElement): void {
-        // A project's tasks form one card, as the notes do in the bullets search.
-        el.addClass('ronald-project-task');
-        if (this.projectOpeners.has(task)) {
-            // One project's milestones need no heading: the manager shows whose they are.
-            if (!this.single) this.renderProjectHeading(task, el);
-            el.addClass('is-first-of-note');
-        }
-        if (this.projectClosers.has(task)) el.addClass('is-last-of-note');
-        el.appendChild(this.renderedMarkdown(task));
-    }
-
-    /**
-     * Head a project's tasks with its name and status. It goes in front of the
-     * row rather than in it, so it isn't part of what gets selected.
-     */
-    private renderProjectHeading(task: ProjectTask, row: HTMLElement): void {
+    /** A project's name and status above its milestones; one project's need none, the manager shows whose they are. */
+    protected heading(task: ProjectTask): HTMLElement | undefined {
+        if (this.single) return undefined;
         const heading = createDiv({ cls: 'ronald-project-task-heading' });
         heading.createSpan({ cls: 'ronald-project-task-name', text: task.file.basename });
         renderStatusPill(heading, task.status);
-        row.insertAdjacentElement('beforebegin', heading);
-    }
-
-    /**
-     * The task's markdown, rendered the first time it is shown, once with and
-     * once without its finished tasks. Rendering is the slow part, so the
-     * result is kept and moved into the row whenever the list is drawn again.
-     */
-    private renderedMarkdown(task: ProjectTask): HTMLElement {
-        const markdown = this.markdownOf(task);
-        const key = `${task.file.path}:${task.line}:${markdown === task.markdown ? 'all' : 'open'}`;
-        const existing = this.rendered.get(key);
-        if (existing) return existing;
-
-        // A click on a link in the task follows it; on a tag, it chooses the task.
-        const { el } = renderBullet(
-            this,
-            markdown,
-            task.file.path,
-            this.component,
-            'ronald-project-task-content',
-            (event) => this.selectSuggestion(task, event),
-        );
-        this.rendered.set(key, el);
-        return el;
-    }
-
-    onChooseSuggestion(task: ProjectTask, event: MouseEvent | KeyboardEvent): void {
-        const { line } = task;
-        openFileFromSearch(this.app, task.file, event, {
-            eState: { line, cursor: { from: { line, ch: 0 } } },
-        });
+        return heading;
     }
 }
 
@@ -294,12 +213,15 @@ export async function searchProjectTasks(app: App): Promise<void> {
     new ProjectTasksModal(app, tasks).open();
 }
 
-/** Show the milestones of one project, without the status chips and the project's heading. */
-export async function showMilestones(app: App, project: TFile): Promise<void> {
+/**
+ * Show the milestones of one project, without the status chips and the
+ * project's heading; `open` opens a milestone's note.
+ */
+export async function showMilestones(app: App, project: TFile, open: OpenAt): Promise<void> {
     const tasks = await collectProjectTasks(app, project);
     if (tasks.length === 0) {
         new Notice(`No milestones in ${project.basename}`);
         return;
     }
-    new ProjectTasksModal(app, tasks, true).open();
+    new ProjectTasksModal(app, tasks, true, open).open();
 }

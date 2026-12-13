@@ -18,6 +18,7 @@ import { TaskCountStore } from './counts';
 import { managerState, ProjectHeader, type ProjectManagerState } from './header';
 import { projectManagerKeys, projectManagerScope } from './keys';
 import { NewProjectModal } from './newprojectmodal';
+import { showOpenTasks, type TaskNoteCardOf } from './opentasksmodal';
 import { PROJECT_ROW, renderCards, renderEmpty } from './render';
 import { buildCards, chipCounts, openRows, type ProjectInput, type ProjectRow } from './rows';
 import { setStatus, StatusUndo, undoStatus } from './writes';
@@ -27,13 +28,18 @@ export const PROJECT_MANAGER_VIEW = 'ronald-project-manager';
 /** How long after the last change the list is drawn, so a burst draws once. */
 const RENDER_DELAY_MS = 50;
 
-/** Opens "New task" with a project filled in; from the tasks feature, through main.ts. */
-export type NewTaskFor = (project: TFile) => void;
+/** What the project manager asks of the tasks feature; main.ts passes it in. */
+export interface TasksForProjects {
+    /** Open "New task" with `project` filled in. */
+    newTask(project: TFile): void;
+    /** How "Search tasks" heads and orders a task note's card. */
+    cardOf: TaskNoteCardOf;
+}
 
 /**
  * The project manager: the open projects in a card per status, kept in step
  * with the project notes and the task notes, with keys to set a status, add
- * a project or a task, and see the milestones. See index.ts for the files.
+ * a project or a task, and see the open tasks and the milestones. See index.ts for the files.
  */
 export class ProjectManagerView extends ItemView {
     navigation = false;
@@ -62,7 +68,7 @@ export class ProjectManagerView extends ItemView {
         leaf: WorkspaceLeaf,
         private readonly plugin: RonaldPlugin,
         private readonly recency: TabRecency,
-        private readonly newTaskFor: NewTaskFor | undefined,
+        private readonly tasks: TasksForProjects | undefined,
     ) {
         super(leaf);
         this.counts = new TaskCountStore(this.app, () => this.plugin.settings.taskFolder);
@@ -90,9 +96,10 @@ export class ProjectManagerView extends ItemView {
         if (Platform.isMobile) {
             this.bar = new FloatingBar(contentEl, [
                 { icon: 'circle-dot', label: 'Status', run: (event) => this.statusMenu(event) },
-                ...(this.newTaskFor
+                ...(this.tasks
                     ? [{ icon: 'list-plus', label: 'New task', run: () => this.newTask(), single: true }]
                     : []),
+                { icon: 'list-checks', label: 'Tasks', run: () => this.openTasks(), single: true },
                 { icon: 'flag', label: 'Milestones', run: () => this.milestones(), single: true },
                 { icon: 'x', label: 'Clear selection', run: () => this.clearSelection(), end: true },
             ]);
@@ -114,13 +121,14 @@ export class ProjectManagerView extends ItemView {
             setStatus: (status) => void this.setStatus(status),
             newProject: () => this.newProject(),
             newTask: () => this.newTask(),
+            openTasks: () => this.openTasks(),
             milestones: () => this.milestones(),
             open: (newTab) => this.openFocused(newTab),
             undo: () => void this.runUndo(),
             focusSearch: () => this.header.search.inputEl.focus(),
             focusList: () => this.list.el.focus(),
             clearFilters: () => this.header.clearFilters(),
-            help: () => new KeyHelpModal(this.app, projectManagerKeys(this.newTaskFor !== undefined)).open(),
+            help: () => new KeyHelpModal(this.app, projectManagerKeys(this.tasks !== undefined)).open(),
         });
         this.wire();
 
@@ -378,12 +386,17 @@ export class ProjectManagerView extends ItemView {
 
     private newTask(): void {
         const project = this.single();
-        if (project && this.newTaskFor) this.newTaskFor(project);
+        if (project && this.tasks) this.tasks.newTask(project);
+    }
+
+    private openTasks(): void {
+        const project = this.single();
+        if (project) void showOpenTasks(this.app, project, this.plugin.settings.taskFolder, this.openAt, this.tasks?.cardOf);
     }
 
     private milestones(): void {
         const project = this.single();
-        if (project) void showMilestones(this.app, project);
+        if (project) void showMilestones(this.app, project, this.openAt);
     }
 
     private openFocused(newTab: boolean): void {
@@ -393,13 +406,17 @@ export class ProjectManagerView extends ItemView {
     /** Open a project's note: in a new tab, or in the tab used last other than this one. */
     private openProject(path: string, newTab: boolean): void {
         const file = this.app.vault.getFileByPath(path);
-        if (!file) return;
-        openNoteAt(this.app, file, undefined, {
+        if (file) this.openAt(file, undefined, newTab);
+    }
+
+    /** Open a note, at `line`, as a project opens: never in this view's tab. */
+    private readonly openAt = (file: TFile, line: number | undefined, newTab: boolean): void => {
+        openNoteAt(this.app, file, line, {
             newTab,
             except: this.leaf,
             lastActive: (leaf) => this.recency.lastActive(leaf),
         });
-    }
+    };
 }
 
 /** Mark a header action enabled or disabled, for the eye and for screen readers. */

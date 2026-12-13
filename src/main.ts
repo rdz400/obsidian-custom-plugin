@@ -12,7 +12,7 @@ import {
     RonaldSettingTab,
     type RonaldSettings,
 } from './settings';
-import { newTaskOpenerOf, registerTaskFeatures } from './tasks';
+import { registerTaskFeatures, tasksForProjectsOf } from './tasks';
 import { registerTimeRecords } from './timerecord';
 
 export default class RonaldPlugin extends Plugin {
@@ -30,10 +30,11 @@ export default class RonaldPlugin extends Plugin {
         // The tasks' "New task" and task manager link to projects; which notes
         // are projects, and which are open, is for projects/ to say, so it
         // is handed over here. The project manager adds tasks with "New
-        // task", which is for tasks/ to open.
+        // task", which is for tasks/ to open, and heads the task notes' cards
+        // as "Search tasks" does, which tasks/ knows.
         const projects = projectSourceOf(this);
         registerTaskFeatures(this, this.tabRecency, projects);
-        registerProjectFeatures(this, this.tabRecency, newTaskOpenerOf(this, projects));
+        registerProjectFeatures(this, this.tabRecency, tasksForProjectsOf(this, projects));
         registerLinkFeatures(this);
         registerNavigation(this, this.tabRecency);
         registerTimeRecords(this);

@@ -4,9 +4,9 @@
  *
  * A view that lists the open projects in a card per status, as the task
  * manager lists tasks, kept in step with the notes, with single keys to set
- * a status, make a project, add a task to one and see its milestones. The
- * spec is docs/specs/projectmanager.md; how to use it is in the overview of
- * projects/index.ts.
+ * a status, make a project, add a task to one and see its open tasks and
+ * its milestones. The spec is docs/specs/projectmanager.md; how to use it is
+ * in the overview of projects/index.ts.
  *
  * The view keeps nothing of its own: it draws the project notes as the
  * metadata cache has them, and the open-task counts it keeps per task note,
@@ -26,6 +26,8 @@
  * - writes.ts           writing a status to the notes, and undo
  * - newproject.ts       a new project's path and content
  * - newprojectmodal.ts  asking for its name, and making the note
+ * - opentasks.ts        a project's open tasks in a task note, as hierarchies
+ * - opentasksmodal.ts   showing them (Shift+T), in a card per task note
  *
  * From shared/ui/, as the task manager uses them: the focus and selection,
  * the row list and the selection count, clicks and the long press, the
@@ -37,7 +39,7 @@ import type { App } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
-import { type NewTaskFor, PROJECT_MANAGER_VIEW, ProjectManagerView } from './view';
+import { PROJECT_MANAGER_VIEW, ProjectManagerView, type TasksForProjects } from './view';
 
 /** Show the project manager, or open one in a new tab when none is open. */
 async function openProjectManager(app: App): Promise<void> {
@@ -54,11 +56,12 @@ async function openProjectManager(app: App): Promise<void> {
 /**
  * Register the project manager view, its command and its ribbon icon.
  * `recency` is the plugin's tab history, which tells the tab used last,
- * where a project opens. `newTaskFor` opens "New task" for a project; without
- * it `t` does nothing.
+ * where a project opens. `tasks` opens "New task" for a project and heads
+ * the task notes' cards; without it `t` does nothing and Shift+T orders its
+ * cards by name.
  */
-export function registerProjectManager(plugin: RonaldPlugin, recency: TabRecency, newTaskFor?: NewTaskFor): void {
-    plugin.registerView(PROJECT_MANAGER_VIEW, (leaf) => new ProjectManagerView(leaf, plugin, recency, newTaskFor));
+export function registerProjectManager(plugin: RonaldPlugin, recency: TabRecency, tasks?: TasksForProjects): void {
+    plugin.registerView(PROJECT_MANAGER_VIEW, (leaf) => new ProjectManagerView(leaf, plugin, recency, tasks));
 
     plugin.addCommand({
         id: 'open-project-manager',
