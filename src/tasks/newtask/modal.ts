@@ -95,6 +95,8 @@ class NewTaskModal extends Modal {
     onOpen(): void {
         const { contentEl } = this;
         this.modalEl.addClass('ronald-new-task-modal');
+        // On mobile, centred above the keyboard rather than behind it.
+        this.containerEl.addClass('ronald-above-keyboard');
         this.setTitle('New task');
 
         this.renderTextRow(contentEl.createDiv({ cls: 'ronald-new-task-row' }));

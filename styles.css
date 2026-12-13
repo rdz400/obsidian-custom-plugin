@@ -1733,12 +1733,34 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 /* New task modal ("New task" command). */
 
 /*
- * On mobile Obsidian makes inputs and buttons capsules (a 44px radius); here
- * they keep the desktop's corners, next to the chips' small ones.
+ * On mobile Obsidian makes inputs and buttons capsules (a 44px radius); the
+ * plugin's own views and forms keep the desktop's corners, next to the chips'
+ * small ones.
  */
-.ronald-new-task-modal {
+.ronald-new-task-modal,
+.ronald-new-project-modal,
+.ronald-task-manager {
     --input-radius: var(--radius-m);
     --button-radius: var(--radius-m);
+    --search-input-radius: var(--radius-m);
+}
+
+/*
+ * On mobile the keyboard covers the bottom of the screen, while a modal stays
+ * centred on all of it. A form that is typed in is centred in the space above
+ * the keyboard instead, and scrolls when it doesn't fit there.
+ * `--keyboard-height` is Obsidian's: 0 while the keyboard is down.
+ */
+.is-mobile .modal-container.ronald-above-keyboard {
+    padding-bottom: var(--keyboard-height, 0px);
+    transition: padding-bottom 0.2s ease-out;
+}
+
+.is-mobile .modal-container.ronald-above-keyboard .modal {
+    max-height: calc(100vh - var(--keyboard-height, 0px) - var(--safe-area-inset-top, 0px) - var(--size-4-4));
+}
+
+.ronald-new-task-modal {
     width: min(520px, 100%);
 }
 

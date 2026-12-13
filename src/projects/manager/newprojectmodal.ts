@@ -41,6 +41,8 @@ export class NewProjectModal extends Modal {
     onOpen(): void {
         this.titleEl.setText('New project');
         this.modalEl.addClass('ronald-new-project-modal');
+        // On mobile, centred above the keyboard rather than behind it.
+        this.containerEl.addClass('ronald-above-keyboard');
         const preview = createDiv({ cls: 'ronald-new-project-path' });
         const showPath = () => {
             const path = newProjectPath(this.title, new Date());
