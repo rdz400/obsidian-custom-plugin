@@ -21,7 +21,7 @@
  *   a, s, d, f toggle the chips of actief, backlog, wachten and misschien;
  *   Shift+a…h set actief, backlog, wachten, misschien, klaar, geannuleerd
  *   on the selected projects or the focused one (a closed one leaves the
- *   view); n makes a new project, in 1-projecten, named YYMMDD-name, with
+ *   view); n makes a new project, in 1-projecten, named as typed, with
  *   the template's frontmatter and status backlog; t shows the focused
  *   project's open tasks, as hierarchies in a card per task note (without
  *   the link to the project); m shows its milestones, without its name

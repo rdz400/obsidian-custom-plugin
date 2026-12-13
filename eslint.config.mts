@@ -15,7 +15,6 @@ const FEATURES: Record<string, string[]> = {
 	navigation: [],
 	editing: [],
 	timerecord: [],
-	naming: [],
 	canvas: [],
 };
 

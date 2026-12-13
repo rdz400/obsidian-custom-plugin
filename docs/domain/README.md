@@ -64,4 +64,4 @@ Each note has a **Binding** section that names the settings and fixed names invo
 
 ## Not covered yet
 
-Time records, the naming convention of notes, links and bullets. They have their own feature overviews in `src/`.
+Time records, links and bullets. They have their own feature overviews in `src/`.

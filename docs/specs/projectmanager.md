@@ -206,9 +206,9 @@ Must unless marked **should**, **could** or **later**.
 ### 4.7 New project
 
 - **F25.** `n`, or the header action **New project**, asks for a name. Enter creates the project; Escape cancels.
-- **F26.** The note is `1-projecten/<YYMMDD>-<name>.md`, named by the naming convention (`shared/convention.ts`): today's date, the name in lower case with hyphens. The folder is made when it doesn't exist.
+- **F26.** The note is `1-projecten/<name>.md`: the name as typed, without a date in front, less the characters a note's name can't hold (`\ / : * ? " < > | # ^ [ ]`), spaces collapsed. The folder is made when it doesn't exist.
 - **F27.** Its content is the template's frontmatter (§3.1), written by the plugin: `datum` today, `type: project`, `status: backlog`, the other keys empty. No body.
-- **F28.** A name that gives an empty slug, or a note that already exists, gives a notice and creates nothing.
+- **F28.** A name with nothing left once those characters are gone, or a note that already exists, gives a notice and creates nothing.
 - **F29.** The new project gets the focus once it is listed, which is when the backlog chip is on or no chip is.
 
 ### 4.8 Mobile
@@ -273,7 +273,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 - **N4. Speed.** Opening and every redraw stay under 100 ms with 300 projects on the phone. Task counts are recounted per changed task note, not by reading every task note again.
 - **N5. Mobile.** Usable on a 390px phone without sideways scrolling; everything the keys do can be done by touch.
 - **N6. Accessibility.** The list is a listbox with `aria-activedescendant`; chips and bar buttons have labels.
-- **N7. Separable.** `projects/` doesn't import `tasks/`. Opening **New task** with a project, and how **Search tasks** heads and orders a task note's card, come from the tasks feature through `main.ts` (`tasksForProjectsOf`); the other way, `projectSourceOf` tells the tasks feature the open projects and (0.4) the project the view is on (`current`). Without the first the floating bar has no **New task** and the cards of `t` go by name; without the second **New task** never fills in a project. What both managers use (selection, pointer handling, floating bar, the keys overlay and the selection count, opening a note, the naming convention) moves to `shared/`.
+- **N7. Separable.** `projects/` doesn't import `tasks/`. Opening **New task** with a project, and how **Search tasks** heads and orders a task note's card, come from the tasks feature through `main.ts` (`tasksForProjectsOf`); the other way, `projectSourceOf` tells the tasks feature the open projects and (0.4) the project the view is on (`current`). Without the first the floating bar has no **New task** and the cards of `t` go by name; without the second **New task** never fills in a project. What both managers use (selection, pointer handling, floating bar, the keys overlay and the selection count, opening a note) moves to `shared/`.
 - **N8. Testable.** Grouping, ordering, filtering, the `eind` rule, drift, the new project's name and content and (0.3) which task hierarchies belong to a project are pure functions in files of their own, with `node:test` tests.
 - **N9. No new settings.**
 - **N10. Docs.** The feature overview in `projects/index.ts`, `docs/domain/project.md`, `docs/domain/README.md` and `docs/commands.md` are updated with the change. **Later**: a user guide `docs/projectmanager.md`.

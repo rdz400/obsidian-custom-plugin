@@ -3,7 +3,6 @@ import { Plugin } from 'obsidian';
 import { registerCanvas } from './canvas';
 import { registerEditingCommands } from './editing';
 import { registerLinkFeatures } from './links';
-import { registerNaming } from './naming';
 import { registerNavigation } from './navigation';
 import { TabRecency } from './shared/tabrecency';
 import { projectSourceOf, registerProjectFeatures } from './projects';
@@ -38,7 +37,6 @@ export default class RonaldPlugin extends Plugin {
         registerLinkFeatures(this);
         registerNavigation(this, this.tabRecency);
         registerTimeRecords(this);
-        registerNaming(this);
         registerCanvas(this);
     }
 

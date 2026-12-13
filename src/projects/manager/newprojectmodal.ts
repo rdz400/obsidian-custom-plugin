@@ -3,13 +3,13 @@ import { type App, Modal, Notice, Setting, type TFile } from 'obsidian';
 import { newProjectContent, newProjectPath, PROJECT_FOLDER } from './newproject';
 
 /**
- * Make a project called `title`: a note in 1-projecten, named by the naming
- * convention, with the template's frontmatter. Nothing is made, and a notice
+ * Make a project called `title`: a note in 1-projecten, named as typed,
+ * with the template's frontmatter. Nothing is made, and a notice
  * says why, when the title has nothing to name it by or the note exists.
  */
 export async function createProject(app: App, title: string): Promise<TFile | undefined> {
     const now = new Date();
-    const path = newProjectPath(title, now);
+    const path = newProjectPath(title);
     if (path === null) {
         new Notice('Give the project a name');
         return undefined;
@@ -45,7 +45,7 @@ export class NewProjectModal extends Modal {
         this.containerEl.addClass('ronald-above-keyboard');
         const preview = createDiv({ cls: 'ronald-new-project-path' });
         const showPath = () => {
-            const path = newProjectPath(this.title, new Date());
+            const path = newProjectPath(this.title);
             preview.setText(path ?? '');
         };
         new Setting(this.contentEl).setName('Name').addText((text) => {

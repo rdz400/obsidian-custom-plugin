@@ -17,8 +17,8 @@
 npm test
 ```
 
-- Unit tests use Node's own runner (`node:test`), no test framework. A test sits next to the module it tests, named after it: `convention.ts` → `convention.test.ts`.
-- Only code that runs without Obsidian can be tested this way: a module may import types from `obsidian` (`import type`), but no values. Keep logic like that in files of its own (`convention.ts`, `estimate.ts`, `reorder.ts`) and test it there.
+- Unit tests use Node's own runner (`node:test`), no test framework. A test sits next to the module it tests, named after it: `estimate.ts` → `estimate.test.ts`.
+- Only code that runs without Obsidian can be tested this way: a module may import types from `obsidian` (`import type`), but no values. Keep logic like that in files of its own (`estimate.ts`, `reorder.ts`, `newproject.ts`) and test it there.
 - Code that reads Obsidian's metadata cache takes a cache built from a note's text by `cacheOf` in `shared/testcache.ts`.
 - `test-resolve.mjs` lets Node resolve the extensionless imports in `src/`; the build doesn't use it, and test files are never bundled into `main.js`.
 - Add or change tests with a change to that logic, and run `npm test` before deploying.
