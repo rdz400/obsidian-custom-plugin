@@ -1732,7 +1732,13 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
 
 /* New task modal ("New task" command). */
 
+/*
+ * On mobile Obsidian makes inputs and buttons capsules (a 44px radius); here
+ * they keep the desktop's corners, next to the chips' small ones.
+ */
 .ronald-new-task-modal {
+    --input-radius: var(--radius-m);
+    --button-radius: var(--radius-m);
     width: min(520px, 100%);
 }
 
