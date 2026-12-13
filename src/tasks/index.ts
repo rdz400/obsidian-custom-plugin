@@ -61,7 +61,11 @@
  * Adding tasks
  * - "New task" (also a ribbon icon) adds a task to the end of a GTD note,
  *   inbox unless another is picked: Alt+A/S/D/F, or a tap, picks today,
- *   overview, inbox or someday. Below the text are the levels (Alt+Q/W/E,
+ *   overview, inbox or someday. The heading field after them (Alt+H) puts
+ *   it at the end of a heading's section instead; picking a note empties
+ *   it, picking a heading of another note picks that note. Run from the
+ *   task manager, or with n there, it starts at the place of the focused
+ *   (or one selected) task. Below the text are the levels (Alt+Q/W/E,
  *   at most one), the chips of "Task filter tags" (Mod+1…Mod+9), a field for
  *   other tags, an open project to link to (Alt+P goes there with the
  *   projects listed; Enter there adds the task, picking the highlighted
@@ -70,7 +74,7 @@
  *   or the plus button adds it and clears the text for the next one. Run
  *   from the project manager, it fills in the project focused there (or the
  *   one selected).
- * - obsidian://ronald-new-task?text=Bel%20Jan&note=today&tags=p0,werk&project=tuin&estimate=20
+ * - obsidian://ronald-new-task?text=Bel%20Jan&note=today&heading=Werk&tags=p0,werk&project=tuin&estimate=20
  *   opens the same modal filled in; every parameter is optional.
  *
  * Getting to the notes

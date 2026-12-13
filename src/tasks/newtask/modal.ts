@@ -4,9 +4,13 @@ import { FilterBar, type FilterChip } from '../../shared/ui/filterbar';
 import { cancelDeadKey } from '../deadkey';
 import { isLevel, type Level, LEVELS, withOneLevel } from '../levels';
 import { GTD_NOTES, type GtdNote } from '../gtdnotes';
+import { headingsOf, type NoteHeading } from '../manager/cards';
 import type { TaskSettings } from '../settings';
 import { addTaskLine } from './addtask';
+import type { Suggestions } from './fieldsuggest';
 import { findProject } from './findproject';
+import { HeadingField } from './headingfield';
+import type { Place } from './places';
 import { ProjectSuggest } from './projectsuggest';
 import { parseEstimate, parseTags, taskLine } from './taskline';
 
@@ -15,6 +19,13 @@ export interface NewTaskPreset {
     text?: string;
     /** The GTD note to add to; inbox when not given. */
     note?: GtdNote['id'];
+    /**
+     * A task note to add to, over `note`: where the task manager's task is.
+     * One that isn't a GTD note gets a chip of its own.
+     */
+    file?: TFile;
+    /** The heading to add under: as picked, with its line, or a name as typed. */
+    heading?: NoteHeading | string;
     /** Tags to switch on: a chip where there is one, the free field otherwise. */
     tags?: readonly string[];
     /** The project's name, as typed in the project field. */
@@ -30,7 +41,8 @@ const DEFAULT_NOTE: GtdNote['id'] = 'inbox';
  * Open the "New task" modal, unless no GTD note is set to add to.
  *
  * `projects` lists the projects a task can link to; without it the modal has
- * no project field. It is read once, when the modal opens.
+ * no project field. It is read once, when the modal opens, as are the notes'
+ * headings.
  */
 export function newTask(
     app: App,
@@ -38,33 +50,50 @@ export function newTask(
     projects?: () => TFile[],
     preset: NewTaskPreset = {},
 ): void {
-    const notes = GTD_NOTES.filter((note) => app.vault.getFileByPath(settings[note.key]));
-    if (notes.length === 0) {
+    const places = placesOf(app, settings, preset.file);
+    if (!places.some((place) => place.letter !== undefined)) {
         new Notice('Set the today, overview, inbox or someday note in settings first');
         return;
     }
-    new NewTaskModal(app, settings, notes, projects?.(), preset).open();
+    new NewTaskModal(app, settings, places, projects?.(), preset).open();
+}
+
+/** The GTD notes that are set, then `file` when it is another note. */
+function placesOf(app: App, settings: TaskSettings, file: TFile | undefined): Place[] {
+    const headings = (note: TFile) => headingsOf(app.metadataCache.getFileCache(note) ?? {});
+    const places: Place[] = GTD_NOTES.flatMap((note) => {
+        const found = app.vault.getFileByPath(settings[note.key]);
+        return found
+            ? [{ id: note.id, name: note.name, letter: note.letter, file: found, headings: headings(found) }]
+            : [];
+    });
+    if (file && !places.some((place) => place.file === file) && app.vault.getFileByPath(file.path) === file) {
+        places.push({ id: file.path, name: file.basename, file, headings: headings(file) });
+    }
+    return places;
 }
 
 /**
- * Add a task to the end of a GTD note.
+ * Add a task to the end of a GTD note, or of a heading's section in it.
  *
  * The task's text comes first, with the buttons on its row: on a phone the
  * keyboard covers the lower half of the screen, and the OS only keeps the
  * focused field in view (see the time record modal). Under it are the GTD
- * notes, the levels, the tag chips of the task search, and fields for other
- * tags, a project and an estimate.
+ * notes with the heading field, the levels, the tag chips of the task search,
+ * and fields for other tags, a project and an estimate. A note picked empties
+ * the heading field; a heading picked in another note picks that note.
  *
  * Enter adds the task and closes the modal; Mod+Enter, or the plus button,
  * adds it and clears the text for the next one, keeping the note, tags and
  * project. Alt+A/S/D/F picks the GTD note, the letters of "Switch to GTD
  * note"; Alt+Q/W/E picks a level, or takes it off again; Mod+1…9 toggles a
- * tag chip, as in the task search; Alt+P goes to the project field with the
- * projects listed.
+ * tag chip, as in the task search; Alt+H and Alt+P go to the heading and the
+ * project field with the suggestions listed.
  */
 class NewTaskModal extends Modal {
-    private note: GtdNote;
-    private readonly noteEls = new Map<GtdNote['id'], HTMLElement>();
+    private place: Place;
+    private readonly noteEls = new Map<string, HTMLElement>();
+    private heading!: HeadingField;
     /** The level picked, if any: at most one. */
     private level: Level | undefined;
     private readonly levelEls = new Map<Level, HTMLElement>();
@@ -74,7 +103,7 @@ class NewTaskModal extends Modal {
     private tagsInput!: HTMLInputElement;
     private projectInput: HTMLInputElement | undefined;
     private projectSuggest: ProjectSuggest | undefined;
-    /** A project was just picked with Enter, which adds the task already. */
+    /** A heading or project was just picked with Enter, which adds the task already. */
     private justPicked = false;
     private estimateInput!: HTMLInputElement;
     /** Set while a task is being written, so a second Enter doesn't add it twice. */
@@ -82,16 +111,17 @@ class NewTaskModal extends Modal {
 
     constructor(
         app: App,
-        private readonly settings: TaskSettings,
-        private readonly notes: readonly GtdNote[],
+        settings: TaskSettings,
+        private readonly places: readonly Place[],
         private readonly projects: readonly TFile[] | undefined,
         private readonly preset: NewTaskPreset,
     ) {
         super(app);
-        this.note =
-            notes.find((note) => note.id === preset.note) ??
-            notes.find((note) => note.id === DEFAULT_NOTE) ??
-            notes[0]!;
+        this.place =
+            places.find((place) => preset.file !== undefined && place.file === preset.file) ??
+            places.find((place) => place.id === preset.note) ??
+            places.find((place) => place.id === DEFAULT_NOTE) ??
+            places[0]!;
         this.tagChips = settings.taskFilterTags.filter((chip) => chip.value.length > 0);
         this.tagBar = new FilterBar({ chips: this.tagChips, onChange: () => {} });
     }
@@ -104,7 +134,7 @@ class NewTaskModal extends Modal {
         this.setTitle('New task');
 
         this.renderTextRow(contentEl.createDiv({ cls: 'ronald-new-task-row' }));
-        this.renderNotes(contentEl.createDiv({ cls: 'ronald-task-filters ronald-new-task-notes' }));
+        this.renderPlace(contentEl.createDiv({ cls: 'ronald-new-task-place' }));
         this.renderLevels(contentEl.createDiv({ cls: 'ronald-task-filters ronald-new-task-levels' }));
         contentEl.appendChild(this.tagBar.el);
         keepFocus(this.tagBar.el);
@@ -150,25 +180,39 @@ class NewTaskModal extends Modal {
 
     /**
      * One chip per GTD note that is set, styled like the GTD chips of the task
-     * search; exactly one is on.
+     * search, and one for another task note the modal was opened on; exactly
+     * one is on. After them, the heading field.
      */
-    private renderNotes(row: HTMLElement): void {
+    private renderPlace(row: HTMLElement): void {
+        const chips = row.createDiv({ cls: 'ronald-task-filters ronald-new-task-notes' });
         const alt = Platform.isMacOS ? 'Option' : 'Alt';
-        for (const note of this.notes) {
-            const chip = row.createSpan({
+        for (const place of this.places) {
+            const key = place.letter && `${alt}+${place.letter.toUpperCase()}`;
+            const chip = chips.createSpan({
                 cls: 'ronald-task-filter ronald-task-filter-type-gtd',
-                text: note.name,
-                attr: {
-                    'data-value': note.id,
-                    'aria-keyshortcuts': `${alt}+${note.letter.toUpperCase()}`,
-                    title: `${alt}+${note.letter.toUpperCase()}`,
-                },
+                text: place.name,
+                attr: key
+                    ? { 'data-value': place.id, 'aria-keyshortcuts': key, title: key }
+                    : { 'data-value': place.id, title: place.file.path },
             });
-            chip.addEventListener('click', () => this.selectNote(note));
-            this.noteEls.set(note.id, chip);
+            chip.addEventListener('click', () => this.selectPlace(place));
+            this.noteEls.set(place.id, chip);
         }
-        keepFocus(row);
-        this.selectNote(this.note);
+        keepFocus(chips);
+        this.markPlace();
+
+        this.heading = new HeadingField(
+            this.app,
+            row,
+            this.places,
+            () => this.place,
+            (place) => {
+                if (place !== this.place) this.selectPlace(place);
+            },
+            (event) => this.suggestionPicked(event),
+            () => void this.submit(true),
+        );
+        this.submitOnEnter(this.heading.inputEl, this.heading.suggest);
     }
 
     /**
@@ -214,10 +258,10 @@ class NewTaskModal extends Modal {
                 this.app,
                 this.projectInput,
                 this.projects,
-                (event) => this.projectPicked(event),
+                (event) => this.suggestionPicked(event),
                 () => void this.submit(true),
             );
-            this.submitProjectOnEnter(this.projectInput, this.projectSuggest);
+            this.submitOnEnter(this.projectInput, this.projectSuggest);
         }
 
         this.estimateInput = row.createEl('input', {
@@ -231,16 +275,17 @@ class NewTaskModal extends Modal {
     private renderHint(contentEl: HTMLElement): void {
         const mod = Platform.isMacOS ? 'Cmd' : 'Ctrl';
         const alt = Platform.isMacOS ? 'Option' : 'Alt';
-        const letters = this.notes.map((note) => note.letter.toUpperCase()).join('/');
+        const letters = this.places.flatMap((place) => place.letter?.toUpperCase() ?? []).join('/');
         contentEl.createDiv({
             cls: 'ronald-new-task-hint',
-            text: `${alt}+${letters} note · ${alt}+Q/W/E level · ${mod}+1–9 tag${this.projectInput ? ` · ${alt}+P project` : ''} · ${mod}+Enter add another`,
+            text: `${alt}+${letters} note · ${alt}+H heading · ${alt}+Q/W/E level · ${mod}+1–9 tag${this.projectInput ? ` · ${alt}+P project` : ''} · ${mod}+Enter add another`,
         });
     }
 
     private applyPreset(): void {
-        const { text, tags, project, estimate } = this.preset;
+        const { text, heading, tags, project, estimate } = this.preset;
         if (text) this.textInput.value = text;
+        if (heading) this.heading.set(heading);
         const others: string[] = [];
         for (const tag of tags ?? []) {
             if (isLevel(tag)) {
@@ -258,8 +303,9 @@ class NewTaskModal extends Modal {
 
     /**
      * Mod+digit for the tag chips, Alt+A/S/D/F for the GTD notes, Alt+Q/W/E
-     * for the levels and Alt+P for the project field, wherever focus is. Listened for in the capture phase so Obsidian's own Mod+digit
-     * (switch tab, off macOS) never sees them.
+     * for the levels, Alt+H for the heading field and Alt+P for the project
+     * field, wherever focus is. Listened for in the capture phase so
+     * Obsidian's own Mod+digit (switch tab, off macOS) never sees them.
      *
      * The letter is read off `code`: on macOS Option+A arrives as "å".
      */
@@ -267,11 +313,12 @@ class NewTaskModal extends Modal {
         this.modalEl.addEventListener(
             'keydown',
             (event) => {
-                const note = this.noteForKey(event);
+                const place = this.placeForKey(event);
                 const level = this.levelForKey(event);
-                if (note) this.selectNote(note);
+                const field = this.fieldForKey(event);
+                if (place) this.selectPlace(place);
                 else if (level) this.pickLevel(level);
-                else if (this.isProjectKey(event)) this.goToProject();
+                else if (field) goTo(field.input, field.suggest);
                 else if (!this.tagBar.handleKeyDown(event)) return;
                 event.preventDefault();
                 event.stopPropagation();
@@ -282,69 +329,61 @@ class NewTaskModal extends Modal {
         );
     }
 
-    private noteForKey(event: KeyboardEvent): GtdNote | undefined {
-        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return undefined;
-        return this.notes.find((note) => event.code === `Key${note.letter.toUpperCase()}`);
+    private placeForKey(event: KeyboardEvent): Place | undefined {
+        if (!onlyAlt(event)) return undefined;
+        return this.places.find((place) => place.letter && event.code === `Key${place.letter.toUpperCase()}`);
     }
 
     private levelForKey(event: KeyboardEvent): Level | undefined {
-        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return undefined;
+        if (!onlyAlt(event)) return undefined;
         return LEVELS.find((level) => event.code === `Key${level.letter.toUpperCase()}`)?.tag;
     }
 
-    private isProjectKey(event: KeyboardEvent): boolean {
-        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
-        return this.projectInput !== undefined && event.code === 'KeyP';
+    /** The field with suggestions Alt+H or Alt+P goes to. */
+    private fieldForKey(event: KeyboardEvent): { input: HTMLInputElement; suggest: Suggestions } | undefined {
+        if (!onlyAlt(event)) return undefined;
+        if (event.code === 'KeyH') return { input: this.heading.inputEl, suggest: this.heading.suggest };
+        if (event.code === 'KeyP' && this.projectInput && this.projectSuggest) {
+            return { input: this.projectInput, suggest: this.projectSuggest };
+        }
+        return undefined;
+    }
+
+    /** Pick the note to add to; the heading field empties, as its heading was of the note before. */
+    private selectPlace(place: Place): void {
+        if (place === this.place) return;
+        this.place = place;
+        this.heading.clear();
+        this.markPlace();
+    }
+
+    private markPlace(): void {
+        for (const [id, el] of this.noteEls) el.toggleClass('is-active', id === this.place.id);
     }
 
     /**
-     * To the project field, its text selected so typing replaces it, with the
-     * suggestions open: every open project, or those matching what is there.
+     * Enter adds the task and closes; Mod+Enter adds it and starts the next.
+     * In a field with suggestions, while they are open the press is theirs:
+     * Enter picks one, and `suggestionPicked` adds the task then, so one
+     * Enter does both; Mod+Enter closes them and adds the task with the
+     * field as typed, which is looked up by part of a name too.
      */
-    private goToProject(): void {
-        if (!this.projectInput) return;
-        this.projectInput.focus();
-        this.projectInput.select();
-        this.projectSuggest?.show();
-    }
-
-    private selectNote(note: GtdNote): void {
-        this.note = note;
-        for (const [id, el] of this.noteEls) el.toggleClass('is-active', id === note.id);
-    }
-
-    /** Enter adds the task and closes; Mod+Enter adds it and starts the next. */
-    private submitOnEnter(input: HTMLInputElement): void {
-        input.addEventListener('keydown', (event) => {
-            if (event.key !== 'Enter' || event.isComposing) return;
-            event.preventDefault();
-            void this.submit(Keymap.isModifier(event, 'Mod'));
-        });
-    }
-
-    /**
-     * Enter in the project field adds the task, as in the other fields. While
-     * the suggestions are open the press is theirs: Enter picks one, and
-     * `projectPicked` adds the task then, so one Enter does both; Mod+Enter
-     * closes them and adds the task with the name as typed, which
-     * `findProject` also finds by part of it.
-     */
-    private submitProjectOnEnter(input: HTMLInputElement, suggest: ProjectSuggest): void {
+    private submitOnEnter(input: HTMLInputElement, suggest?: Suggestions): void {
         input.addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' || event.isComposing) return;
             // Obsidian may have let the suggestions pick, and close, first.
-            if (suggest.isShown || this.justPicked) return;
+            if (suggest && (suggest.isShown || this.justPicked)) return;
             event.preventDefault();
             void this.submit(Keymap.isModifier(event, 'Mod'));
         });
     }
 
     /**
-     * A project was picked: with Enter (Mod+Enter) the task is added at once,
-     * as Enter does in the other fields; with a click or tap the cursor goes
-     * back to the text.
+     * A heading or project was picked: with Enter (Mod+Enter) the task is
+     * added at once, as Enter does in the other fields; with a click or tap
+     * the cursor goes back to the text.
      */
-    private projectPicked(event: MouseEvent | KeyboardEvent): void {
+    private suggestionPicked(event: MouseEvent | KeyboardEvent): void {
         if (!(event instanceof KeyboardEvent) || event.key !== 'Enter') {
             this.textInput.focus();
             return;
@@ -375,9 +414,16 @@ class NewTaskModal extends Modal {
             return;
         }
 
-        const file = this.app.vault.getFileByPath(this.settings[this.note.key]);
-        if (!file) {
-            new Notice(`The ${this.note.name} note is gone; set it in settings`);
+        const { file, name } = this.place;
+        if (this.app.vault.getFileByPath(file.path) !== file) {
+            new Notice(`The ${name} note is gone or was moved; open New task again`);
+            return;
+        }
+
+        const target = this.heading.target(this.place);
+        if ('problem' in target) {
+            new Notice(target.problem);
+            this.heading.inputEl.focus();
             return;
         }
 
@@ -414,7 +460,7 @@ class NewTaskModal extends Modal {
 
         this.busy = true;
         const line = taskLine({ text, tags, projectLink, estimate });
-        const added = await addTaskLine(this.app, file, this.note.name, line);
+        const added = await addTaskLine(this.app, file, name, line, target.heading);
         this.busy = false;
 
         if (!added) {
@@ -426,6 +472,21 @@ class NewTaskModal extends Modal {
         }
         if (!again) this.close();
     }
+}
+
+/** Whether Alt is the only modifier held, as for the modal's letter keys. */
+function onlyAlt(event: KeyboardEvent): boolean {
+    return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
+
+/**
+ * To a field with suggestions, its text selected so typing replaces it, with
+ * the suggestions open: all of them, or those matching what is there.
+ */
+function goTo(input: HTMLInputElement, suggest: Suggestions): void {
+    input.focus();
+    input.select();
+    suggest.show();
 }
 
 /**

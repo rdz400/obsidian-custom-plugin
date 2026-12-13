@@ -13,6 +13,8 @@ interface NewTaskUriParams extends Record<string, string> {
     text: string;
     /** The GTD note to add to: `today`, `overview`, `inbox` or `someday`. */
     note: string;
+    /** A heading of that note to add under, by its name. */
+    heading: string;
     /** Comma-separated tags, e.g. `tags=p0,werk`; a level picks its chip. */
     tags: string;
     /** The name of an open project to link to. */
@@ -33,11 +35,12 @@ export function registerNewTaskUriHandler(
     open: (preset: NewTaskPreset) => void,
 ): void {
     plugin.registerObsidianProtocolHandler(NEW_TASK_URI_ACTION, (params) => {
-        const { text, note, tags, project, estimate } = params as Partial<NewTaskUriParams>;
+        const { text, note, heading, tags, project, estimate } = params as Partial<NewTaskUriParams>;
         const wanted = note?.trim().toLowerCase();
         open({
             text,
             note: GTD_NOTES.find((gtd) => gtd.id === wanted)?.id,
+            heading: heading?.trim() || undefined,
             tags: parseValues(tags),
             project,
             estimate,

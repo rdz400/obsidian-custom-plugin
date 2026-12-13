@@ -1796,6 +1796,33 @@ body.has-native-chrome:is(.is-phone, .is-tablet):not(.has-native-bar, .is-androi
     border-bottom: none;
 }
 
+/*
+ * The note chips with the heading field after them: the field takes the rest
+ * of the row, and drops below the chips when too little is left.
+ */
+.ronald-new-task-place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ronald-new-task-place input.ronald-new-task-heading {
+    flex: 1 1 8em;
+    min-width: 8em;
+}
+
+/* A heading suggestion, set in by its level as in the task manager's move list. */
+.ronald-new-task-heading-choice {
+    display: flex;
+    gap: 6px;
+    padding-left: calc(var(--size-4-3) + var(--ronald-heading-indent, 0) * 14px);
+}
+
+.ronald-new-task-heading-note {
+    color: var(--text-muted);
+}
+
 /* A chip with no count badge: even padding on both sides. */
 .ronald-new-task-modal .ronald-task-filter {
     padding: 2px 10px;

@@ -78,6 +78,10 @@
  *     them back.
  *   - Mod+L ticks the tasks off. They leave the list as soon as the note is
  *     written; Mod+Z brings them back.
+ * - n opens "New task" at the place of the one task a command would act on:
+ *   its note and the heading above it (taskManagerPlace, which the command
+ *   and the ribbon icon of "New task" ask too). For several tasks or none it
+ *   opens as usual.
  * - c and b clear today, on the selected tasks in today, or without a
  *   selection on every open task in today the list shows, outside Later
  *   (never on the focused task alone). c moves them to the end of overview
@@ -161,11 +165,12 @@
  * the spec (§4.5) lists where the list can still lag behind the notes.
  */
 
-import { App } from 'obsidian';
+import { App, TFile } from 'obsidian';
 
 import type RonaldPlugin from '../../main';
 import type { TabRecency } from '../../shared/tabrecency';
 import type { ProjectSource } from '../projectlinks';
+import type { NoteHeading } from './cards';
 import type { ManagerState } from './header';
 import { registerTaskManagerUriHandler } from './urihandler';
 import { TASK_MANAGER_VIEW, TaskManagerView } from './view';
@@ -189,6 +194,15 @@ async function openTaskManager(app: App, state?: ManagerState): Promise<void> {
     await app.workspace.revealLeaf(leaf);
     app.workspace.setActiveLeaf(leaf, { focus: true });
     if (leaf.view instanceof TaskManagerView) leaf.view.focusList();
+}
+
+/**
+ * Where "New task" starts while the task manager is the active view: the
+ * note of the one task its commands would act on, and the heading it is
+ * under. Undefined in any other view, or for several tasks or none.
+ */
+export function taskManagerPlace(app: App): { file: TFile; heading: NoteHeading | undefined } | undefined {
+    return app.workspace.getActiveViewOfType(TaskManagerView)?.newTaskPlace();
 }
 
 /**

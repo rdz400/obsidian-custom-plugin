@@ -49,6 +49,8 @@ export interface KeyCommands {
     clearFilters(): void;
     /** Show the keys overlay. */
     help(): void;
+    /** Open "New task" at the place of the focused or selected task. */
+    newTask(): void;
 }
 
 /**
@@ -84,6 +86,7 @@ export function managerScope(app: App, search: HTMLInputElement, run: KeyCommand
     bind([], 'p', () => run.project());
     bind(['Shift'], 'p', () => run.projectFilter());
     bind([], 'h', () => run.heading());
+    bind([], 'n', () => run.newTask());
     bind([], 'c', () => run.clear('overview'));
     bind([], 'b', () => run.clear('later'));
     // By the character typed: Shift+3 and Shift+/ on most layouts.
@@ -138,6 +141,7 @@ export const TASK_MANAGER_KEYS: readonly KeyHelpSection[] = [
             { keys: ['Enter'], does: 'Edit the focused task' },
             { keys: ['c'], does: 'Move today to overview' },
             { keys: ['b'], does: 'Move today to Later' },
+            { keys: ['n'], does: 'New task here' },
             { keys: ['Mod+Z'], does: 'Undo' },
         ],
     },

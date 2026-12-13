@@ -11,8 +11,18 @@ import { renderSelectionCount } from '../../shared/ui/rowlist';
 import type { ProjectSource } from '../projectlinks';
 import { editableBody, type TaskItem } from '../taskitems';
 import { type ActionHost, editTask, undoLast } from './actions';
-import { buildCards, type KeyedTask, listedTasks, listedUnder, type Narrowing, type TaskKey } from './cards';
+import {
+    buildCards,
+    headingsAbove,
+    type KeyedTask,
+    listedTasks,
+    listedUnder,
+    type Narrowing,
+    type NoteHeading,
+    type TaskKey,
+} from './cards';
 import { clear, type CommandView, openMove, openProject, openTag, remove, tick } from './commands';
+import { newTask } from '../newtask/modal';
 import { editRow } from './editrow';
 import { FilterHeader, type ManagerState, managerState, type ViewState } from './header';
 import { managerScope, TASK_MANAGER_KEYS } from './keys';
@@ -184,6 +194,7 @@ export class TaskManagerView extends ItemView {
             toggleEmptyHeadings: () => this.toggleEmptyHeadings(),
             clearFilters: () => this.header.clearFilters(),
             help: () => new KeyHelpModal(this.app, TASK_MANAGER_KEYS).open(),
+            newTask: () => this.openNewTask(),
         });
 
         this.store.register(this);
@@ -453,6 +464,29 @@ export class TaskManagerView extends ItemView {
             newTab,
             except: this.leaf,
             lastActive: (leaf) => this.recency.lastActive(leaf),
+        });
+    }
+
+    /**
+     * Where "New task" starts from this view: the note of the one task a
+     * command would act on, and the nearest heading above it. Undefined when
+     * that is several tasks or none.
+     */
+    newTaskPlace(): { file: TFile; heading: NoteHeading | undefined } | undefined {
+        const targets = this.targets();
+        if (targets.length !== 1) return undefined;
+        const { task } = targets[0]!;
+        const note = this.store.snapshots().find((snapshot) => snapshot.file === task.file);
+        return { file: task.file, heading: note && headingsAbove(note, task.line)[0] };
+    }
+
+    /** `n`: "New task", at the place of the focused or selected task. */
+    private openNewTask(): void {
+        const place = this.newTaskPlace();
+        const projects = this.projects;
+        newTask(this.app, this.plugin.settings, projects && (() => projects.open()), {
+            file: place?.file,
+            heading: place?.heading,
         });
     }
 

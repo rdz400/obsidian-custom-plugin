@@ -149,6 +149,7 @@ The keys work while the list has the keyboard focus. The view binds no Mod+digit
 | `h` | Opens the heading filter (§2.10). |
 | `c` | Moves tasks in today to overview: the selected ones, or all of today you can see (§2.13). |
 | `b` | Moves tasks in today to its Later section: the selected ones, or all of today you can see (§2.13). |
+| `n` | Opens **New task** at the place of the one target, the selected task or else the focused one: its note and the heading above it. For several targets or none it opens as usual (2026-12-13, `docs/specs/newtask.md`). |
 | Enter | Edits the focused task's text (§2.9). |
 | Mod+L | Ticks the targets off; their rows leave the list at once (§3.7). |
 | Shift+H | Shows or hides empty headings while the list is unfiltered (0.5, §2.14; `e` until 0.8). |
@@ -1605,7 +1606,7 @@ Extending the selection over a range (§2.4): Shift+↓/↑ by a task, Shift+→
 ### Out of scope
 
 - Any database, index file or stored task metadata.
-- Creating tasks from the view (**New task** creates).
+- Creating tasks from the view (**New task** creates; since 2026-12-13 `n` opens it at the focused task's place).
 - Due dates, priorities or recurring tasks beyond tags.
 - Changing **Search tasks** beyond the refactors in §6.2, and from 0.5 dropping the block id from its task text.
 - Tasks outside the task folder.

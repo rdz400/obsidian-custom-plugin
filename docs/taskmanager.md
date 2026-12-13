@@ -318,6 +318,7 @@ Press `?` (Shift+/) while the list has the focus to see all of them in an overla
 | `#` | Delete |
 | `c` | Move tasks in today to overview |
 | `b` | Move tasks in today to its Later section |
+| `n` | New task, at the focused task's place |
 | Enter | Edit the focused task's text |
 | Mod+L | Tick off |
 | `o` | Open the task's note |
