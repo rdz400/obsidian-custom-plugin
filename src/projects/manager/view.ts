@@ -30,7 +30,7 @@ const RENDER_DELAY_MS = 50;
 
 /** What the project manager asks of the tasks feature; main.ts passes it in. */
 export interface TasksForProjects {
-    /** Open "New task" with `project` filled in. */
+    /** Open "New task" with `project` filled in: the floating bar's New task. */
     newTask(project: TFile): void;
     /** How "Search tasks" heads and orders a task note's card. */
     cardOf: TaskNoteCardOf;
@@ -120,7 +120,6 @@ export class ProjectManagerView extends ItemView {
             toggleStatus: (status) => this.header.toggle(status),
             setStatus: (status) => void this.setStatus(status),
             newProject: () => this.newProject(),
-            newTask: () => this.newTask(),
             openTasks: () => this.openTasks(),
             milestones: () => this.milestones(),
             open: (newTab) => this.openFocused(newTab),
@@ -128,7 +127,7 @@ export class ProjectManagerView extends ItemView {
             focusSearch: () => this.header.search.inputEl.focus(),
             focusList: () => this.list.el.focus(),
             clearFilters: () => this.header.clearFilters(),
-            help: () => new KeyHelpModal(this.app, projectManagerKeys(this.tasks !== undefined)).open(),
+            help: () => new KeyHelpModal(this.app, projectManagerKeys()).open(),
         });
         this.wire();
 
@@ -337,6 +336,11 @@ export class ProjectManagerView extends ItemView {
         return this.selection
             .targets((key) => order.get(key) ?? Number.MAX_SAFE_INTEGER)
             .flatMap((path) => this.app.vault.getFileByPath(path) ?? []);
+    }
+
+    /** The project "New task" fills in when run here: the one `t` and `m` act on. */
+    currentProject(): TFile | undefined {
+        return this.single();
     }
 
     /**

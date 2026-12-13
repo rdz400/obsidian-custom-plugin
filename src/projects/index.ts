@@ -22,10 +22,11 @@
  *   Shift+a…h set actief, backlog, wachten, misschien, klaar, geannuleerd
  *   on the selected projects or the focused one (a closed one leaves the
  *   view); n makes a new project, in 1-projecten, named YYMMDD-name, with
- *   the template's frontmatter and status backlog; t opens "New task" with
- *   the focused project filled in; Shift+T shows its open tasks, as
- *   hierarchies in a card per task note (without the link to the project);
- *   m shows its milestones, without its name above them; Mod+Z undoes the last status change; ? shows every key in
+ *   the template's frontmatter and status backlog; t shows the focused
+ *   project's open tasks, as hierarchies in a card per task note (without
+ *   the link to the project); m shows its milestones, without its name
+ *   above them; the tasks' "New task", run while the view is active, has
+ *   the focused project filled in; Mod+Z undoes the last status change; ? shows every key in
  *   an overlay. Focus, selection, opening and the phone's taps, long press
  *   and floating bar work as in the task manager. See
  *   docs/specs/projectmanager.md.
@@ -74,7 +75,7 @@
  * - taskcounts.ts    how many open tasks in a task note link to each project
  * - taskmodal.ts     the search through the milestones in the project notes,
  *                    and the milestones of one project (the manager's m)
- * - hierarchymodal.ts what that modal and the manager's open tasks (Shift+T)
+ * - hierarchymodal.ts what that modal and the manager's open tasks (t)
  *                    share: task hierarchies rendered in a card per note
  * - projecttasks.ts  finding those milestones in a note, counting them, and
  *                    leaving out finished ones
@@ -96,7 +97,7 @@ import {
     setStatusInFrontmatter,
 } from './commands';
 import { registerProjectManager } from './manager';
-import type { TasksForProjects } from './manager/view';
+import { ProjectManagerView, type TasksForProjects } from './manager/view';
 import { projectNoteMatcher } from './projectnote';
 import { searchProjects } from './search';
 import { searchProjectTasks } from './taskmodal';
@@ -104,17 +105,20 @@ import { registerProjectsUriHandler } from './urihandler';
 
 /**
  * What other features ask about projects: the open ones, read each time,
- * which they offer to link to; and whether a note is a
- * project at all, open or closed. Passed on by main.ts, since no feature
+ * which they offer to link to; whether a note is a project at all, open or
+ * closed; and the project the project manager is on, while it is the
+ * active view, which "New task" fills in. Passed on by main.ts, since no feature
  * imports another.
  */
 export function projectSourceOf(plugin: RonaldPlugin): {
     open: () => TFile[];
     isProject: (file: TFile) => boolean;
+    current: () => TFile | undefined;
 } {
     return {
         open: () => openProjects(plugin.app),
         isProject: (file) => projectNoteMatcher(plugin.app)(file),
+        current: () => plugin.app.workspace.getActiveViewOfType(ProjectManagerView)?.currentProject(),
     };
 }
 

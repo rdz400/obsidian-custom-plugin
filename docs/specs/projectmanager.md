@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Project | Plugin van Ronald: project manager view |
-| Version | 0.3 |
-| Status | Draft of 2026-12-12 from `brainstorm/2026-12-12-project-manager.md`, revised the same day with Ronald's notes (§9). 0.1 built on 2026-12-12: everything below except what is marked **later**. Checked in the TestVault on the desktop (status keys, undo, new project, `t`, `m`); the phone (F30–F32) not yet. 0.2 built on 2026-12-12 and checked in the TestVault on the desktop: `?` shows every key in an overlay, and the line under the list keeps only the selection count (F34). 0.3 agreed and built on 2026-12-13, checked in the TestVault on the desktop; the phone not yet: Shift+`T` shows the focused project's open tasks (F35), and a note chosen in that modal or in `m`'s opens outside the view's tab. Open questions in §8 |
+| Version | 0.4 |
+| Status | Draft of 2026-12-12 from `brainstorm/2026-12-12-project-manager.md`, revised the same day with Ronald's notes (§9). 0.1 built on 2026-12-12: everything below except what is marked **later**. Checked in the TestVault on the desktop (status keys, undo, new project, `t`, `m`); the phone (F30–F32) not yet. 0.2 built on 2026-12-12 and checked in the TestVault on the desktop: `?` shows every key in an overlay, and the line under the list keeps only the selection count (F34). 0.3 agreed and built on 2026-12-13, checked in the TestVault on the desktop; the phone not yet: Shift+`T` shows the focused project's open tasks (F35), and a note chosen in that modal or in `m`'s opens outside the view's tab. 0.4 agreed and built on 2026-12-13: the open tasks move to plain `t`, and the view's own `t` for **New task** goes: the **New task** command fills in the project the view is on (F22). Open questions in §8 |
 | Platform | Obsidian desktop and mobile (`isDesktopOnly: false`) |
 | Technology | TypeScript, Obsidian plugin API (`ItemView`, `Scope`, `MetadataCache`, `FileManager.processFrontMatter`), `node:test` |
 | Code | `src/projects/manager/`, a sub-feature of `projects/` |
@@ -36,7 +36,7 @@ The base, **Search projects** and **Search project milestones** stay: the base f
 - The open projects are grouped under their status: one card per status, with the status as its title, as in **Search projects**. A project row shows its name, a small count of its milestones (reached/total) and of its open tasks.
 - Closed projects (klaar, geannuleerd) are never in the view. Closing a project makes it leave; the base shows them.
 - A letter filters, Shift+the letter changes: `a` `s` `d` `f` toggle the chips of the four open statuses; Shift+`a` … Shift+`h` give the focused or selected projects a status, the six of §2.1. The project then moves to its new card, or leaves the view.
-- `n` starts a new project, `t` adds a new task to the focused project, Shift+`T` shows its open tasks (0.3), `m` its milestones.
+- `n` starts a new project, `t` shows the focused project's open tasks, `m` its milestones. The command **New task**, run while the view is active, fills in the focused project (0.4).
 - The project notes are the only data. The view keeps no state of its own about projects.
 
 ### 1.4 Principles
@@ -187,13 +187,13 @@ Must unless marked **should**, **could** or **later**.
 
 - **F20.** Focus and selection work as in the task manager (`docs/specs/taskmanager.md` §2.4): ↓/↑ and `j`/`k` move the focus, →/← and PageDown/PageUp a page, `x` selects, Mod+A selects all visible, Escape takes off the focus and then the selection.
 - **F21.** Enter or `o` opens the focused project's note, in the tab used last other than the view's own; Mod+Enter in a new tab. A click focuses, Mod+click selects too, a click on the card title does nothing.
-- **F34 (0.2).** `?` shows every key in an overlay, as in the task manager (`docs/specs/taskmanager.md` §2.20): in the groups **Focus and selection**, **Set the status**, **Projects**, **Filters** and **Open**, with `t` only while **New task** is passed in (N7). 0.3: Shift+`T` in **Projects**, after `t`. `?` again or Escape closes it. In a text field `?` types. Under the list the desktop shows only the selection count, while something is selected; the keys that line listed until 0.2 are in the overlay.
+- **F34 (0.2).** `?` shows every key in an overlay, as in the task manager (`docs/specs/taskmanager.md` §2.20): in the groups **Focus and selection**, **Set the status**, **Projects**, **Filters** and **Open**. 0.4: `t` (open tasks) in **Projects**; **New task** isn't a key of the view, so it isn't listed. `?` again or Escape closes it. In a text field `?` types. Under the list the desktop shows only the selection count, while something is selected; the keys that line listed until 0.2 are in the overlay.
 
 ### 4.6 Tasks and milestones
 
-- **F22.** `t` opens **New task** with the focused project already in its project field; on the phone, **New task** on the floating bar, with one project selected. The new task goes where **New task** puts it by default. Only new tasks: the view doesn't link existing tasks to a project.
+- **F22.** The command **New task** (and its ribbon icon), run while the project manager is the active view, opens with the view's project already in its project field: the focused project, or else the one selected project; with neither, or with several selected, it opens empty, as anywhere else. On the phone also **New task** on the floating bar, with one project selected. The new task goes where **New task** puts it by default. Only new tasks: the view doesn't link existing tasks to a project. Until 0.4 the view's own key `t` did this; the command's hotkey replaces it, so the view needs no key of its own. The tasks feature asks the projects feature for the project through `ProjectSource.current` (N7).
 - **F23.** `m` shows the milestones of the focused project as **Search project milestones** shows them, limited to that project: no status chips and no heading with the project's name, finished ones hidden until **open** is switched off. A project without milestones gives a notice. 0.3: a milestone chosen there opens in the tab used last other than the view's own (as F21), no longer in the view's tab.
-- **F35 (0.3).** Shift+`T` shows the open tasks of the focused project in a modal, as `m` shows its milestones; on the phone, **Tasks** on the floating bar, with one project selected. A project without open tasks gives a notice ("No open tasks in 2612-verbouwing").
+- **F35 (0.3).** `t` (Shift+`T` in 0.3) shows the open tasks of the focused project in a modal, as `m` shows its milestones; on the phone, **Tasks** on the floating bar, with one project selected. A project without open tasks gives a notice ("No open tasks in 2612-verbouwing").
     - **Which tasks**: the open tasks the row counts (§3.2): every open task in the task notes that belongs to the project, through its own link or one inherited from a list item above it.
     - **As hierarchies**, as the milestones show: each highest of those tasks, one with no open task above it that belongs to the project too, with what hangs under it, rendered as it reads in the note. Finished tasks under it are left out with all that hangs under them (`openTaskMarkdown`). So 7 in the row can be 3 hierarchies in the modal.
     - **The project's link is left out** of the lines, as the task manager leaves it out of a task's text (`docs/specs/taskmanager.md` §2.17): the modal already says whose tasks they are. A line that is nothing but that link keeps it. Other links stay.
@@ -251,8 +251,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | `a` `s` `d` `f` | Toggle the chip of actief, backlog, wachten, misschien |
 | Shift+`a` … Shift+`h` | Set actief, backlog, wachten, misschien, klaar, geannuleerd on the targets (F9) |
 | `n` | New project (F25) |
-| `t` | New task for the focused project (F22) |
-| Shift+`T` | Open tasks of the focused project (F35, 0.3) |
+| `t` | Open tasks of the focused project (F35) |
 | `m` | Milestones of the focused project (F23) |
 | ↓ ↑ `j` `k`, → ← PageDown PageUp | Move the focus, by one or by a page |
 | `x`, Mod+A, Escape | Select, select all, dismiss |
@@ -272,7 +271,7 @@ The view looks like the task manager: the same header, chips, sticky card titles
 - **N4. Speed.** Opening and every redraw stay under 100 ms with 300 projects on the phone. Task counts are recounted per changed task note, not by reading every task note again.
 - **N5. Mobile.** Usable on a 390px phone without sideways scrolling; everything the keys do can be done by touch.
 - **N6. Accessibility.** The list is a listbox with `aria-activedescendant`; chips and bar buttons have labels.
-- **N7. Separable.** `projects/` doesn't import `tasks/`. Opening **New task** with a project comes from the tasks feature through `main.ts`, as a function, as `projectSourceOf` goes the other way. Without it `t` is absent. What both managers use (selection, pointer handling, floating bar, the keys overlay and the selection count, opening a note, the naming convention) moves to `shared/`.
+- **N7. Separable.** `projects/` doesn't import `tasks/`. Opening **New task** with a project, and how **Search tasks** heads and orders a task note's card, come from the tasks feature through `main.ts` (`tasksForProjectsOf`); the other way, `projectSourceOf` tells the tasks feature the open projects and (0.4) the project the view is on (`current`). Without the first the floating bar has no **New task** and the cards of `t` go by name; without the second **New task** never fills in a project. What both managers use (selection, pointer handling, floating bar, the keys overlay and the selection count, opening a note, the naming convention) moves to `shared/`.
 - **N8. Testable.** Grouping, ordering, filtering, the `eind` rule, drift, the new project's name and content and (0.3) which task hierarchies belong to a project are pure functions in files of their own, with `node:test` tests.
 - **N9. No new settings.**
 - **N10. Docs.** The feature overview in `projects/index.ts`, `docs/domain/project.md`, `docs/domain/README.md` and `docs/commands.md` are updated with the change. **Later**: a user guide `docs/projectmanager.md`.
@@ -300,11 +299,13 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | A milestone marker other than `[x]` (`[-]`, `[/]`) | Not reached, until milestone states are defined. |
 | A task linking to two projects | Counts for both. |
 | A task that inherits a project link from a list item above it | Counts, as in **Search projects**. |
-| `t`, Shift+`T` or `m` with no project focused | Does nothing. |
-| Shift+`T`: a task that belongs through a plain bullet above it (`- Verbouwing [[2612-verbouwing]]` with tasks under it) | The bullet isn't shown; each open task under it is a hierarchy of its own. |
-| Shift+`T`: an open subtask that links to the project under a task that doesn't | A hierarchy of its own; the task above it isn't shown. |
-| Shift+`T`: an open subtask under a finished task that links to the project | Belongs (inherited) and is open, so a hierarchy of its own; the finished task isn't shown. |
-| Shift+`T`: a hierarchy with a subtask linking to another project too | Shown whole; the subtask belongs to both. |
+| `t` or `m` with no project focused | Does nothing. |
+| **New task** while the view is active, with no project focused and not exactly one selected | Opens empty, as elsewhere. |
+| **New task** while the view is open but another tab is active | Opens empty; only the active view fills in. |
+| `t`: a task that belongs through a plain bullet above it (`- Verbouwing [[2612-verbouwing]]` with tasks under it) | The bullet isn't shown; each open task under it is a hierarchy of its own. |
+| `t`: an open subtask that links to the project under a task that doesn't | A hierarchy of its own; the task above it isn't shown. |
+| `t`: an open subtask under a finished task that links to the project | Belongs (inherited) and is open, so a hierarchy of its own; the finished task isn't shown. |
+| `t`: a hierarchy with a subtask linking to another project too | Shown whole; the subtask belongs to both. |
 | `?` in the search field or the new project's name | Types a question mark; the overlay opens only from the list. |
 | New project with a name that already exists today | Notice "already exists"; nothing created. |
 | New project while a chip hides backlog | Created, with a notice; not focused, as it isn't listed. |
@@ -332,10 +333,11 @@ The view looks like the task manager: the same header, chips, sticky card titles
 | 2026-12-12 | The view opens with the chips actief and backlog on |
 | 2026-12-12 | A letter filters, Shift+the letter sets the status. Mod+letter was considered and dropped: Mod+A selects all, and Cmd+H hides Obsidian on macOS |
 | 2026-12-12 | Going back to an open status removes `eind`; between closed statuses `eind` keeps its date |
-| 2026-12-12 | `n` makes a new project, in `1-projecten`, with frontmatter written by the plugin; `t` adds a new task to a project. Existing tasks aren't linked from the view |
+| 2026-12-12 | `n` makes a new project, in `1-projecten`, with frontmatter written by the plugin; `t` adds a new task to a project (until 0.4). Existing tasks aren't linked from the view |
+| 2026-12-13 | The command **New task** fills in the project the view is on, so its own hotkey works here; `t` is freed for the open tasks (0.4) |
 | 2026-12-12 | Milestones show as a small count; `m` shows them, without the project's name above them |
 | 2026-12-12 | **Search projects**, **Search project milestones** and the base stay |
 | 2026-12-12 | No WIP limit for now |
 | 2026-12-12 | `refining` and `nu` are legacy statuses, not in use |
 | 2026-12-12 | `?` shows every key in an overlay, in both managers; the hint line under the list keeps only the selection count |
-| 2026-12-13 | Shift+`T` shows a project's open tasks in a modal, as `m` its milestones: as hierarchies, in a card per task note, to open only. Opening the task manager filtered on the project (F24) stays later |
+| 2026-12-13 | `t` shows a project's open tasks in a modal (Shift+`T` in 0.3), as `m` its milestones: as hierarchies, in a card per task note, to open only. Opening the task manager filtered on the project (F24) stays later |

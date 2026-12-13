@@ -19,6 +19,12 @@ export interface ProjectSource {
     open(): TFile[];
     /** Whether `file` is a project, open or closed. */
     isProject(file: TFile): boolean;
+    /**
+     * The project the user is on in the project manager, while that is the
+     * active view: its focused project, or else its one selected project.
+     * "New task" fills it in.
+     */
+    current(): TFile | undefined;
 }
 
 /**

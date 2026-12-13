@@ -15,7 +15,7 @@ export interface OpenTaskHierarchy {
 
 /**
  * The open tasks in one task note that belong to a project, as the
- * project manager's Shift+T shows them: each highest one, an open task that
+ * project manager's `t` shows them: each highest one, an open task that
  * belongs to the project with no such task above it, with what hangs under
  * it. A task belongs through a link on its own line or on a list item above
  * it, as the open-task count has it (`listLines`). `isProject` tells whether

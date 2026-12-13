@@ -19,7 +19,6 @@ export interface ProjectKeyCommands {
     /** Give the targets a status. */
     setStatus(status: ProjectStatus): void;
     newProject(): void;
-    newTask(): void;
     /** Show the open tasks of the focused project. */
     openTasks(): void;
     milestones(): void;
@@ -55,8 +54,7 @@ export function projectManagerScope(app: App, search: HTMLInputElement, run: Pro
     for (const status of OPEN_STATUSES) bind([], status.letter, () => run.toggleStatus(status.value));
     for (const status of PROJECT_STATUSES) bind(['Shift'], status.letter, () => run.setStatus(status));
     bind([], 'n', () => run.newProject());
-    bind([], 't', () => run.newTask());
-    bind(['Shift'], 't', () => run.openTasks());
+    bind([], 't', () => run.openTasks());
     bind([], 'm', () => run.milestones());
     leaving([], 'Enter', () => run.open(false));
     bind([], 'o', () => run.open(false));
@@ -68,12 +66,11 @@ export function projectManagerScope(app: App, search: HTMLInputElement, run: Pro
     return scope;
 }
 
-/** What the keys overlay (`?`) shows: the keys above, grouped; `t` only when it works. */
-export function projectManagerKeys(newTask: boolean): KeyHelpSection[] {
+/** What the keys overlay (`?`) shows: the keys above, grouped. */
+export function projectManagerKeys(): KeyHelpSection[] {
     const project: KeyHelpRow[] = [
         { keys: ['n'], does: 'New project' },
-        ...(newTask ? [{ keys: ['t'], does: 'New task for the focused project' }] : []),
-        { keys: ['Shift+T'], does: 'Open tasks of the focused project' },
+        { keys: ['t'], does: 'Open tasks of the focused project' },
         { keys: ['m'], does: 'Milestones of the focused project' },
         { keys: ['Mod+Z'], does: 'Undo the last status change' },
     ];

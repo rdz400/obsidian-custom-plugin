@@ -64,7 +64,7 @@ async function collectOpenTasks(
 }
 
 /**
- * The open tasks of one project, as the project manager's Shift+T shows
+ * The open tasks of one project, as the project manager's `t` shows
  * them: in a card per task note, headed as in "Search tasks", without chips
  * and without the project's name, which the manager shows. Typing narrows on
  * the tasks' text. It shows the notes as they were when it opened.
